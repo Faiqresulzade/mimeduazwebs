@@ -13,19 +13,26 @@ export function useDownload() {
   const download = useCallback(
     async (resourceId: string) => {
       setPendingId(resourceId);
+
+      // Tab klik anında açılır: sorğudan SONRA açılan tabı brauzerlər (xüsusən mobil)
+      // popup kimi bloklayır — fayl açılmırdı. Ünvan cavab gələndə tabın özünə yazılır.
+      const tab = window.open('', '_blank');
+      if (tab) tab.opener = null;
+
       try {
         const result = await resourcesApi.download(resourceId);
+        // Xarici link olduğu kimi açılır — API origin əlavə edilmir.
+        const url = result.isExternal ? result.downloadUrl : fileUrl(encodeURI(result.downloadUrl));
 
-        if (result.isExternal) {
-          // Xarici link olduğu kimi açılır — API origin əlavə edilmir.
-          window.open(result.downloadUrl, '_blank', 'noopener,noreferrer');
-          toast('Link yeni tabda açıldı.');
+        if (tab) {
+          tab.location.href = url;
         } else {
-          window.open(fileUrl(result.downloadUrl), '_blank', 'noopener,noreferrer');
-          toast('Endirmə başladı.');
+          window.location.href = url;
         }
+        toast(result.isExternal ? 'Link yeni tabda açıldı.' : 'Fayl açılır…');
         return result;
       } catch (error) {
+        tab?.close();
         if (error instanceof ApiError && error.status === 403) {
           toast('Bu resursu endirmək üçün əvvəlcə satın alın.');
         } else if (error instanceof ApiError && error.status === 401) {

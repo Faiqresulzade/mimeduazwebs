@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { certificatesApi, trainingsApi } from '../../../api';
+import { certificatesApi, fileUrl, trainingsApi } from '../../../api';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import { useToast } from '../../../hooks/useToast';
 import { FormatBadge } from '../../ui/Badge';
@@ -10,6 +10,7 @@ import { Select } from '../../ui/Select';
 import { Spinner } from '../../ui/Spinner';
 import { formatNumber, formatPrice } from '../../../lib/format';
 import type { Training, TrainingFormat } from '../../../types';
+import { NewTrainingForm, POSTER_ACCEPT, POSTER_MAX_MB, TRAINING_FORMATS } from './NewTrainingForm';
 
 interface EditState {
   name: string;
@@ -21,11 +22,7 @@ interface EditState {
   seatLimit: string;
 }
 
-const FORMATS: { value: TrainingFormat; label: string }[] = [
-  { value: 'Live', label: 'Canlı' },
-  { value: 'Online', label: 'Onlayn' },
-  { value: 'Video', label: 'Video' },
-];
+const FORMATS = TRAINING_FORMATS;
 
 export default function AdminTrainingsTab() {
   const { toast } = useToast();
@@ -39,6 +36,7 @@ export default function AdminTrainingsTab() {
   const [edit, setEdit] = useState<EditState | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -126,6 +124,42 @@ export default function AdminTrainingsTab() {
     }
   }
 
+  async function uploadPoster(trainingId: string, file: File | undefined) {
+    if (!file) return;
+    if (file.size > POSTER_MAX_MB * 1024 * 1024) {
+      toast(`Şəklin ölçüsü ${POSTER_MAX_MB} MB-dan çox ola bilməz.`);
+      return;
+    }
+
+    setBusyId(trainingId);
+    try {
+      const updated = await trainingsApi.uploadPoster(trainingId, file);
+      setTrainings((current) =>
+        current.map((item) => (item.id === trainingId ? { ...item, posterUrl: updated.posterUrl } : item)),
+      );
+      toast('Poster yükləndi.');
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Poster yüklənmədi.'));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function removePoster(trainingId: string) {
+    setBusyId(trainingId);
+    try {
+      await trainingsApi.removePoster(trainingId);
+      setTrainings((current) =>
+        current.map((item) => (item.id === trainingId ? { ...item, posterUrl: null } : item)),
+      );
+      toast('Poster silindi.');
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Poster silinmədi.'));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function remove(trainingId: string) {
     setBusyId(trainingId);
     try {
@@ -146,10 +180,29 @@ export default function AdminTrainingsTab() {
 
   return (
     <section>
-      <h2 className="font-heading text-xl font-bold text-brand-navy">Təlimlər</h2>
-      <p className="mt-1.5 text-sm text-brand-muted">
-        Redaktə, silmə, yazılan iştirakçı sayı və əl ilə sertifikat vermə.
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-heading text-xl font-bold text-brand-navy">Təlimlər</h2>
+          <p className="mt-1.5 text-sm text-brand-muted">
+            Yeni təlim, redaktə, poster, yazılan iştirakçı sayı və əl ilə sertifikat vermə.
+          </p>
+        </div>
+        {!creating && (
+          <Button size="sm" onClick={() => setCreating(true)}>
+            + Yeni təlim
+          </Button>
+        )}
+      </div>
+
+      {creating && (
+        <NewTrainingForm
+          onCancel={() => setCreating(false)}
+          onCreated={(training) => {
+            setTrainings((current) => [training, ...current]);
+            setCreating(false);
+          }}
+        />
+      )}
 
       <ul className="mt-5 space-y-3">
         {trainings.map((training) => (
@@ -309,6 +362,45 @@ export default function AdminTrainingsTab() {
                   >
                     Sil
                   </Button>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-brand-borderLight pt-4">
+                  {training.posterUrl ? (
+                    <img
+                      src={fileUrl(training.posterUrl)}
+                      alt=""
+                      className="h-20 w-20 rounded-lg border border-brand-borderLight bg-brand-chipBg object-contain"
+                    />
+                  ) : (
+                    <span className="text-sm text-brand-muted">Poster yoxdur (istəyə bağlıdır).</span>
+                  )}
+                  <label
+                    className={`inline-flex cursor-pointer items-center rounded-pill border border-brand-border px-3 py-1.5 text-sm font-medium text-brand-navy hover:bg-brand-hoverBg ${
+                      busyId === training.id ? 'pointer-events-none opacity-60' : ''
+                    }`}
+                  >
+                    {training.posterUrl ? 'Posteri dəyiş' : 'Poster yüklə'}
+                    <input
+                      type="file"
+                      accept={POSTER_ACCEPT}
+                      className="sr-only"
+                      onChange={(event) => {
+                        void uploadPoster(training.id, event.target.files?.[0]);
+                        event.target.value = '';
+                      }}
+                    />
+                  </label>
+                  {training.posterUrl && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={busyId === training.id}
+                      onClick={() => removePoster(training.id)}
+                    >
+                      Posteri sil
+                    </Button>
+                  )}
+                  <span className="text-xs text-brand-faint">JPG, PNG, WEBP · maks. {POSTER_MAX_MB} MB</span>
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-brand-borderLight pt-4">

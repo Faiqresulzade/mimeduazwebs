@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { LegalPage, LegalSection, SellerDetails } from '../../components/legal/LegalLayout';
+import { RefundContactNote } from '../../components/legal/RefundContactNote';
 import { MERCHANT_NAME, RESPONSE_DAYS, SUPPORT_EMAIL, TERMS_UPDATED_AT } from '../../data/legal';
 
 const link = 'text-brand-blue underline';
@@ -125,6 +126,7 @@ export default function TermsPage() {
           səhifəsindədir. Ödəniş etməklə İstifadəçi rəqəmsal məhsula girişin dərhal açılacağını və
           bu siyasətdə göstərilən hallardan başqa qaytarmanın mümkün olmadığını qəbul edir.
         </p>
+        <RefundContactNote />
       </LegalSection>
 
       <LegalSection title="8. Müəllif (satıcı-müəllim) şərtləri">

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { Training } from '../../types';
 import { formatPrice } from '../../lib/format';
+import { fileUrl } from '../../api/client';
 import { FormatBadge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 
@@ -15,6 +16,15 @@ export function TrainingCard({ training, onAddToCart, adding }: TrainingCardProp
 
   return (
     <article className="card card-hover relative flex flex-col">
+      {training.posterUrl && (
+        <img
+          src={fileUrl(training.posterUrl)}
+          alt={`${training.name} — poster`}
+          loading="lazy"
+          // Poster çox vaxt şaquli və mətnlidir — kəsilməsin deyə object-contain.
+          className="mb-4 h-56 w-full rounded-xl bg-brand-chipBg object-contain"
+        />
+      )}
       <div className="flex items-center justify-between gap-3">
         <FormatBadge format={training.format} />
         <span className="text-xs font-medium text-brand-faint">{training.metaLabel}</span>

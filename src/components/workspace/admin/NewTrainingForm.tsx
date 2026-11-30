@@ -1,0 +1,194 @@
+import { useEffect, useMemo, useState } from 'react';
+import { trainingsApi } from '../../../api';
+import { apiErrorMessage } from '../../../hooks/useApiError';
+import { useToast } from '../../../hooks/useToast';
+import { Button } from '../../ui/Button';
+import { ErrorNote } from '../../ui/ErrorNote';
+import { Input } from '../../ui/Input';
+import { Select } from '../../ui/Select';
+import type { Training, TrainingFormat } from '../../../types';
+
+export const TRAINING_FORMATS: { value: TrainingFormat; label: string }[] = [
+  { value: 'Live', label: 'Canlı' },
+  { value: 'Online', label: 'Onlayn' },
+  { value: 'Video', label: 'Video' },
+  { value: 'Hybrid', label: 'Hibrid' },
+];
+
+export const POSTER_ACCEPT = 'image/jpeg,image/png,image/webp';
+export const POSTER_MAX_MB = 5;
+
+const EMPTY = {
+  name: '',
+  format: 'Online' as TrainingFormat,
+  description: '',
+  price: '0',
+  durationHours: '1',
+  metaLabel: '',
+  seatLimit: '',
+  syllabus: '',
+};
+
+/** Yeni təlim: əsas məlumatlar + istəyə bağlı poster. Dərslər sonradan əlavə olunur. */
+export function NewTrainingForm({
+  onCreated,
+  onCancel,
+}: {
+  onCreated: (training: Training) => void;
+  onCancel: () => void;
+}) {
+  const { toast } = useToast();
+  const [form, setForm] = useState(EMPTY);
+  const [poster, setPoster] = useState<File | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const posterPreview = useMemo(() => (poster ? URL.createObjectURL(poster) : null), [poster]);
+  useEffect(() => () => {
+    if (posterPreview) URL.revokeObjectURL(posterPreview);
+  }, [posterPreview]);
+
+  const set = (key: keyof typeof EMPTY) => (event: { target: { value: string } }) =>
+    setForm((current) => ({ ...current, [key]: event.target.value }));
+
+  function pickPoster(file: File | undefined) {
+    if (file && file.size > POSTER_MAX_MB * 1024 * 1024) {
+      setError(`Şəklin ölçüsü ${POSTER_MAX_MB} MB-dan çox ola bilməz.`);
+      return;
+    }
+    setError(null);
+    setPoster(file ?? null);
+  }
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setError(null);
+
+    if (form.name.trim().length < 5) return setError('Təlimin adı ən azı 5 simvol olsun.');
+    if (!form.description.trim()) return setError('Təsvir yazın.');
+    if (!form.metaLabel.trim()) return setError('Meta etiket yazın (məs. «2 gün · 8 saat»).');
+    if (form.format === 'Live' && form.seatLimit.trim() === '') {
+      return setError('Canlı təlim üçün yer sayı məcburidir.');
+    }
+
+    setSaving(true);
+    try {
+      let created = await trainingsApi.create({
+        name: form.name.trim(),
+        format: form.format,
+        description: form.description.trim(),
+        price: Number(form.price) || 0,
+        durationHours: Number(form.durationHours) || 1,
+        metaLabel: form.metaLabel.trim(),
+        seatLimit: form.seatLimit.trim() === '' ? null : Number(form.seatLimit),
+        syllabus: form.syllabus
+          .split('\n')
+          .map((line) => line.trim())
+          .filter(Boolean),
+      });
+
+      if (poster) {
+        try {
+          created = await trainingsApi.uploadPoster(created.id, poster);
+        } catch (err) {
+          // Təlim yaranıb — poster sonradan da yüklənə bilər.
+          toast(apiErrorMessage(err, 'Təlim yaradıldı, amma poster yüklənmədi.'));
+        }
+      }
+
+      toast('Təlim yaradıldı.');
+      onCreated(created);
+      setForm(EMPTY);
+      setPoster(null);
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Təlim yaradılmadı.'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="card mt-5 space-y-3">
+      <h3 className="font-heading text-lg font-semibold text-brand-navy">Yeni təlim</h3>
+
+      <Input name="new-name" label="Ad" value={form.name} onChange={set('name')} />
+      <Input name="new-description" label="Təsvir" value={form.description} onChange={set('description')} />
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Select name="new-format" label="Format" value={form.format} onChange={set('format')}>
+          {TRAINING_FORMATS.map((item) => (
+            <option key={item.value} value={item.value}>
+              {item.label}
+            </option>
+          ))}
+        </Select>
+        <Input
+          name="new-meta"
+          label="Meta etiket"
+          value={form.metaLabel}
+          onChange={set('metaLabel')}
+          placeholder="2 gün · 8 saat"
+        />
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Input name="new-price" type="number" min={0} step={0.5} label="Qiymət (₼)" value={form.price} onChange={set('price')} />
+        <Input name="new-hours" type="number" min={1} label="Saat" value={form.durationHours} onChange={set('durationHours')} />
+        <Input
+          name="new-seats"
+          type="number"
+          min={1}
+          label="Yer sayı"
+          value={form.seatLimit}
+          onChange={set('seatLimit')}
+          hint={form.format === 'Live' ? 'Canlı təlimdə məcburidir.' : 'Boş = limitsiz.'}
+        />
+      </div>
+
+      <label className="block text-sm font-medium text-brand-slate">
+        Proqram (hər sətir bir maddə, istəyə bağlı)
+        <textarea
+          name="new-syllabus"
+          rows={4}
+          value={form.syllabus}
+          onChange={set('syllabus')}
+          className="mt-1.5 w-full rounded-xl border border-brand-border bg-white px-3 py-2 text-sm text-brand-ink focus:border-brand-blue focus:outline-none"
+        />
+      </label>
+
+      <div className="flex flex-wrap items-center gap-3">
+        {posterPreview && (
+          <img
+            src={posterPreview}
+            alt=""
+            className="h-20 w-20 rounded-lg border border-brand-borderLight bg-brand-chipBg object-contain"
+          />
+        )}
+        <label className="inline-flex cursor-pointer items-center rounded-pill border border-brand-border px-3 py-1.5 text-sm font-medium text-brand-navy hover:bg-brand-hoverBg">
+          {poster ? 'Posteri dəyiş' : 'Poster seç (istəyə bağlı)'}
+          <input
+            type="file"
+            accept={POSTER_ACCEPT}
+            className="sr-only"
+            onChange={(event) => {
+              pickPoster(event.target.files?.[0]);
+              event.target.value = '';
+            }}
+          />
+        </label>
+        <span className="text-xs text-brand-faint">JPG, PNG, WEBP · maks. {POSTER_MAX_MB} MB</span>
+      </div>
+
+      <ErrorNote message={error} />
+
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" size="sm" disabled={saving}>
+          {saving ? 'Yaradılır…' : 'Təlimi yarat'}
+        </Button>
+        <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
+          İmtina
+        </Button>
+      </div>
+    </form>
+  );
+}

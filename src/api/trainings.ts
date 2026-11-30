@@ -36,6 +36,21 @@ export const trainingsApi = {
     return data;
   },
 
+  /** Poster şəkli (jpg, png, webp; maks. 5 MB). Köhnə poster əvəz olunur. */
+  async uploadPoster(id: string, file: File) {
+    const form = new FormData();
+    form.append('file', file);
+    const { data } = await api.post<TrainingDetail>(`/trainings/${id}/poster`, form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return data;
+  },
+
+  async removePoster(id: string) {
+    const { data } = await api.delete<TrainingDetail>(`/trainings/${id}/poster`);
+    return data;
+  },
+
   /** Qeydiyyatı olan təlim silinmir — backend 409 qaytarır. */
   async remove(id: string) {
     await api.delete(`/trainings/${id}`);

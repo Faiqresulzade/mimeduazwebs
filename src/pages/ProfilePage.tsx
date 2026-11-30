@@ -8,6 +8,7 @@ import { Button } from '../components/ui/Button';
 import { Icon } from '../components/ui/Icon';
 import { MenuList, type MenuItem } from '../components/ui/MenuList';
 import type { UserRole } from '../types';
+import { LEGAL_LINKS } from '../data/legal';
 
 const roleLabels: Record<UserRole, { label: string; tone: 'neutral' | 'info' | 'paid' }> = {
   Student: { label: 'Şagird', tone: 'neutral' },
@@ -25,6 +26,14 @@ const general: MenuItem[] = [
   { key: 'prompts', label: 'Prompt Kitabxanası', icon: 'lightbulb-on-outline', to: '/promptlar' },
   { key: 'about', label: 'Haqqımızda', icon: 'information-outline', to: '/haqqimizda' },
 ];
+
+/** Mobil görünüşdə footer yoxdur — hüquqi səhifələr (bank tələbi) buradan açılır. */
+const legal: MenuItem[] = LEGAL_LINKS.map((item) => ({
+  key: item.to,
+  label: item.label,
+  icon: 'information-outline',
+  to: item.to,
+}));
 
 /** Mobil tətbiqin «Profil» tabı — hesab, panellər və ümumi keçidlər. */
 export default function ProfilePage() {
@@ -118,6 +127,7 @@ export default function ProfilePage() {
             />
 
             <MenuList title="Ümumi" items={general} />
+            <MenuList title="Hüquqi" items={legal} />
 
             <Button variant="danger" fullWidth disabled={loggingOut} onClick={handleLogout}>
               <Icon name="logout" size={18} />
@@ -143,6 +153,7 @@ export default function ProfilePage() {
               </div>
             </div>
             <MenuList title="Ümumi" items={general} />
+            <MenuList title="Hüquqi" items={legal} />
           </>
         )}
       </div>

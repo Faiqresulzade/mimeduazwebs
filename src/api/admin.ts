@@ -27,6 +27,12 @@ export const adminApi = {
     return data;
   },
 
+  /** Resursun faylı (istənilən statusda) — moderator təsdiqdən əvvəl açsın deyə. */
+  async resourceFile(id: string) {
+    const { data } = await api.get<Blob>(`/admin/resources/${id}/file`, { responseType: 'blob' });
+    return data;
+  },
+
   async approveResource(id: string) {
     const { data } = await api.post<ResourceDetail>(`/admin/resources/${id}/approve`);
     return data;

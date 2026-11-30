@@ -14,7 +14,7 @@ export type FileResourceType = 'WorkSheet' | 'Presentation' | 'Test' | 'MethodGu
 /** Link saxlanan tiplər — `POST /resources/link` (JSON). */
 export type LinkResourceType = 'Video' | 'ExternalLink';
 export type ResourceStatus = 'Pending' | 'Approved' | 'Rejected';
-export type TrainingFormat = 'Live' | 'Online' | 'Video';
+export type TrainingFormat = 'Live' | 'Online' | 'Video' | 'Hybrid';
 export type ItemType = 'Resource' | 'Training' | 'Exam';
 export type UserRole = 'Student' | 'Teacher' | 'Admin';
 export type AccountType = 'Student' | 'Teacher';
@@ -173,6 +173,8 @@ export interface Training {
   seatsLeft: number | null;
   lessonCount: number;
   createdAt: string;
+  /** API-yə nisbi poster ünvanı (/uploads/trainings/...). Yoxdursa null. */
+  posterUrl: string | null;
 }
 
 export interface SyllabusItem {

@@ -59,12 +59,14 @@ export const trainingFormatLabels: Record<TrainingFormat, string> = {
   Live: 'Canlı',
   Online: 'Onlayn',
   Video: 'Video',
+  Hybrid: 'Hibrid',
 };
 
 export const trainingFormatClasses: Record<TrainingFormat, string> = {
   Live: 'bg-live-bg text-live-text',
   Online: 'bg-online-bg text-online-text',
   Video: 'bg-video-bg text-video-text',
+  Hybrid: 'bg-paid-bg text-paid-text',
 };
 
 export function resourceTypeLabel(type: ResourceType): string {

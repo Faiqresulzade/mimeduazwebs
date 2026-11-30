@@ -33,6 +33,41 @@ export default function ModerationTab() {
     };
   }, []);
 
+  /**
+   * Faylı token ilə yükləyib açır: PDF yeni tabda göstərilir, DOCX/PPTX endirilir.
+   * Tab klik anında açılır — sonra açılsa brauzer popup kimi bloklayır.
+   */
+  async function openFile(item: ResourceDetail) {
+    const fileName = item.originalFileName ?? 'material';
+    const isPdf = fileName.toLowerCase().endsWith('.pdf');
+    const tab = isPdf ? window.open('', '_blank') : null;
+
+    setBusyId(item.id);
+    try {
+      const blob = await adminApi.resourceFile(item.id);
+      const url = URL.createObjectURL(isPdf ? new Blob([blob], { type: 'application/pdf' }) : blob);
+
+      if (tab) {
+        tab.location.href = url;
+      } else {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        link.click();
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (err) {
+      tab?.close();
+      toast(
+        (err as { status?: number }).status === 404
+          ? 'Fayl serverdə tapılmadı — müəllifdən yenidən yükləməsini istəyin.'
+          : apiErrorMessage(err, 'Fayl açılmadı.'),
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function approve(id: string) {
     setBusyId(id);
     try {
@@ -109,9 +144,19 @@ export default function ModerationTab() {
                     Materialı aç ↗ {item.externalUrl}
                   </a>
                 ) : item.originalFileName ? (
-                  <p className="mt-3 text-sm text-brand-muted">
-                    Fayl: <span className="text-brand-ink">{item.originalFileName}</span>
-                  </p>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <p className="text-sm text-brand-muted">
+                      Fayl: <span className="text-brand-ink">{item.originalFileName}</span>
+                    </p>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={busyId === item.id}
+                      onClick={() => openFile(item)}
+                    >
+                      {item.originalFileName.toLowerCase().endsWith('.pdf') ? 'Faylı aç' : 'Faylı endir'}
+                    </Button>
+                  </div>
                 ) : null}
 
                 {rejectingId === item.id ? (

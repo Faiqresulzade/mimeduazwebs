@@ -8,6 +8,7 @@ import { Button } from '../components/ui/Button';
 import { ErrorNote } from '../components/ui/ErrorNote';
 import { Spinner } from '../components/ui/Spinner';
 import { formatPrice } from '../lib/format';
+import { fileUrl } from '../api/client';
 import type { TrainingDetail } from '../types';
 
 export default function TrainingDetailPage() {
@@ -54,6 +55,13 @@ export default function TrainingDetailPage() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
         <div>
+          {training.posterUrl && (
+            <img
+              src={fileUrl(training.posterUrl)}
+              alt={`${training.name} — poster`}
+              className="mb-6 w-full rounded-2xl border border-brand-borderLight object-contain"
+            />
+          )}
           <FormatBadge format={training.format} />
           <h1 className="mt-4 font-heading text-[26px] font-bold leading-8 text-brand-navy lg:text-3xl lg:leading-tight">
             {training.name}

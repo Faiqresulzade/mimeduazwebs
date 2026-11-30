@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { CONTACT_EMAIL, PRIVACY_UPDATED_AT } from '../data/legal';
 import { SellerDetails } from '../components/legal/LegalLayout';
+import { RefundContactNote } from '../components/legal/RefundContactNote';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -178,7 +179,11 @@ export default function PrivacyPage() {
           </p>
         </Section>
 
-        <Section title="9. Dəyişikliklər">
+        <Section title="9. Alışın geri qaytarılması">
+          <RefundContactNote />
+        </Section>
+
+        <Section title="10. Dəyişikliklər">
           <p>
             Bu siyasət yenilənə bilər. Əhəmiyyətli dəyişikliklər bu səhifədə tarixlə dərc
             olunur.

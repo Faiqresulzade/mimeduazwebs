@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { LegalPage, LegalSection } from '../../components/legal/LegalLayout';
+import { RefundContactNote } from '../../components/legal/RefundContactNote';
 import { RESPONSE_DAYS, SUPPORT_EMAIL, TERMS_UPDATED_AT } from '../../data/legal';
 
 /**
@@ -19,6 +20,8 @@ export default function RefundPage() {
         </p>
       }
     >
+      <RefundContactNote />
+
       <LegalSection title="1. Pulun qaytarıldığı hallar">
         <ul className="list-disc space-y-2 pl-5">
           <li>

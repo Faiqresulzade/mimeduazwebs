@@ -31,7 +31,7 @@ export default function TrainingsPage() {
       <header className="hidden max-w-2xl lg:block">
         <h1 className="font-heading text-3xl font-bold text-brand-navy">Təlimlər</h1>
         <p className="mt-3 text-sm leading-relaxed text-brand-muted">
-          Canlı, onlayn və video formatda təlimlər. Hər təlimin sonunda koda görə
+          Canlı, onlayn, hibrid və video formatda təlimlər. Hər təlimin sonunda koda görə
           yoxlanılan sertifikat verilir.
         </p>
       </header>
