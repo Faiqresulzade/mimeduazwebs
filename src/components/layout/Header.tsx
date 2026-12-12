@@ -14,7 +14,7 @@ const navItems = [
   { to: '/haqqimizda', label: 'Haqqımızda' },
 ];
 
-const ksqNavItem = { to: '/panel/ksq-yoxlama', label: 'Test yoxlama' };
+const ksqNavItem = { to: '/panel/ksq-yoxlama', label: 'KSQ yoxlama' };
 
 export function Header() {
   const { user, isAuthenticated, panelPath, logout, canPublishResources } = useAuth();

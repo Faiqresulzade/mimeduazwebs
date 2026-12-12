@@ -56,7 +56,7 @@ const routes: [pattern: string, meta: RouteMeta][] = [
   ['/panel/imtahanlar', { title: 'İmtahanlar', back: to('/panel') }],
   ['/panel/sinaqlarim', { title: 'Sınaqlarım', back: to('/panel') }],
   ['/panel/qazanc', { title: 'Qazanc', back: to('/panel') }],
-  ['/panel/ksq-yoxlama', { title: 'Test yoxlama', back: to('/panel') }],
+  ['/panel/ksq-yoxlama', { title: 'KSQ yoxlama', back: to('/panel') }],
 
   ['/admin', { title: 'Admin paneli', back: to('/profil') }],
   ['/admin/icmal', { title: 'İcmal', back: to('/admin') }],

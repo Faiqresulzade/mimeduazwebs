@@ -108,7 +108,7 @@ export default function ProfilePage() {
                   label: 'Müəllim paneli',
                   icon: 'briefcase-outline',
                   hint: isTeacher
-                    ? 'Resurslar, sınaqlar, Test yoxlama'
+                    ? 'Resurslar, sınaqlar, KSQ yoxlama'
                     : 'Müəllif olub material yükləyin',
                   to: '/panel',
                 },
