@@ -15,7 +15,7 @@ const learnerItems: MenuItem[] = [
 const authorItems: MenuItem[] = [
   {
     key: 'ksq',
-    label: 'KSQ yoxlama',
+    label: 'Test yoxlama',
     icon: 'camera-document',
     hint: 'Cavab kartlarını şəkil ilə yoxla',
     to: '/panel/ksq-yoxlama',
