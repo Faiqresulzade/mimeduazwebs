@@ -2,6 +2,19 @@ import type { KsqLetter, KsqVariant } from '../../../../types';
 
 export type ScanStatus = 'waiting' | 'processing' | 'done' | 'error';
 
+/** Açıq sualın AI ilə meyara görə yoxlanması. */
+export interface OpenCheck {
+  status: 'run' | 'done' | 'nf' | 'err';
+  bal?: number;
+  eminlik?: string;
+  oxunan?: string;
+  qeyd?: string;
+  err?: string;
+  items?: { meyar: string; bal: number; max: number; izah: string }[];
+  /** Müəllim AI-ın balını əl ilə dəyişib. */
+  manual?: boolean;
+}
+
 /** Yoxla siyahısındakı bir kart. Şəkil yalnız brauzerdə qalır (önizləmə üçün). */
 export interface Scan {
   id: string;
@@ -13,11 +26,16 @@ export interface Scan {
   variant: KsqVariant;
   kod: string;
   cavablar: (KsqLetter | null)[];
-  /** Müəllimin açıq suallara yazdığı bal. */
+  /** Şagird bu sualı boş buraxıb (0 bal, şübhəli deyil). */
+  blank: boolean[];
+  /** Açıq suallara bal (müəllimin yazdığı, kartda oxunan və ya AI-ın verdiyi). */
   aciq: (number | null)[];
-  /** AI-ın açıq suallarda oxuduğu mətn — yalnız ipucu. */
-  aciqText: (string | null)[];
+  /** AI-ın açıq sual yoxlaması (sual üzrə). */
+  checks: (OpenCheck | null)[];
+  /** Açıq sualın cavabı başqa səhifədədirsə — əlavə şəkillər. */
+  extra: File[];
   unsure: number[];
+  eminlik: string | null;
   qeyd: string | null;
   saved: boolean;
   saving: boolean;
@@ -28,5 +46,9 @@ export interface Scan {
 export const SCAN_CONCURRENCY = 2;
 
 export function hasAnyAnswer(scan: Scan) {
-  return scan.cavablar.some((c) => c !== null) || scan.aciq.some((a) => a !== null);
+  return scan.cavablar.some((c) => c !== null) || scan.aciq.some((a) => a !== null) || scan.blank.some(Boolean);
+}
+
+export function gradingInProgress(scan: Scan) {
+  return scan.checks.some((c) => c?.status === 'run');
 }

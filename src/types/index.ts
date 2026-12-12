@@ -829,6 +829,19 @@ export interface KsqTest {
   keyB: (KsqLetter | null)[];
   createdAt: string;
   updatedAt: string;
+  /** Hər qapalı sualın standartı ("1.1.2"); boşdursa "". */
+  closedStandards: string[];
+  openStandards: string[];
+  /** Açıq suallar: mətn, meyar, müəllimin həlli — AI ballama üçün. */
+  openQuestions: KsqOpenQuestion[];
+  fenn: string;
+  ksqNo: string;
+}
+
+export interface KsqOpenQuestion {
+  sual: string;
+  meyar: string;
+  cavab: string;
 }
 
 export interface SaveKsqTestRequest {
@@ -837,6 +850,11 @@ export interface SaveKsqTestRequest {
   openPoints: number[];
   keyA: (KsqLetter | null)[];
   keyB: (KsqLetter | null)[];
+  closedStandards: string[];
+  openStandards: string[];
+  openQuestions: KsqOpenQuestion[];
+  fenn: string;
+  ksqNo: string;
 }
 
 /** Sahə adları orijinal KSQ alətinin qeyd formatı ilə eynidir. */
@@ -880,4 +898,80 @@ export interface KsqScanResult {
   aciqCavablar: (string | null)[];
   unsure: number[];
   qeyd: string | null;
+  /** Şagirdin boş buraxdığı suallar (nömrələr). */
+  bos?: number[] | null;
+  /** Müəllimin kartda açıq suallara yazdığı bal. */
+  aciqBal?: (number | null)[] | null;
+  eminlik?: string | null;
+}
+
+export interface KsqClassSize {
+  sinif: string;
+  count: number;
+}
+
+/** Təhlil sənədi üçün: məktəb, müəllim, siniflərdə şagird sayı. */
+export interface KsqProfile {
+  school: string;
+  teacher: string;
+  classSizes: KsqClassSize[];
+}
+
+/* AI köməkçilərinin cavabları (model JSON-u olduğu kimi — hər sahə yoxlanılaraq istifadə olunur). */
+
+export interface KsqAiClosed {
+  n: number;
+  cavab?: string | null;
+  bal?: number | null;
+  standart?: string | null;
+  eminlik?: string | null;
+}
+
+export interface KsqAiOpen {
+  n: number;
+  bal?: number | null;
+  standart?: string | null;
+  sual?: string | null;
+  meyar?: string | null;
+  cavab?: string | null;
+}
+
+export interface KsqAiKeyVariant {
+  ad?: string | null;
+  variant?: string | null;
+  qapali?: KsqAiClosed[];
+  aciq?: KsqAiOpen[];
+}
+
+export interface KsqAiKeyResult {
+  variantlar?: KsqAiKeyVariant[];
+  qeyd?: string | null;
+}
+
+export interface KsqAiCriteriaResult {
+  meyar?: string | null;
+  sual?: string | null;
+  cavab?: string | null;
+  cem?: number | null;
+  qeyd?: string | null;
+}
+
+export interface KsqAiGradeItem {
+  meyar?: string;
+  bal?: number;
+  max?: number;
+  izah?: string;
+}
+
+export interface KsqAiGradeResult {
+  tapildi?: boolean;
+  oxunan?: string | null;
+  meyarlar?: KsqAiGradeItem[];
+  bal?: number | null;
+  eminlik?: string | null;
+  qeyd?: string | null;
+}
+
+export interface KsqAiStandardsResult {
+  suallar?: { n: number; standart?: string | null }[];
 }

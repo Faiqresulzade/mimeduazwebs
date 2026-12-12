@@ -8,7 +8,7 @@ import { Button } from '../../../ui/Button';
 import { Input } from '../../../ui/Input';
 import { Select } from '../../../ui/Select';
 import { ScanCard } from './ScanCard';
-import { hasAnyAnswer, SCAN_CONCURRENCY, type Scan } from './scan';
+import { gradingInProgress, hasAnyAnswer, SCAN_CONCURRENCY, type OpenCheck, type Scan } from './scan';
 
 interface CheckPanelProps {
   tests: KsqTest[];
@@ -56,8 +56,9 @@ export function CheckPanel({ tests, onGoToKey }: CheckPanelProps) {
           : {
               ...scan,
               cavablar: normalize(scan.cavablar, closed, null),
+              blank: normalize(scan.blank, closed, false),
               aciq: normalize(scan.aciq, open, null),
-              aciqText: normalize(scan.aciqText, open, null),
+              checks: normalize(scan.checks, open, null),
             },
       ),
     );
@@ -100,19 +101,120 @@ export function CheckPanel({ tests, onGoToKey }: CheckPanelProps) {
       const current = testRef.current ?? scanTest;
       const fallbackVariant = readyVariants(current)[0] ?? 'A';
 
+      const closedCount = current.closedPoints.length;
+      const bos = new Set(result.bos ?? []);
+      // Kartda müəllimin yazdığı açıq sual balı (varsa) — 0 ilə maksimum arasında.
+      const aciq = current.openPoints.map((max, j) => {
+        const value = result.aciqBal?.[j];
+        return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.min(max, value)) : null;
+      });
+      const variant =
+        result.variant && readyVariants(current).includes(result.variant) ? result.variant : fallbackVariant;
+
       patchScan(scan.id, {
         status: 'done',
         error: null,
         ad: result.ad ?? '',
-        variant: result.variant ?? fallbackVariant,
+        variant,
         kod: result.kod ?? '',
-        cavablar: normalize(result.cavablar, current.closedPoints.length, null),
-        aciqText: normalize(result.aciqCavablar, current.openPoints.length, null),
-        unsure: result.unsure,
+        cavablar: normalize(result.cavablar, closedCount, null),
+        blank: Array.from({ length: closedCount }, (_, i) => bos.has(i + 1)),
+        aciq,
+        unsure: result.unsure.filter((n) => !bos.has(n)),
+        eminlik: result.eminlik ?? null,
         qeyd: result.qeyd,
       });
+
+      // Meyarı olan açıq suallar kartda bal yazılmayıbsa AI ilə yoxlanır (artifaktdakı kimi).
+      for (let j = 0; j < current.openPoints.length; j++) {
+        if (aciq[j] === null && hasCriteria(current, j)) await gradeOpen(scan.id, j);
+      }
     } catch (error) {
       patchScan(scan.id, { status: 'error', error: scanErrorMessage(error) });
+    }
+  }
+
+  function hasCriteria(scanTest: KsqTest, j: number) {
+    return Boolean(scanTest.openQuestions[j]?.meyar.trim());
+  }
+
+  function patchCheck(id: string, j: number, check: OpenCheck | null, aciq?: number | null) {
+    setScans((current) =>
+      current.map((s) => {
+        if (s.id !== id) return s;
+        const checks = [...s.checks];
+        checks[j] = check;
+        const next = { ...s, checks };
+        if (aciq !== undefined) {
+          const values = [...s.aciq];
+          values[j] = aciq;
+          next.aciq = values;
+        }
+        return next;
+      }),
+    );
+  }
+
+  /** Şagirdin açıq suala cavabını müəllimin meyarına görə AI ilə ballayır. */
+  async function gradeOpen(scanId: string, j: number) {
+    const scanTest = testRef.current;
+    const scan = scansRef.current.find((s) => s.id === scanId);
+    if (!scanTest || !scan || !hasCriteria(scanTest, j)) return;
+
+    const question = scanTest.openQuestions[j];
+    const max = scanTest.openPoints[j];
+    patchCheck(scanId, j, { status: 'run' });
+
+    try {
+      const images = await Promise.all([scan.file, ...scan.extra].map((f) => downscaleImage(f, 2000)));
+      const result = await ksqApi.aiGrade(images, {
+        questionNo: scanTest.closedPoints.length + j + 1,
+        maxPoints: max,
+        sual: question.sual,
+        meyar: question.meyar,
+        cavab: question.cavab,
+      });
+
+      const bal = Number(result.bal);
+      if (result.tapildi === false || result.bal === null || result.bal === undefined || !Number.isFinite(bal)) {
+        patchCheck(scanId, j, { status: 'nf', qeyd: String(result.qeyd ?? '') });
+        return;
+      }
+
+      const rounded = Math.max(0, Math.min(max, Math.round(bal * 2) / 2));
+      patchCheck(
+        scanId,
+        j,
+        {
+          status: 'done',
+          bal: rounded,
+          eminlik: String(result.eminlik ?? ''),
+          oxunan: String(result.oxunan ?? '').slice(0, 300),
+          qeyd: String(result.qeyd ?? ''),
+          items: (Array.isArray(result.meyarlar) ? result.meyarlar : []).slice(0, 12).map((x) => ({
+            meyar: String(x?.meyar ?? ''),
+            bal: Number(x?.bal) || 0,
+            max: Number(x?.max) || 0,
+            izah: String(x?.izah ?? ''),
+          })),
+        },
+        rounded,
+      );
+    } catch (error) {
+      patchCheck(scanId, j, { status: 'err', err: apiErrorMessage(error, 'Yoxlama alınmadı, yenidən cəhd edin.') });
+    }
+  }
+
+  /** Açıq sualın cavabı başqa səhifədədirsə — şəkil əlavə olunur və meyarlı suallar yenidən yoxlanır. */
+  async function addExtra(scanId: string, files: File[]) {
+    if (!files.length) return;
+    setScans((current) => current.map((s) => (s.id === scanId ? { ...s, extra: [...s.extra, ...files] } : s)));
+    scansRef.current = scansRef.current.map((s) => (s.id === scanId ? { ...s, extra: [...s.extra, ...files] } : s));
+    const scanTest = testRef.current;
+    const scan = scansRef.current.find((s) => s.id === scanId);
+    if (!scanTest || !scan) return;
+    for (let j = 0; j < scanTest.openPoints.length; j++) {
+      if (hasCriteria(scanTest, j) && !scan.checks[j]?.manual) await gradeOpen(scanId, j);
     }
   }
 
@@ -132,9 +234,12 @@ export function CheckPanel({ tests, onGoToKey }: CheckPanelProps) {
       variant,
       kod: '',
       cavablar: normalize([], test.closedPoints.length, null),
+      blank: normalize([], test.closedPoints.length, false),
       aciq: normalize([], test.openPoints.length, null),
-      aciqText: normalize([], test.openPoints.length, null),
+      checks: normalize<OpenCheck | null>([], test.openPoints.length, null),
+      extra: [],
       unsure: [],
+      eminlik: null,
       qeyd: null,
       saved: false,
       saving: false,
@@ -176,8 +281,12 @@ export function CheckPanel({ tests, onGoToKey }: CheckPanelProps) {
 
   async function saveAll() {
     if (!test) return;
-    const savable = pending.filter((s) => keyReady(variantKey(test, s.variant), test.closedPoints.length));
-    const skipped = pending.length - savable.length;
+    const grading = pending.filter(gradingInProgress);
+    if (grading.length) toast(`${grading.length} kartda açıq sual hələ yoxlanır — onları sonra saxlayın.`);
+    const savable = pending.filter(
+      (s) => !gradingInProgress(s) && keyReady(variantKey(test, s.variant), test.closedPoints.length),
+    );
+    const skipped = pending.length - grading.length - savable.length;
 
     if (savable.length === 0) {
       toast(skipped > 0 ? 'Kartların variant açarı hazır deyil.' : 'Saxlanacaq kart yoxdur.');
@@ -283,9 +392,9 @@ export function CheckPanel({ tests, onGoToKey }: CheckPanelProps) {
         />
 
         <p className="text-[13px] text-brand-muted">
-          İstənilən kart olar: Word cavab kartı və ya cavabları dairəyə alınmış test vərəqi. Kartı
-          düz, yaxşı işıqda və bütöv çəkin. AI-ın oxuduğunu yoxlayın — səhvi qabarcığa toxunub
-          düzəldin, açıq sualların balını əl ilə yazın.
+          Bir neçə şəkli birdən seçə bilərsiniz. İstənilən kart olar: Word faylındakı cavab kartı, ya da
+          cavabların test vərəqində dairəyə alındığı səhifə. Kartı düz, yaxşı işıqda və bütöv çəkin.
+          Açar bölməsində açıq sualın meyarı yazılıbsa, AI şagirdin yazılı cavabını da meyara görə ballayır.
         </p>
       </div>
 
@@ -313,6 +422,8 @@ export function CheckPanel({ tests, onGoToKey }: CheckPanelProps) {
             onSave={() => saveOne(scan)}
             onRetry={() => patchScan(scan.id, { status: 'waiting', error: null })}
             onRemove={() => removeScan(scan)}
+            onGrade={(j) => void gradeOpen(scan.id, j)}
+            onAddExtra={(files) => void addExtra(scan.id, files)}
           />
         ))}
     </div>

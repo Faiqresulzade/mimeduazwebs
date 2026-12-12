@@ -124,10 +124,10 @@ const JPEG_QUALITY = 0.85;
  * Telefon şəkli 4000px+ və bir neçə MB olur. Yükləmədən əvvəl uzun tərəf 1600px-ə
  * endirilir və JPEG-ə çevrilir — kart oxumaq üçün kifayətdir, trafik 10 dəfə azalır.
  */
-export async function downscaleImage(file: File): Promise<Blob> {
+export async function downscaleImage(file: Blob, maxSide = MAX_IMAGE_SIDE): Promise<Blob> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
   try {
-    const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
     const width = Math.round(bitmap.width * scale);
     const height = Math.round(bitmap.height * scale);
 

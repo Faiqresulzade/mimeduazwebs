@@ -12,8 +12,10 @@ interface BubbleRowProps {
    * düzgün cavab isə haşiyə ilə göstərilir.
    */
   correct?: KsqLetter | null;
-  /** AI bu sualı əminliklə oxumayıb. */
+  /** AI bu sualı əminliklə oxumayıb (və ya həll edəndə əmin deyil). */
   unsure?: boolean;
+  /** Sarı sətrin izahı (siçan üstündə). */
+  unsureTitle?: string;
   /** Sağ tərəfdə (məs. sualın balı). */
   aside?: ReactNode;
 }
@@ -21,7 +23,15 @@ interface BubbleRowProps {
 const CORRECT = 'border-[#0e7c6b] bg-[#0e7c6b] text-white';
 const WRONG = 'border-[#c0392b] bg-[#c0392b] text-white';
 
-export function BubbleRow({ number, value, onChange, correct, unsure = false, aside }: BubbleRowProps) {
+export function BubbleRow({
+  number,
+  value,
+  onChange,
+  correct,
+  unsure = false,
+  unsureTitle = 'AI bu sualı dəqiq oxuya bilmədi — yoxlayın',
+  aside,
+}: BubbleRowProps) {
   const checking = correct !== undefined;
 
   function bubbleClass(letter: KsqLetter) {
@@ -40,7 +50,7 @@ export function BubbleRow({ number, value, onChange, correct, unsure = false, as
       className={`flex items-center gap-1.5 rounded-xl px-1.5 py-1 ${
         unsure ? 'bg-paid-bg' : ''
       }`}
-      title={unsure ? 'AI bu sualı dəqiq oxuya bilmədi — yoxlayın' : undefined}
+      title={unsure ? unsureTitle : undefined}
     >
       <span
         className={`w-7 shrink-0 text-right font-heading text-[13px] font-bold ${

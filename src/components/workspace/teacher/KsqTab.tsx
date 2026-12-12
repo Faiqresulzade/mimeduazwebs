@@ -94,7 +94,7 @@ export default function KsqTab() {
             <KeyPanel tests={tests} onSaved={upsert} onDeleted={remove} />
           </div>
           <div hidden={section !== 'neticeler'}>
-            <ResultsPanel tests={tests} active={section === 'neticeler'} />
+            <ResultsPanel tests={tests} active={section === 'neticeler'} onTestSaved={upsert} />
           </div>
         </>
       )}
