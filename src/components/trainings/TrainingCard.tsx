@@ -21,8 +21,9 @@ export function TrainingCard({ training, onAddToCart, adding }: TrainingCardProp
           src={fileUrl(training.posterUrl)}
           alt={`${training.name} — poster`}
           loading="lazy"
-          // Poster çox vaxt şaquli və mətnlidir — kəsilməsin deyə object-contain.
-          className="mb-4 h-56 w-full rounded-xl bg-brand-chipBg object-contain"
+          // Poster kartın bütün enini tutur, hündürlüyü öz nisbətinə görə (h-auto) —
+          // kənarda boşluq qalmır və mətnli poster kəsilmir (telefonda da).
+          className="mb-4 block h-auto w-full rounded-xl"
         />
       )}
       <div className="flex items-center justify-between gap-3">
