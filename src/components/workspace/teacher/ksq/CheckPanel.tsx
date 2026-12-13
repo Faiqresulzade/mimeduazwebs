@@ -8,12 +8,16 @@ import { Button } from '../../../ui/Button';
 import { Input } from '../../../ui/Input';
 import { Select } from '../../../ui/Select';
 import { ScanCard } from './ScanCard';
+import { AI_MAX_IMAGES, QuotaNote, useKsqQuota } from './quota';
 import { gradingInProgress, hasAnyAnswer, SCAN_CONCURRENCY, type OpenCheck, type Scan } from './scan';
 
 interface CheckPanelProps {
   tests: KsqTest[];
   onGoToKey: () => void;
 }
+
+/** Limit bitib (429) — şəkil AI-a getməyib, müəllim cavabları əllə qeyd edir. */
+const isQuotaError = (error: unknown) => error instanceof ApiError && error.status === 429;
 
 function scanErrorMessage(error: unknown) {
   if (error instanceof ApiError && error.status === 0) {
@@ -32,6 +36,7 @@ export function CheckPanel({ tests, onGoToKey }: CheckPanelProps) {
   const [scans, setScans] = useState<Scan[]>([]);
   const [bulkSaving, setBulkSaving] = useState(false);
 
+  const { canUse, refresh: refreshQuota } = useKsqQuota();
   const cameraInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
 
@@ -93,6 +98,7 @@ export function CheckPanel({ tests, onGoToKey }: CheckPanelProps) {
     const closed = scanTest.closedPoints.length;
     const open = scanTest.openPoints.length;
 
+    if (!scan.file) return;
     try {
       const image = await downscaleImage(scan.file);
       const result = await ksqApi.scan(image, closed, open);
@@ -124,13 +130,16 @@ export function CheckPanel({ tests, onGoToKey }: CheckPanelProps) {
         eminlik: result.eminlik ?? null,
         qeyd: result.qeyd,
       });
-
-      // Meyarı olan açıq suallar kartda bal yazılmayıbsa AI ilə yoxlanır (artifaktdakı kimi).
-      for (let j = 0; j < current.openPoints.length; j++) {
-        if (aciq[j] === null && hasCriteria(current, j)) await gradeOpen(scan.id, j);
-      }
+      // Açıq suallar avtomatik yoxlanmır — limitdən yeyilməsin deyə yalnız müəllim düyməni basanda.
     } catch (error) {
-      patchScan(scan.id, { status: 'error', error: scanErrorMessage(error) });
+      if (isQuotaError(error)) {
+        // Limit bitib: kart açıq qalır, cavablar əllə qeyd olunur.
+        patchScan(scan.id, { status: 'done', error: null, qeyd: scanErrorMessage(error) });
+      } else {
+        patchScan(scan.id, { status: 'error', error: scanErrorMessage(error) });
+      }
+    } finally {
+      refreshQuota();
     }
   }
 
@@ -163,10 +172,15 @@ export function CheckPanel({ tests, onGoToKey }: CheckPanelProps) {
 
     const question = scanTest.openQuestions[j];
     const max = scanTest.openPoints[j];
+    const files = [scan.file, ...scan.extra].filter((f): f is File => f !== null).slice(0, AI_MAX_IMAGES);
+    if (!files.length) {
+      patchCheck(scanId, j, { status: 'err', err: 'Şagirdin cavab səhifəsinin şəklini əlavə edin.' });
+      return;
+    }
     patchCheck(scanId, j, { status: 'run' });
 
     try {
-      const images = await Promise.all([scan.file, ...scan.extra].map((f) => downscaleImage(f, 2000)));
+      const images = await Promise.all(files.map((f) => downscaleImage(f)));
       const result = await ksqApi.aiGrade(images, {
         questionNo: scanTest.closedPoints.length + j + 1,
         maxPoints: max,
@@ -202,20 +216,60 @@ export function CheckPanel({ tests, onGoToKey }: CheckPanelProps) {
       );
     } catch (error) {
       patchCheck(scanId, j, { status: 'err', err: apiErrorMessage(error, 'Yoxlama alınmadı, yenidən cəhd edin.') });
+    } finally {
+      refreshQuota();
     }
   }
 
   /** Açıq sualın cavabı başqa səhifədədirsə — şəkil əlavə olunur və meyarlı suallar yenidən yoxlanır. */
-  async function addExtra(scanId: string, files: File[]) {
+  /**
+   * Açıq sualın cavabı başqa səhifədədirsə şəkil əlavə olunur (kartla birlikdə ən çox AI_MAX_IMAGES).
+   * Yoxlama avtomatik başlamır — müəllim "AI ilə yoxla" basanda gedir.
+   */
+  function addExtra(scanId: string, files: File[]) {
     if (!files.length) return;
-    setScans((current) => current.map((s) => (s.id === scanId ? { ...s, extra: [...s.extra, ...files] } : s)));
-    scansRef.current = scansRef.current.map((s) => (s.id === scanId ? { ...s, extra: [...s.extra, ...files] } : s));
-    const scanTest = testRef.current;
     const scan = scansRef.current.find((s) => s.id === scanId);
-    if (!scanTest || !scan) return;
-    for (let j = 0; j < scanTest.openPoints.length; j++) {
-      if (hasCriteria(scanTest, j) && !scan.checks[j]?.manual) await gradeOpen(scanId, j);
+    if (!scan) return;
+    const room = AI_MAX_IMAGES - (scan.file ? 1 : 0) - scan.extra.length;
+    if (room <= 0) {
+      toast(`Bir yoxlamaya ən çox ${AI_MAX_IMAGES} şəkil göndərilir.`);
+      return;
     }
+    if (files.length > room) toast(`Bir yoxlamaya ən çox ${AI_MAX_IMAGES} şəkil göndərilir — ilk ${room} şəkil götürüldü.`);
+    const accepted = files.slice(0, room);
+    setScans((current) => current.map((s) => (s.id === scanId ? { ...s, extra: [...s.extra, ...accepted] } : s)));
+    toast('Şəkil əlavə olundu. Açıq sualı yoxlamaq üçün "AI ilə yoxla" basın.');
+  }
+
+  function newScan(scanTest: KsqTest, file: File | null, manualNote: string | null): Scan {
+    return {
+      id: crypto.randomUUID(),
+      file,
+      previewUrl: file ? URL.createObjectURL(file) : '',
+      // Limit bitibsə və ya şəkil yoxdursa kart AI-a getmir — cavablar əllə qeyd olunur.
+      status: manualNote !== null ? 'done' : 'waiting',
+      error: null,
+      ad: '',
+      variant: readyVariants(scanTest)[0] ?? 'A',
+      kod: '',
+      cavablar: normalize([], scanTest.closedPoints.length, null),
+      blank: normalize([], scanTest.closedPoints.length, false),
+      aciq: normalize([], scanTest.openPoints.length, null),
+      checks: normalize<OpenCheck | null>([], scanTest.openPoints.length, null),
+      extra: [],
+      unsure: [],
+      eminlik: null,
+      qeyd: manualNote || null,
+      saved: false,
+      saving: false,
+      expanded: false,
+    };
+  }
+
+  /** Şəkilsiz, AI-sız kart — cavablar əllə qeyd olunur. */
+  function addManual() {
+    if (!test) return;
+    setScans((current) => [newScan(test, null, ''), ...current]);
   }
 
   function handleFiles(event: ChangeEvent<HTMLInputElement>) {
@@ -223,29 +277,15 @@ export function CheckPanel({ tests, onGoToKey }: CheckPanelProps) {
     event.target.value = '';
     if (!test || files.length === 0) return;
 
-    const variant = readyVariants(test)[0] ?? 'A';
-    const added: Scan[] = files.map((file) => ({
-      id: crypto.randomUUID(),
-      file,
-      previewUrl: URL.createObjectURL(file),
-      status: 'waiting',
-      error: null,
-      ad: '',
-      variant,
-      kod: '',
-      cavablar: normalize([], test.closedPoints.length, null),
-      blank: normalize([], test.closedPoints.length, false),
-      aciq: normalize([], test.openPoints.length, null),
-      checks: normalize<OpenCheck | null>([], test.openPoints.length, null),
-      extra: [],
-      unsure: [],
-      eminlik: null,
-      qeyd: null,
-      saved: false,
-      saving: false,
-      expanded: false,
-    }));
+    if (!canUse('card')) {
+      const note =
+        'Kart limiti bitdiyi üçün şəkil AI ilə oxunmadı. Cavabları şəklə baxaraq əllə qeyd edin.';
+      setScans((current) => [...files.map((file) => newScan(test, file, note)), ...current]);
+      toast('Kart limiti bitib — cavabları əllə qeyd edin.');
+      return;
+    }
 
+    const added = files.map((file) => newScan(test, file, null));
     setScans((current) => [...added, ...current]);
     toast(files.length === 1 ? 'Şəkil oxunur…' : `${files.length} şəkil növbəyə əlavə olundu.`);
   }
@@ -374,6 +414,10 @@ export function CheckPanel({ tests, onGoToKey }: CheckPanelProps) {
             Qalereyadan seç
           </Button>
         </div>
+        <QuotaNote feature="card" />
+        <Button variant="ghost" size="sm" onClick={addManual}>
+          + Kartı əllə daxil et (AI-sız)
+        </Button>
         <input
           ref={cameraInput}
           type="file"
@@ -394,7 +438,7 @@ export function CheckPanel({ tests, onGoToKey }: CheckPanelProps) {
         <p className="text-[13px] text-brand-muted">
           Bir neçə şəkli birdən seçə bilərsiniz. İstənilən kart olar: Word faylındakı cavab kartı, ya da
           cavabların test vərəqində dairəyə alındığı səhifə. Kartı düz, yaxşı işıqda və bütöv çəkin.
-          Açar bölməsində açıq sualın meyarı yazılıbsa, AI şagirdin yazılı cavabını da meyara görə ballayır.
+          Açıq sualı AI yalnız siz "AI ilə yoxla" basanda yoxlayır; balı əllə də yaza bilərsiniz.
         </p>
       </div>
 

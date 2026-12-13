@@ -67,6 +67,7 @@ const routes: [pattern: string, meta: RouteMeta][] = [
   ['/admin/satis', { title: 'Satış', back: to('/admin') }],
   ['/admin/sertifikatlar', { title: 'Sertifikatlar', back: to('/admin') }],
   ['/admin/odenisler', { title: 'Müəllif ödənişləri', back: to('/admin') }],
+  ['/admin/ai-xerci', { title: 'AI xərci', back: to('/admin') }],
   ['/admin/loglar', { title: 'Loglar', back: to('/admin') }],
 ];
 

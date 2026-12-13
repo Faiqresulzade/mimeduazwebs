@@ -6,6 +6,7 @@ import { criteriaSum } from '../../../../lib/ksqAi';
 import type { KsqOpenQuestion } from '../../../../types';
 import { Button } from '../../../ui/Button';
 import { Chip } from '../../../ui/Chip';
+import { AI_MAX_IMAGES, QuotaNote, useKsqQuota } from './quota';
 
 interface OpenQuestionEditorProps {
   number: number;
@@ -40,20 +41,23 @@ export function OpenQuestionEditor({
   const [status, setStatus] = useState<{ text: string; warn?: boolean } | null>(null);
 
   const camera = useRef<HTMLInputElement>(null);
+  const { canUse, refresh: refreshQuota } = useKsqQuota();
   const gallery = useRef<HTMLInputElement>(null);
 
   const total = criteriaSum(question.meyar);
   const showText = mode === 'manual' || ready;
 
   async function readPhoto(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? []).filter((f) => f.type.startsWith('image/'));
+    const files = Array.from(event.target.files ?? [])
+      .filter((f) => f.type.startsWith('image/'))
+      .slice(0, AI_MAX_IMAGES);
     event.target.value = '';
     if (!files.length) return;
 
     setBusy(true);
     setStatus({ text: 'Meyar oxunur…' });
     try {
-      const images = await Promise.all(files.map((f) => downscaleImage(f, 2000)));
+      const images = await Promise.all(files.map((f) => downscaleImage(f)));
       const result = await ksqApi.aiCriteria(images, number, maxPoints);
       const meyar = String(result.meyar ?? '').trim();
       if (!meyar) {
@@ -75,6 +79,7 @@ export function OpenQuestionEditor({
       setStatus({ text: apiErrorMessage(error, 'Şəkil oxunmadı, yenidən cəhd edin.'), warn: true });
     } finally {
       setBusy(false);
+      refreshQuota();
     }
   }
 
@@ -140,13 +145,19 @@ export function OpenQuestionEditor({
                 yoxlayırsınız.
               </p>
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" onClick={() => camera.current?.click()} disabled={busy}>
+                <Button size="sm" onClick={() => camera.current?.click()} disabled={busy || !canUse('criteria')}>
                   Meyarın şəklini çək
                 </Button>
-                <Button size="sm" variant="secondary" onClick={() => gallery.current?.click()} disabled={busy}>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => gallery.current?.click()}
+                  disabled={busy || !canUse('criteria')}
+                >
                   Qalereyadan seç
                 </Button>
               </div>
+              <QuotaNote feature="criteria" />
               <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" onChange={readPhoto} />
               <input ref={gallery} type="file" accept="image/*" multiple className="hidden" onChange={readPhoto} />
             </>

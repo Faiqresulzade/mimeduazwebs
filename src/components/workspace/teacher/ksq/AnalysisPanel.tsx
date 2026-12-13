@@ -10,6 +10,7 @@ import type { KsqProfile, KsqResult, KsqTest, SaveKsqTestRequest } from '../../.
 import { Button } from '../../../ui/Button';
 import { Chip } from '../../../ui/Chip';
 import { Input } from '../../../ui/Input';
+import { AI_MAX_IMAGES, QuotaNote, useKsqQuota } from './quota';
 
 const LANG_KEY = 'ksq_analysis_lang';
 
@@ -62,6 +63,7 @@ export function AnalysisPanel({ test, rows, sinif, profile, onProfileChange, onT
   const [stdStatus, setStdStatus] = useState<{ text: string; warn?: boolean; busy?: boolean } | null>(null);
   const [exporting, setExporting] = useState(false);
   const stdInput = useRef<HTMLInputElement>(null);
+  const { canUse, refresh: refreshQuota } = useKsqQuota();
 
   const A = useMemo(() => analyze(test, rows), [test, rows]);
   const key = `${test.id}|${sinif}|${lang}|${A.n}`;
@@ -121,14 +123,16 @@ export function AnalysisPanel({ test, rows, sinif, profile, onProfileChange, onT
   }
 
   async function readStandards(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? []);
+    const all = Array.from(event.target.files ?? []);
     event.target.value = '';
+    const docs = all.filter(isDocx);
+    const files = [...docs, ...all.filter((f) => f.type.startsWith('image/')).slice(0, AI_MAX_IMAGES)];
     if (!files.length) return;
 
     setStdStatus({ text: 'Standartlar oxunur…', busy: true });
     try {
       const images = await Promise.all(
-        files.filter((f) => f.type.startsWith('image/')).map((f) => downscaleImage(f, 2000)),
+        files.filter((f) => f.type.startsWith('image/')).map((f) => downscaleImage(f)),
       );
       let text = '';
       for (const doc of files.filter(isDocx)) text += `\n${await docxText(doc)}`;
@@ -153,6 +157,8 @@ export function AnalysisPanel({ test, rows, sinif, profile, onProfileChange, onT
       }
     } catch (error) {
       setStdStatus({ text: apiErrorMessage(error, 'Oxunmadı. Başqa şəkil və ya Word faylı ilə cəhd edin.'), warn: true });
+    } finally {
+      refreshQuota();
     }
   }
 
@@ -266,9 +272,10 @@ export function AnalysisPanel({ test, rows, sinif, profile, onProfileChange, onT
             Standartlar üzrə faiz üçün hər sualın standartı lazımdır. KSQ vərəqini (Word faylı və ya şəkil) seçin —
             sualların yanındakı standartlar oxunacaq.
           </p>
-          <Button size="sm" onClick={() => stdInput.current?.click()} disabled={stdStatus?.busy}>
+          <Button size="sm" onClick={() => stdInput.current?.click()} disabled={stdStatus?.busy || !canUse('standards')}>
             KSQ vərəqindən standartları oxu
           </Button>
+          <QuotaNote feature="standards" />
           <input
             ref={stdInput}
             type="file"

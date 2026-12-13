@@ -18,7 +18,8 @@ export interface OpenCheck {
 /** Yoxla siyahısındakı bir kart. Şəkil yalnız brauzerdə qalır (önizləmə üçün). */
 export interface Scan {
   id: string;
-  file: File;
+  /** null — kart əllə daxil edilib (şəkilsiz). */
+  file: File | null;
   previewUrl: string;
   status: ScanStatus;
   error: string | null;

@@ -1,5 +1,6 @@
 import { api } from './client';
 import type {
+  AiQuota,
   KsqAiCriteriaResult,
   KsqAiGradeResult,
   KsqAiKeyResult,
@@ -112,6 +113,12 @@ export const ksqApi = {
   },
 
   /* ---------- AI köməkçiləri (şəkillər saxlanmır) ---------- */
+
+  /** Müəllimin AI limitləri (hər funksiya üzrə qalan say). */
+  async quota() {
+    const { data } = await api.get<AiQuota>('/ksq/ai/quota');
+    return data;
+  },
 
   /** `extract` — sənəddəki açarı oxu; `solve` — sualları həll et. `text` — Word faylının mətni. */
   async aiKey(mode: 'extract' | 'solve', images: Blob[], text?: string) {

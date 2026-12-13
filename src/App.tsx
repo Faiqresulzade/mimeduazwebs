@@ -62,6 +62,7 @@ const AdminCertificatesTab = lazy(
 const DashboardTab = lazy(() => import('./components/workspace/admin/DashboardTab'));
 const AdminExamsTab = lazy(() => import('./components/workspace/admin/AdminExamsTab'));
 const LogsTab = lazy(() => import('./components/workspace/admin/LogsTab'));
+const AiUsageTab = lazy(() => import('./components/workspace/admin/AiUsageTab'));
 
 export default function App() {
   return (
@@ -149,6 +150,7 @@ export default function App() {
             <Route path="satis" element={<SalesTab />} />
             <Route path="sertifikatlar" element={<AdminCertificatesTab />} />
             <Route path="odenisler" element={<PayoutsTab />} />
+            <Route path="ai-xerci" element={<AiUsageTab />} />
             <Route path="loglar" element={<LogsTab />} />
           </Route>
         </Route>

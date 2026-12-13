@@ -975,3 +975,82 @@ export interface KsqAiGradeResult {
 export interface KsqAiStandardsResult {
   suallar?: { n: number; standart?: string | null }[];
 }
+
+/* ---------- AI limitləri və xərci ---------- */
+
+export type AiFeatureKey = 'card' | 'openGrade' | 'solve' | 'keyExtract' | 'criteria' | 'standards' | 'syllabus';
+
+export interface AiFeatureQuota {
+  feature: AiFeatureKey;
+  label: string;
+  /** month — hər ayın 1-də sıfırlanır; total — bir dəfəlik. */
+  period: 'month' | 'total' | 'none';
+  limit: number;
+  used: number;
+  remaining: number;
+  resetsAt: string | null;
+}
+
+export interface AiQuota {
+  features: AiFeatureQuota[];
+  /** Saytın gündəlik ümumi AI limiti dolub. */
+  globalPaused: boolean;
+  /** Admin — müəllim limitlərinə tabe deyil. */
+  unlimited: boolean;
+}
+
+export interface AiPeriodTotals {
+  period: 'today' | 'week' | 'month';
+  requests: number;
+  failed: number;
+  promptTokens: number;
+  completionTokens: number;
+  costUsd: number;
+}
+
+export interface AiTeacherUsage {
+  userId: string;
+  fullName: string;
+  email: string;
+  requestsThisMonth: number;
+  costThisMonthUsd: number;
+  costTotalUsd: number;
+  lastUsedAt: string | null;
+  quotas: AiFeatureQuota[];
+}
+
+export interface AiUsageLog {
+  createdAt: string;
+  fullName: string | null;
+  email: string | null;
+  feature: AiFeatureKey;
+  label: string;
+  success: boolean;
+  model: string;
+  promptTokens: number;
+  completionTokens: number;
+  costUsd: number;
+  costEstimated: boolean;
+  images: number;
+}
+
+export interface AiUsageSummary {
+  model: string;
+  limits: {
+    cardsPerMonth: number;
+    openGradeTotal: number;
+    solveTotal: number;
+    keyExtractPerMonth: number;
+    criteriaPerMonth: number;
+    standardsPerMonth: number;
+    globalDailyRequests: number;
+    maxImagesPerRequest: number;
+  };
+  todayRequests: number;
+  globalPausedToday: boolean;
+  globalPausedAt: string | null;
+  totals: AiPeriodTotals[];
+  featuresThisMonth: { feature: AiFeatureKey; label: string; requests: number; costUsd: number }[];
+  teachers: AiTeacherUsage[];
+  recent: AiUsageLog[];
+}

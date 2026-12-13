@@ -3,6 +3,7 @@ import { computeScore, formatScore, keyReady, KSQ_VARIANTS, variantKey } from '.
 import type { KsqLetter, KsqTest, KsqVariant } from '../../../../types';
 import { Button } from '../../../ui/Button';
 import { BubbleRow } from './BubbleRow';
+import { AI_MAX_IMAGES, QuotaNote, useKsqQuota } from './quota';
 import type { OpenCheck, Scan } from './scan';
 
 interface ScanCardProps {
@@ -93,6 +94,9 @@ export function ScanCard({ scan, test, onChange, onSave, onRetry, onRemove, onGr
   const busy = scan.status === 'waiting' || scan.status === 'processing';
   const locked = busy || scan.saved || scan.saving;
   const extraInput = useRef<HTMLInputElement>(null);
+  const { canUse } = useKsqQuota();
+  const canGrade = canUse('openGrade');
+  const imageCount = (scan.file ? 1 : 0) + scan.extra.length;
 
   const score = computeScore(test.closedPoints, test.openPoints, key, scan.cavablar, scan.aciq);
   const anyCriteria = test.openQuestions.some((q) => q.meyar.trim());
@@ -117,14 +121,20 @@ export function ScanCard({ scan, test, onChange, onSave, onRetry, onRemove, onGr
   return (
     <article className="card space-y-4 p-4 sm:p-5">
       <div className="flex gap-3">
-        <button
-          type="button"
-          onClick={() => onChange({ expanded: !scan.expanded })}
-          aria-label={scan.expanded ? 'Şəkli kiçilt' : 'Şəkli böyüt'}
-          className="h-24 w-[72px] shrink-0 overflow-hidden rounded-lg border border-brand-border bg-brand-chipBg"
-        >
-          <img src={scan.previewUrl} alt="Kartın şəkli" className="h-full w-full object-cover" />
-        </button>
+        {scan.previewUrl ? (
+          <button
+            type="button"
+            onClick={() => onChange({ expanded: !scan.expanded })}
+            aria-label={scan.expanded ? 'Şəkli kiçilt' : 'Şəkli böyüt'}
+            className="h-24 w-[72px] shrink-0 overflow-hidden rounded-lg border border-brand-border bg-brand-chipBg"
+          >
+            <img src={scan.previewUrl} alt="Kartın şəkli" className="h-full w-full object-cover" />
+          </button>
+        ) : (
+          <div className="flex h-24 w-[72px] shrink-0 items-center justify-center rounded-lg border border-dashed border-brand-border bg-brand-chipBg px-1 text-center text-[11px] text-brand-faint">
+            Əllə daxil edilir
+          </div>
+        )}
 
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -179,7 +189,7 @@ export function ScanCard({ scan, test, onChange, onSave, onRetry, onRemove, onGr
         </div>
       </div>
 
-      {scan.expanded && (
+      {scan.expanded && scan.previewUrl && (
         <button
           type="button"
           onClick={() => onChange({ expanded: false })}
@@ -275,14 +285,17 @@ export function ScanCard({ scan, test, onChange, onSave, onRetry, onRemove, onGr
 
                     {criteria ? (
                       !scan.saved && (
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => onGrade(j)}
-                          disabled={check?.status === 'run' || scan.saving}
-                        >
-                          {check?.status === 'done' ? 'Yenidən yoxla' : 'AI ilə yoxla'}
-                        </Button>
+                        <div className="space-y-1.5">
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => onGrade(j)}
+                            disabled={check?.status === 'run' || scan.saving || !canGrade || imageCount === 0}
+                          >
+                            {check?.status === 'done' ? 'Yenidən yoxla' : 'AI ilə yoxla'}
+                          </Button>
+                          <QuotaNote feature="openGrade" />
+                        </div>
                       )
                     ) : (
                       <p className="text-[13px] text-brand-faint">
@@ -295,12 +308,18 @@ export function ScanCard({ scan, test, onChange, onSave, onRetry, onRemove, onGr
 
               {anyCriteria && !scan.saved && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button size="sm" variant="ghost" onClick={() => extraInput.current?.click()}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => extraInput.current?.click()}
+                    disabled={imageCount >= AI_MAX_IMAGES}
+                  >
                     + Açıq sualın cavab səhifəsinin şəkli
                   </Button>
-                  {scan.extra.length > 0 && (
-                    <span className="text-[13px] text-brand-muted">{scan.extra.length} əlavə şəkil</span>
-                  )}
+                  <span className="text-[13px] text-brand-muted">
+                    {scan.extra.length > 0 ? `${scan.extra.length} əlavə şəkil · ` : ''}bir yoxlamaya ən çox{' '}
+                    {AI_MAX_IMAGES} şəkil
+                  </span>
                   <input
                     ref={extraInput}
                     type="file"

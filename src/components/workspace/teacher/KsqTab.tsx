@@ -9,6 +9,7 @@ import { Spinner } from '../../ui/Spinner';
 import { BecomeAuthorPrompt } from './BecomeAuthorPrompt';
 import { CheckPanel } from './ksq/CheckPanel';
 import { KeyPanel } from './ksq/KeyPanel';
+import { KsqQuotaProvider } from './ksq/quota';
 import { ResultsPanel } from './ksq/ResultsPanel';
 
 type KsqSection = 'yoxla' | 'acar' | 'neticeler';
@@ -64,6 +65,7 @@ export default function KsqTab() {
   }
 
   return (
+    <KsqQuotaProvider>
     <section className="space-y-6">
       <div>
         <h2 className="font-heading text-xl font-bold text-brand-navy">KSQ Cavab Kartı Yoxlama</h2>
@@ -99,5 +101,6 @@ export default function KsqTab() {
         </>
       )}
     </section>
+    </KsqQuotaProvider>
   );
 }

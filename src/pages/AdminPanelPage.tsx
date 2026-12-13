@@ -10,6 +10,7 @@ const tabs: WorkspaceTab[] = [
   { to: '/admin/satis', label: 'Satış və komissiya' },
   { to: '/admin/odenisler', label: 'Müəllif ödənişləri' },
   { to: '/admin/sertifikatlar', label: 'Sertifikatlar' },
+  { to: '/admin/ai-xerci', label: 'AI xərci' },
   { to: '/admin/loglar', label: 'Audit log' },
 ];
 

@@ -1,5 +1,7 @@
 import { api } from './client';
 import type {
+  AiQuota,
+  AiUsageSummary,
   AdminDashboard,
   AdminUser,
   ExamDetail,
@@ -12,6 +14,18 @@ import type {
 } from '../types';
 
 export const adminApi = {
+  /** AI xərci: bu gün / həftə / ay, müəllimlər üzrə istifadə və limitlər. */
+  async aiUsage() {
+    const { data } = await api.get<AiUsageSummary>('/admin/ai-usage');
+    return data;
+  },
+
+  /** Müəllimə əlavə AI limiti (aylıq funksiyada yalnız bu ay, ümumidə daimi). */
+  async grantAiQuota(payload: { email: string; feature: string; amount: number; note?: string }) {
+    const { data } = await api.post<AiQuota>('/admin/ai-usage/grants', payload);
+    return data;
+  },
+
   /** Panelin baş səhifəsi — bütün icmal göstəriciləri tək sorğuda. */
   async dashboard() {
     const { data } = await api.get<AdminDashboard>('/admin/dashboard');

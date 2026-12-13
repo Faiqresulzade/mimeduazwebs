@@ -28,11 +28,12 @@ import { Input } from '../../../ui/Input';
 import { Select } from '../../../ui/Select';
 import { BubbleRow } from './BubbleRow';
 import { OpenQuestionEditor } from './OpenQuestionEditor';
+import { AI_MAX_IMAGES, QuotaNote, useKsqQuota } from './quota';
 
 const NEW_TEST = '';
 
-/** Sual vərəqi mətnli olur — oxunaqlı qalması üçün kart şəklindən bir az böyük göndərilir. */
-const SHEET_IMAGE_SIDE = 2000;
+/** AI xərcini azaltmaq üçün bütün şəkillər eyni ölçüdə göndərilir (uzun tərəf 1600 px). */
+const SHEET_IMAGE_SIDE = 1600;
 
 type Status = { lines: { text: string; warn?: boolean }[]; busy?: boolean } | null;
 
@@ -78,6 +79,7 @@ interface KeyPanelProps {
 
 export function KeyPanel({ tests, onSaved, onDeleted }: KeyPanelProps) {
   const { toast } = useToast();
+  const { canUse, refresh: refreshQuota } = useKsqQuota();
 
   const [selectedId, setSelectedId] = useState<string>(() => tests[0]?.id ?? NEW_TEST);
   const [draft, setDraft] = useState<SaveKsqTestRequest>(() => (tests[0] ? toDraft(tests[0]) : emptyDraft()));
@@ -324,6 +326,7 @@ export function KeyPanel({ tests, onSaved, onDeleted }: KeyPanelProps) {
       }
     }
 
+    refreshQuota();
     if (lastVariant) {
       replaceDraft(working, { dirty: true });
       setVariant(lastVariant);
@@ -340,7 +343,11 @@ export function KeyPanel({ tests, onSaved, onDeleted }: KeyPanelProps) {
   function addSolveFiles(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []).filter((f) => f.type.startsWith('image/') || isDocx(f));
     event.target.value = '';
-    setSolveFiles((current) => [...current, ...files].slice(0, 10));
+    setSolveFiles((current) => {
+      const next = [...current, ...files];
+      if (next.length > AI_MAX_IMAGES) toast(`Bir dəfəyə ən çox ${AI_MAX_IMAGES} səhifə göndərilir.`);
+      return next.slice(0, AI_MAX_IMAGES);
+    });
     setSolveStatus(null);
   }
 
@@ -400,6 +407,8 @@ export function KeyPanel({ tests, onSaved, onDeleted }: KeyPanelProps) {
       setSolveStatus({ lines });
     } catch (err) {
       setSolveStatus({ lines: [{ text: aiErrorText(err), warn: true }] });
+    } finally {
+      refreshQuota();
     }
   }
 
@@ -509,9 +518,14 @@ export function KeyPanel({ tests, onSaved, onDeleted }: KeyPanelProps) {
           KSQ-nin Word faylını (.docx) və ya açar səhifəsinin şəklini seçin. A və B fayllarını birlikdə seçə
           bilərsiniz. Testin adı, sual sayı, ballar, standartlar və düzgün cavablar özü doldurulur.
         </p>
-        <Button variant="secondary" onClick={() => keyFileInput.current?.click()} disabled={keyStatus?.busy}>
+        <Button
+          variant="secondary"
+          onClick={() => keyFileInput.current?.click()}
+          disabled={keyStatus?.busy || !canUse('keyExtract')}
+        >
           Word faylı və ya şəkil seç
         </Button>
+        <QuotaNote feature="keyExtract" />
         <input
           ref={keyFileInput}
           type="file"
@@ -529,18 +543,23 @@ export function KeyPanel({ tests, onSaved, onDeleted }: KeyPanelProps) {
           Sual vərəqindən açar çıxar
         </h3>
         <p className="text-[13px] text-brand-muted">
-          Açarı olmayan test üçün: sual vərəqinin şəklini çəkin (bir neçə səhifə olar). AI sualları həll edib
+          Açarı olmayan test üçün: sual vərəqinin şəklini çəkin (ən çox {AI_MAX_IMAGES} səhifə). AI sualları həll edib
           düzgün cavabları qeyd edir. Əmin olmadığı suallar sarı rənglə göstərilir — açarı saxlamazdan əvvəl
           onları mütləq yoxlayın.
         </p>
         <div className="grid grid-cols-2 gap-2">
-          <Button onClick={() => solveCamera.current?.click()} disabled={solveStatus?.busy}>
+          <Button onClick={() => solveCamera.current?.click()} disabled={solveStatus?.busy || !canUse('solve')}>
             Vərəqin şəklini çək
           </Button>
-          <Button variant="secondary" onClick={() => solveGallery.current?.click()} disabled={solveStatus?.busy}>
+          <Button
+            variant="secondary"
+            onClick={() => solveGallery.current?.click()}
+            disabled={solveStatus?.busy || !canUse('solve')}
+          >
             Şəkilləri seç
           </Button>
         </div>
+        <QuotaNote feature="solve" />
         <input ref={solveCamera} type="file" accept="image/*" capture="environment" className="hidden" onChange={addSolveFiles} />
         <input ref={solveGallery} type="file" accept="image/*,.docx" multiple className="hidden" onChange={addSolveFiles} />
         {solveFiles.length > 0 && (
@@ -548,7 +567,7 @@ export function KeyPanel({ tests, onSaved, onDeleted }: KeyPanelProps) {
             <span className="flex-1 text-[13px] text-brand-muted">
               {solveFiles.length} səhifə seçildi. Bütün səhifələri əlavə edib "Açarı çıxar" basın.
             </span>
-            <Button size="sm" onClick={solve} disabled={solveStatus?.busy}>
+            <Button size="sm" onClick={solve} disabled={solveStatus?.busy || !canUse('solve')}>
               Açarı çıxar
             </Button>
             <Button

@@ -118,7 +118,8 @@ export function formatScore(value: number): string {
 /* ---------- Şəkil ---------- */
 
 const MAX_IMAGE_SIDE = 1600;
-const JPEG_QUALITY = 0.85;
+/** AI xərcini azaltmaq üçün: uzun tərəf 1600 px, JPEG 80%. */
+const JPEG_QUALITY = 0.8;
 
 /**
  * Telefon şəkli 4000px+ və bir neçə MB olur. Yükləmədən əvvəl uzun tərəf 1600px-ə
