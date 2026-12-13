@@ -31,6 +31,26 @@ export const trainingsApi = {
     return data;
   },
 
+  /**
+   * Adı, təsviri və posterə görə AI proqram maddələri təklif edir (heç nə saxlamır). Yalnız Admin.
+   */
+  async suggestSyllabus(
+    input: { name: string; description: string; format?: string; metaLabel?: string; durationHours?: number },
+    poster?: Blob | null,
+  ) {
+    const form = new FormData();
+    form.append('name', input.name);
+    form.append('description', input.description);
+    if (input.format) form.append('format', input.format);
+    if (input.metaLabel) form.append('metaLabel', input.metaLabel);
+    if (input.durationHours) form.append('durationHours', String(input.durationHours));
+    if (poster) form.append('poster', poster, 'poster.jpg');
+    const { data } = await api.post<{ items: string[]; qeyd: string | null }>('/trainings/ai/syllabus', form, {
+      timeout: 120_000,
+    });
+    return data;
+  },
+
   async update(id: string, payload: UpdateTrainingRequest) {
     const { data } = await api.put<TrainingDetail>(`/trainings/${id}`, payload);
     return data;

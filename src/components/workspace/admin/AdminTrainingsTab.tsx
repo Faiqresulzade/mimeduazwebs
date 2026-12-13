@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { certificatesApi, fileUrl, trainingsApi } from '../../../api';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import { useToast } from '../../../hooks/useToast';
@@ -11,6 +11,7 @@ import { Spinner } from '../../ui/Spinner';
 import { formatNumber, formatPrice } from '../../../lib/format';
 import type { Training, TrainingFormat } from '../../../types';
 import { NewTrainingForm, POSTER_ACCEPT, POSTER_MAX_MB, TRAINING_FORMATS } from './NewTrainingForm';
+import { SyllabusEditor, syllabusLines } from './SyllabusEditor';
 
 interface EditState {
   name: string;
@@ -20,6 +21,11 @@ interface EditState {
   durationHours: number;
   metaLabel: string;
   seatLimit: string;
+  /** Proqram, hər sətir bir maddə. Serverdən yüklənənə qədər null — onda saxlananda toxunulmur. */
+  syllabus: string | null;
+  /** Yeni yüklənmiş poster — proqram ona görə avtomatik təklif olunur. */
+  posterFile: File | null;
+  autoKey: string | null;
 }
 
 const FORMATS = TRAINING_FORMATS;
@@ -37,6 +43,8 @@ export default function AdminTrainingsTab() {
   const [editError, setEditError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const editingIdRef = useRef<string | null>(null);
+  editingIdRef.current = editingId;
 
   useEffect(() => {
     let cancelled = false;
@@ -69,7 +77,7 @@ export default function AdminTrainingsTab() {
     }
   }
 
-  function startEdit(training: Training) {
+  function startEdit(training: Training, posterFile: File | null = null) {
     setEditingId(training.id);
     setConfirmDeleteId(null);
     setEditError(null);
@@ -81,7 +89,32 @@ export default function AdminTrainingsTab() {
       durationHours: training.durationHours,
       metaLabel: training.metaLabel,
       seatLimit: training.seatLimit === null ? '' : String(training.seatLimit),
+      syllabus: null,
+      posterFile,
+      autoKey: null,
     });
+
+    // Proqram siyahıda gəlmir — detaldan yüklənir. Yeni poster varsa, proqram ona görə təklif olunur.
+    trainingsApi
+      .get(training.id)
+      .then((detail) =>
+        setEdit((current) =>
+          current && editingIdRef.current === training.id
+            ? {
+                ...current,
+                syllabus: detail.syllabus
+                  .slice()
+                  .sort((a, b) => a.orderIndex - b.orderIndex)
+                  .map((item) => item.text)
+                  .join('\n'),
+                autoKey: posterFile ? `${posterFile.name}|${posterFile.size}|${Date.now()}` : null,
+              }
+            : current,
+        ),
+      )
+      .catch(() =>
+        setEdit((current) => (current && editingIdRef.current === training.id ? { ...current, syllabus: '' } : current)),
+      );
   }
 
   async function saveEdit(trainingId: string) {
@@ -106,8 +139,8 @@ export default function AdminTrainingsTab() {
         durationHours: edit.durationHours,
         metaLabel: edit.metaLabel.trim(),
         seatLimit: edit.seatLimit.trim() === '' ? null : Number(edit.seatLimit),
-        // null → proqram maddələrinə toxunulmur (dərslər ayrı endpoint-dədir).
-        syllabus: null,
+        // null (hələ yüklənməyib) → proqrama toxunulmur; boş siyahı → proqram silinir.
+        syllabus: edit.syllabus === null ? null : syllabusLines(edit.syllabus),
       });
 
       setTrainings((current) =>
@@ -137,7 +170,9 @@ export default function AdminTrainingsTab() {
       setTrainings((current) =>
         current.map((item) => (item.id === trainingId ? { ...item, posterUrl: updated.posterUrl } : item)),
       );
-      toast('Poster yükləndi.');
+      // Proqram yeni posterə uyğunlaşdırılır: redaktə açılır, AI təklif edir, admin baxıb saxlayır.
+      startEdit({ ...updated }, file);
+      toast('Poster yükləndi. Proqram posterə görə hazırlanır — yoxlayıb "Yadda saxla" basın.');
     } catch (err) {
       toast(apiErrorMessage(err, 'Poster yüklənmədi.'));
     } finally {
@@ -302,6 +337,25 @@ export default function AdminTrainingsTab() {
                     hint={`Boş = limitsiz. Ən azı ${training.seatsTaken}.`}
                   />
                 </div>
+
+                {edit.syllabus === null ? (
+                  <p className="text-[13px] text-brand-muted">Proqram yüklənir…</p>
+                ) : (
+                  <SyllabusEditor
+                    name={`syllabus-${training.id}`}
+                    value={edit.syllabus}
+                    onChange={(syllabus) => setEdit((current) => (current ? { ...current, syllabus } : current))}
+                    getContext={() => ({
+                      name: edit.name,
+                      description: edit.description,
+                      format: edit.format,
+                      metaLabel: edit.metaLabel,
+                      durationHours: edit.durationHours,
+                      poster: edit.posterFile ?? (training.posterUrl ? fileUrl(training.posterUrl) : null),
+                    })}
+                    autoKey={edit.autoKey}
+                  />
+                )}
 
                 <ErrorNote message={editError} />
 

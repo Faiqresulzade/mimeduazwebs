@@ -7,6 +7,7 @@ import { ErrorNote } from '../../ui/ErrorNote';
 import { Input } from '../../ui/Input';
 import { Select } from '../../ui/Select';
 import type { Training, TrainingFormat } from '../../../types';
+import { SyllabusEditor, syllabusLines } from './SyllabusEditor';
 
 export const TRAINING_FORMATS: { value: TrainingFormat; label: string }[] = [
   { value: 'Live', label: 'Canlı' },
@@ -81,10 +82,7 @@ export function NewTrainingForm({
         durationHours: Number(form.durationHours) || 1,
         metaLabel: form.metaLabel.trim(),
         seatLimit: form.seatLimit.trim() === '' ? null : Number(form.seatLimit),
-        syllabus: form.syllabus
-          .split('\n')
-          .map((line) => line.trim())
-          .filter(Boolean),
+        syllabus: syllabusLines(form.syllabus),
       });
 
       if (poster) {
@@ -145,17 +143,6 @@ export function NewTrainingForm({
         />
       </div>
 
-      <label className="block text-sm font-medium text-brand-slate">
-        Proqram (hər sətir bir maddə, istəyə bağlı)
-        <textarea
-          name="new-syllabus"
-          rows={4}
-          value={form.syllabus}
-          onChange={set('syllabus')}
-          className="mt-1.5 w-full rounded-xl border border-brand-border bg-white px-3 py-2 text-sm text-brand-ink focus:border-brand-blue focus:outline-none"
-        />
-      </label>
-
       <div className="flex flex-wrap items-center gap-3">
         {posterPreview && (
           <img
@@ -178,6 +165,26 @@ export function NewTrainingForm({
         </label>
         <span className="text-xs text-brand-faint">JPG, PNG, WEBP · maks. {POSTER_MAX_MB} MB</span>
       </div>
+
+      <SyllabusEditor
+        name="new-syllabus"
+        value={form.syllabus}
+        onChange={(syllabus) => setForm((current) => ({ ...current, syllabus }))}
+        getContext={() => ({
+          name: form.name,
+          description: form.description,
+          format: form.format,
+          metaLabel: form.metaLabel,
+          durationHours: Number(form.durationHours) || undefined,
+          poster,
+        })}
+        // Poster seçiləndə proqram boşdursa avtomatik yaradılır.
+        autoKey={
+          poster && !form.syllabus.trim() && (form.name.trim() || form.description.trim())
+            ? `${poster.name}|${poster.size}|${poster.lastModified}`
+            : null
+        }
+      />
 
       <ErrorNote message={error} />
 

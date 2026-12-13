@@ -70,22 +70,24 @@ export default function TrainingDetailPage() {
             {training.description}
           </p>
 
-          <section className="mt-10">
-            <h2 className="font-heading text-xl font-bold text-brand-navy">Proqram</h2>
-            <ol className="mt-4 space-y-3">
-              {training.syllabus
-                .slice()
-                .sort((a, b) => a.orderIndex - b.orderIndex)
-                .map((item, index) => (
-                  <li key={item.id} className="card flex items-start gap-4 p-4">
-                    <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-online-bg font-heading text-[13px] font-bold text-brand-blueDark">
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
-                    <span className="text-sm leading-relaxed text-brand-ink">{item.text}</span>
-                  </li>
-                ))}
-            </ol>
-          </section>
+          {training.syllabus.length > 0 && (
+            <section className="mt-10">
+              <h2 className="font-heading text-xl font-bold text-brand-navy">Proqram</h2>
+              <ol className="mt-4 space-y-3">
+                {training.syllabus
+                  .slice()
+                  .sort((a, b) => a.orderIndex - b.orderIndex)
+                  .map((item, index) => (
+                    <li key={item.id} className="card flex items-start gap-4 p-4">
+                      <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-online-bg font-heading text-[13px] font-bold text-brand-blueDark">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                      <span className="text-sm leading-relaxed text-brand-ink">{item.text}</span>
+                    </li>
+                  ))}
+              </ol>
+            </section>
+          )}
         </div>
 
         <aside className="card lg:sticky lg:top-24">
