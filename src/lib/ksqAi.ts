@@ -46,6 +46,8 @@ export function applyKeyVariant(
   current: SaveKsqTestRequest,
   result: KsqAiKeyVariant,
   fallbackVariant: KsqVariant,
+  /** true — AI meyarı qəbul edilmir (sual vərəqini həll edəndə meyar yalnız müəllimdən gəlir). */
+  ignoreCriteria = false,
 ): AppliedKey | null {
   const closedList = (Array.isArray(result.qapali) ? result.qapali : [])
     .filter((q) => q && Number(q.n) > 0)
@@ -92,7 +94,9 @@ export function applyKeyVariant(
   openList.forEach((q, j) => {
     const target = draft.openQuestions[j];
     if (!target) return;
-    (['sual', 'meyar', 'cavab'] as const).forEach((field) => {
+    // Meyar AI tərəfindən heç vaxt uydurulmur: yalnız sənəddə çap olunub köçürülənsə qəbul edilir.
+    const fields = ignoreCriteria ? (['sual', 'cavab'] as const) : (['sual', 'meyar', 'cavab'] as const);
+    fields.forEach((field) => {
       const text = String(q[field] ?? '').trim();
       if (text) target[field] = text;
     });

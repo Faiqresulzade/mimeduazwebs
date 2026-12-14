@@ -370,7 +370,7 @@ export function KeyPanel({ tests, onSaved, onDeleted }: KeyPanelProps) {
       const nextDoubt: Record<KsqVariant, number[]> = { A: [], B: [] };
 
       for (const v of Array.isArray(result.variantlar) ? result.variantlar : []) {
-        const done = applyKeyVariant(next, v, last ?? variant);
+        const done = applyKeyVariant(next, v, last ?? variant, true);
         if (!done) continue;
         next = done.draft;
         nextDoubt[done.variant] = done.doubt;
@@ -545,7 +545,7 @@ export function KeyPanel({ tests, onSaved, onDeleted }: KeyPanelProps) {
         <p className="text-[13px] text-brand-muted">
           Açarı olmayan test üçün: sual vərəqinin şəklini çəkin (ən çox {AI_MAX_IMAGES} səhifə). AI sualları həll edib
           düzgün cavabları qeyd edir. Əmin olmadığı suallar sarı rənglə göstərilir — açarı saxlamazdan əvvəl
-          onları mütləq yoxlayın.
+          onları mütləq yoxlayın. Açıq sualların meyarını AI yazmır — onu aşağıda şəkillə və ya əllə özünüz daxil edirsiniz.
         </p>
         <div className="grid grid-cols-2 gap-2">
           <Button onClick={() => solveCamera.current?.click()} disabled={solveStatus?.busy || !canUse('solve')}>

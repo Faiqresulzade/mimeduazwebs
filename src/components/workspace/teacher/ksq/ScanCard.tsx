@@ -298,9 +298,17 @@ export function ScanCard({ scan, test, onChange, onSave, onRetry, onRemove, onGr
                         </div>
                       )
                     ) : (
-                      <p className="text-[13px] text-brand-faint">
-                        Avtomatik yoxlama üçün Açar bölməsində bu sualın meyarını yazın.
-                      </p>
+                      !scan.saved && (
+                        <div className="space-y-1.5">
+                          <Button size="sm" variant="secondary" disabled>
+                            AI ilə yoxla
+                          </Button>
+                          <p className="text-[13px] text-paid-text">
+                            Avtomatik yoxlama üçün Açar bölməsində bu sualın meyar cədvəlini yükləyin (şəkil) və ya
+                            əllə yazın.
+                          </p>
+                        </div>
+                      )
                     )}
                   </div>
                 );
