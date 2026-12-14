@@ -8,6 +8,14 @@ import { variantKey } from './ksq';
 
 export type AnalysisLang = 'az' | 'ru';
 
+/** Bir variant (qrup) üzrə sualın göstəriciləri. */
+export interface GroupQuestionStat {
+  n: number;
+  rate: number;
+  top: { o: string; c: number } | null;
+  wrong: number;
+}
+
 export interface QuestionStat {
   no: number;
   type: 'q' | 'a';
@@ -19,6 +27,10 @@ export interface QuestionStat {
   earned: number;
   possible: number;
   std: string[];
+  /** Variant üzrə (A, B…) — yalnız birdən çox variant olanda doludur. */
+  byGroup: Record<string, GroupQuestionStat>;
+  /** Variantlar arasında uğur fərqi 25%-dən çoxdur. */
+  divergent: boolean;
 }
 
 export interface StandardStat {
@@ -47,7 +59,22 @@ export interface Analysis {
   mens: number;
   keyf: number;
   weakStudents: string[];
+  /** Variantlar (qruplar) və şagird sayı, sıra ilə. Bir variant olanda təkdir. */
+  groups: { label: string; n: number }[];
 }
+
+/**
+ * Təhlilə daxil olan bir nəticə: şagird ÖZ testinin açarı, balları və standartları ilə hesablanır.
+ * `group` — variant etiketi (A, B…): birləşdirilmiş testlərdə testin variantı, tək testdə şagirdin variantı.
+ */
+export interface AnalysisEntry {
+  result: KsqResult;
+  test: KsqTest;
+  group: string;
+}
+
+/** Variantlar arasında bu faizdən çox uğur fərqi "çətinlik eyni olmaya bilər" kimi qeyd olunur. */
+export const DIVERGENCE_THRESHOLD = 25;
 
 export interface AnalysisTexts {
   t1: string;
@@ -85,12 +112,23 @@ export function level(p: number, lang: AnalysisLang): string {
       : 'Aşağı — əlavə iş tələb olunur';
 }
 
-export function analyze(test: KsqTest, rows: KsqResult[]): Analysis {
-  const nc = test.closedPoints.length;
-  const no = test.openPoints.length;
+/** Tək test üçün: şagirdin variantı qrup sayılır (A və B bir testdədirsə, təhlil sinif üzrə birgə çıxır). */
+export function entriesForTest(test: KsqTest, rows: KsqResult[]): AnalysisEntry[] {
+  return rows.map((result) => ({ result, test, group: result.variant }));
+}
+
+export function analyze(entries: AnalysisEntry[]): Analysis {
+  const first = entries[0]?.test;
+  const nc = first ? first.closedPoints.length : 0;
+  const no = first ? first.openPoints.length : 0;
   const Q = nc + no;
-  const n = rows.length;
+  const n = entries.length;
+  const rows = entries.map((e) => e.result);
   const prc = (r: KsqResult) => (r.max ? (r.bal / r.max) * 100 : 0);
+
+  const groupLabels = [...new Set(entries.map((e) => e.group))].sort((a, b) => a.localeCompare(b, 'az'));
+  const groups = groupLabels.map((label) => ({ label, n: entries.filter((e) => e.group === label).length }));
+  const multi = groups.length > 1;
 
   const bands = [
     [0, 30],
@@ -108,70 +146,129 @@ export function analyze(test: KsqTest, rows: KsqResult[]): Analysis {
 
   const g3 = rows.filter((r) => grade(r) >= 3).length;
   const g4 = rows.filter((r) => grade(r) >= 4).length;
-  const keyOf = (r: KsqResult) => variantKey(test, r.variant);
+  const keyOf = (e: AnalysisEntry) => variantKey(e.test, e.result.variant);
+
+  const topOf = (counts: Record<string, number>) => {
+    const top = Object.entries(counts).sort((x, y) => y[1] - x[1])[0];
+    return top ? { o: top[0], c: top[1] } : null;
+  };
+
+  /** Standart kodları: hər test öz standartları ilə (birləşdirilmiş testlərdə fərqli ola bilər). */
+  const stdCodes = (i: number) => {
+    const codes = new Set<string>();
+    entries.forEach((e) =>
+      splitStd(i < nc ? e.test.closedStandards[i] : e.test.openStandards[i - nc]).forEach((c) => codes.add(c)),
+    );
+    return [...codes].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  };
+
+  const stdMap = new Map<string, Omit<StandardStat, 'p'>>();
+  const addStd = (codes: string[], earned: number, possible: number, q: QuestionStat) =>
+    codes.forEach((code) => {
+      const e = stdMap.get(code) ?? { s: code, earned: 0, possible: 0, qs: [] };
+      e.earned += earned;
+      e.possible += possible;
+      if (!e.qs.includes(q)) e.qs.push(q);
+      stdMap.set(code, e);
+    });
 
   const qs: QuestionStat[] = [];
+
   for (let i = 0; i < nc; i++) {
-    let ok = 0;
-    let blank = 0;
-    const wrongOpt: Record<string, number> = {};
-    rows.forEach((r) => {
-      const a = r.cavablar[i];
-      const k = keyOf(r)[i];
-      if (!a) blank++;
-      else if (a === k) ok++;
-      else wrongOpt[a] = (wrongOpt[a] ?? 0) + 1;
+    const q: QuestionStat = {
+      no: i + 1, type: 'q', ok: 0, wrong: 0, blank: 0, rate: 0, top: null,
+      earned: 0, possible: 0, std: stdCodes(i), byGroup: {}, divergent: false,
+    };
+    const wrongAll: Record<string, number> = {};
+    const per: Record<string, { n: number; ok: number; wrong: number; counts: Record<string, number> }> = {};
+
+    entries.forEach((e) => {
+      const a = e.result.cavablar[i];
+      const k = keyOf(e)[i];
+      const points = e.test.closedPoints[i] ?? 0;
+      const g = (per[e.group] ??= { n: 0, ok: 0, wrong: 0, counts: {} });
+      g.n++;
+      q.possible += points;
+      let earned = 0;
+      if (!a) q.blank++;
+      else if (a === k) {
+        q.ok++;
+        g.ok++;
+        earned = points;
+      } else {
+        wrongAll[a] = (wrongAll[a] ?? 0) + 1;
+        g.counts[a] = (g.counts[a] ?? 0) + 1;
+        g.wrong++;
+      }
+      q.earned += earned;
+      addStd(splitStd(e.test.closedStandards[i]), earned, points, q);
     });
-    const top = Object.entries(wrongOpt).sort((x, y) => y[1] - x[1])[0];
-    qs.push({
-      no: i + 1,
-      type: 'q',
-      ok,
-      wrong: n - ok - blank,
-      blank,
-      rate: pc(ok, n),
-      top: top ? { o: top[0], c: top[1] } : null,
-      earned: ok * test.closedPoints[i],
-      possible: n * test.closedPoints[i],
-      std: splitStd(test.closedStandards[i]),
-    });
+
+    q.wrong = n - q.ok - q.blank;
+    q.rate = pc(q.ok, n);
+    q.top = multi ? null : topOf(wrongAll);
+    if (multi) {
+      Object.entries(per).forEach(([label, g]) => {
+        q.byGroup[label] = { n: g.n, rate: pc(g.ok, g.n), top: topOf(g.counts), wrong: g.wrong };
+      });
+    }
+    qs.push(q);
   }
 
   for (let j = 0; j < no; j++) {
-    const m = test.openPoints[j];
-    let full = 0;
-    let blank = 0;
-    let total = 0;
-    rows.forEach((r) => {
-      const v = r.aciq[j];
-      if (v === null || v === undefined) blank++;
+    const i = nc + j;
+    const q: QuestionStat = {
+      no: i + 1, type: 'a', ok: 0, wrong: 0, blank: 0, rate: 0, top: null,
+      earned: 0, possible: 0, std: stdCodes(i), byGroup: {}, divergent: false,
+    };
+    const per: Record<string, { n: number; earned: number; possible: number; full: number; wrong: number }> = {};
+
+    entries.forEach((e) => {
+      const max = e.test.openPoints[j] ?? 0;
+      const v = e.result.aciq[j];
+      const g = (per[e.group] ??= { n: 0, earned: 0, possible: 0, full: 0, wrong: 0 });
+      g.n++;
+      g.possible += max;
+      q.possible += max;
+      let earned = 0;
+      if (v === null || v === undefined) q.blank++;
       else {
-        total += Number(v) || 0;
-        if (Number(v) >= m) full++;
+        earned = Number(v) || 0;
+        if (earned >= max) {
+          q.ok++;
+          g.full++;
+        } else g.wrong++;
       }
+      q.earned += earned;
+      g.earned += earned;
+      addStd(splitStd(e.test.openStandards[j]), earned, max, q);
     });
-    qs.push({
-      no: nc + j + 1,
-      type: 'a',
-      ok: full,
-      wrong: n - full - blank,
-      blank,
-      rate: pc(total, m * n),
-      top: null,
-      earned: total,
-      possible: m * n,
-      std: splitStd(test.openStandards[j]),
-    });
+
+    q.wrong = n - q.ok - q.blank;
+    q.rate = pc(q.earned, q.possible);
+    if (multi) {
+      Object.entries(per).forEach(([label, g]) => {
+        q.byGroup[label] = { n: g.n, rate: pc(g.earned, g.possible), top: null, wrong: g.wrong };
+      });
+    }
+    qs.push(q);
   }
 
-  const counts = rows.map((r) => {
+  qs.forEach((q) => {
+    const rates = Object.values(q.byGroup)
+      .filter((g) => g.n > 0)
+      .map((g) => g.rate);
+    q.divergent = rates.length > 1 && Math.max(...rates) - Math.min(...rates) > DIVERGENCE_THRESHOLD;
+  });
+
+  const counts = entries.map((e) => {
     let c = 0;
     for (let i = 0; i < nc; i++) {
-      const a = r.cavablar[i];
-      if (a && a === keyOf(r)[i]) c++;
+      const a = e.result.cavablar[i];
+      if (a && a === keyOf(e)[i]) c++;
     }
     for (let j = 0; j < no; j++) {
-      if (Number(r.aciq[j]) >= test.openPoints[j]) c++;
+      if (Number(e.result.aciq[j]) >= (e.test.openPoints[j] ?? 0)) c++;
     }
     return c;
   });
@@ -186,16 +283,6 @@ export function analyze(test: KsqTest, rows: KsqResult[]): Analysis {
     [f8 + 1, Q],
   ].map(([a, b]) => ({ a, b, c: counts.filter((c) => c >= a && c <= b).length }));
 
-  const stdMap = new Map<string, Omit<StandardStat, 'p'>>();
-  qs.forEach((q) =>
-    q.std.forEach((s) => {
-      const e = stdMap.get(s) ?? { s, earned: 0, possible: 0, qs: [] };
-      e.earned += q.earned;
-      e.possible += q.possible;
-      e.qs.push(q);
-      stdMap.set(s, e);
-    }),
-  );
   const stds = [...stdMap.values()]
     .map((e) => ({ ...e, p: pc(e.earned, e.possible) }))
     .sort((a, b) => a.s.localeCompare(b.s, undefined, { numeric: true }));
@@ -222,7 +309,26 @@ export function analyze(test: KsqTest, rows: KsqResult[]): Analysis {
       .filter((r) => grade(r) === 2)
       .map((r) => r.ad || 'Adsız şagird')
       .sort((a, b) => a.localeCompare(b, 'az')),
+    groups,
   };
+}
+
+/** "A: 80%, B: 45%" — variant üzrə uğur. */
+export function groupRates(q: QuestionStat): string {
+  return Object.entries(q.byGroup)
+    .filter(([, g]) => g.n)
+    .sort(([a], [b]) => a.localeCompare(b, 'az'))
+    .map(([label, g]) => `${label}: ${g.rate}%`)
+    .join(', ');
+}
+
+/** "A: C (4), B: D (3)" — hər variant üzrə ən çox seçilən səhv. */
+export function groupTops(q: QuestionStat): string {
+  return Object.entries(q.byGroup)
+    .filter(([, g]) => g.top)
+    .sort(([a], [b]) => a.localeCompare(b, 'az'))
+    .map(([label, g]) => `${label}: ${g.top!.o} (${g.top!.c})`)
+    .join(', ');
 }
 
 export function autoText(A: Analysis, lang: AnalysisLang): AnalysisTexts {
@@ -251,11 +357,21 @@ function autoTextAz(A: Analysis): AnalysisTexts {
         .join('\n') || '—';
 
   const typ = (q: QuestionStat) =>
-    q.top
-      ? ` Sual ${q.no} üzrə şagirdlərin ${pc(q.wrong, A.n)}%-i səhv cavab verib, ən çox ${q.top.o} variantı seçilib (${q.top.c} şagird).`
-      : q.type === 'a'
-        ? ` Sual ${q.no} (açıq) üzrə uğur ${q.rate}%.`
-        : '';
+    A.groups.length > 1
+      ? q.type === 'a'
+        ? ` Sual ${q.no} (açıq) üzrə uğur: ${groupRates(q)}.`
+        : ` Sual ${q.no} üzrə ${Object.entries(q.byGroup)
+            .filter(([, g]) => g.n)
+            .map(([label, g]) =>
+              `${label} variantında şagirdlərin ${pc(g.wrong, g.n)}%-i səhv cavab verib` +
+              (g.top ? `, ən çox ${g.top.o} seçilib (${g.top.c} şagird)` : ''),
+            )
+            .join('; ')}.`
+      : q.top
+        ? ` Sual ${q.no} üzrə şagirdlərin ${pc(q.wrong, A.n)}%-i səhv cavab verib, ən çox ${q.top.o} variantı seçilib (${q.top.c} şagird).`
+        : q.type === 'a'
+          ? ` Sual ${q.no} (açıq) üzrə uğur ${q.rate}%.`
+          : '';
 
   const t2 = A.stds.length
     ? weak.length
@@ -271,6 +387,13 @@ function autoTextAz(A: Analysis): AnalysisTexts {
           .join('\n')
       : 'Heç bir standart üzrə mənimsəmə 60%-dən aşağı deyil.'
     : hardQ.map((q) => `Sual ${q.no} — uğur ${q.rate}%.` + typ(q)).join('\n') || '—';
+
+  const divergent = A.qs.filter((q) => q.divergent);
+  const t2v = divergent.length
+    ? `${t2}\nVariantlar arasında uğur fərqi 25%-dən çox olan suallar: ${divergent
+        .map((q) => `${q.no} (${groupRates(q)})`)
+        .join('; ')}. Bu sualların çətinliyi variantlarda eyni olmaya bilər.`
+    : t2;
 
   const t3 = hardQ.length
     ? hardQ
@@ -298,7 +421,7 @@ function autoTextAz(A: Analysis): AnalysisTexts {
     );
   }
 
-  return { t1, t2, t3, t4: steps.join('\n') };
+  return { t1, t2: t2v, t3, t4: steps.join('\n') };
 }
 
 function autoTextRu(A: Analysis): AnalysisTexts {
@@ -323,11 +446,21 @@ function autoTextRu(A: Analysis): AnalysisTexts {
         .join('\n') || '—';
 
   const typ = (q: QuestionStat) =>
-    q.top
-      ? ` По заданию ${q.no} неверно ответили ${pc(q.wrong, A.n)}% учащихся, чаще всего выбирали вариант ${q.top.o} (${q.top.c} уч.).`
-      : q.type === 'a'
-        ? ` Задание ${q.no} (открытое): успешность ${q.rate}%.`
-        : '';
+    A.groups.length > 1
+      ? q.type === 'a'
+        ? ` Задание ${q.no} (открытое): успешность ${groupRates(q)}.`
+        : ` По заданию ${q.no}: ${Object.entries(q.byGroup)
+            .filter(([, g]) => g.n)
+            .map(([label, g]) =>
+              `в варианте ${label} неверно ответили ${pc(g.wrong, g.n)}% учащихся` +
+              (g.top ? `, чаще всего выбирали ${g.top.o} (${g.top.c} уч.)` : ''),
+            )
+            .join('; ')}.`
+      : q.top
+        ? ` По заданию ${q.no} неверно ответили ${pc(q.wrong, A.n)}% учащихся, чаще всего выбирали вариант ${q.top.o} (${q.top.c} уч.).`
+        : q.type === 'a'
+          ? ` Задание ${q.no} (открытое): успешность ${q.rate}%.`
+          : '';
 
   const t2 = A.stds.length
     ? weak.length
@@ -343,6 +476,13 @@ function autoTextRu(A: Analysis): AnalysisTexts {
           .join('\n')
       : 'Ни по одному стандарту усвоение не ниже 60%.'
     : hardQ.map((q) => `Задание ${q.no} — успешность ${q.rate}%.` + typ(q)).join('\n') || '—';
+
+  const divergent = A.qs.filter((q) => q.divergent);
+  const t2v = divergent.length
+    ? `${t2}\nЗадания, в которых успешность вариантов различается более чем на 25%: ${divergent
+        .map((q) => `${q.no} (${groupRates(q)})`)
+        .join('; ')}. Сложность этих заданий в вариантах может быть неодинаковой.`
+    : t2;
 
   const t3 = hardQ.length
     ? hardQ
@@ -370,5 +510,5 @@ function autoTextRu(A: Analysis): AnalysisTexts {
     );
   }
 
-  return { t1, t2, t3, t4: steps.join('\n') };
+  return { t1, t2: t2v, t3, t4: steps.join('\n') };
 }

@@ -4,9 +4,17 @@ import { apiErrorMessage } from '../../../../hooks/useApiError';
 import { useToast } from '../../../../hooks/useToast';
 import { docxText, isDocx } from '../../../../lib/docx';
 import { downscaleImage, formatScore } from '../../../../lib/ksq';
-import { analyze, autoText, level, type AnalysisLang, type AnalysisTexts } from '../../../../lib/ksqAnalysis';
+import {
+  analyze,
+  autoText,
+  groupTops,
+  level,
+  type AnalysisEntry,
+  type AnalysisLang,
+  type AnalysisTexts,
+} from '../../../../lib/ksqAnalysis';
 import { buildAnalysisDocx, downloadBlob } from '../../../../lib/ksqExport';
-import type { KsqProfile, KsqResult, KsqTest, SaveKsqTestRequest } from '../../../../types';
+import type { KsqProfile, KsqTest, SaveKsqTestRequest } from '../../../../types';
 import { Button } from '../../../ui/Button';
 import { Chip } from '../../../ui/Chip';
 import { Input } from '../../../ui/Input';
@@ -43,8 +51,10 @@ const textareaClass =
   'w-full rounded-xl border border-brand-border bg-white px-3 py-2 text-sm leading-relaxed text-brand-ink focus:border-brand-blue';
 
 interface AnalysisPanelProps {
+  /** Əsas test (fənn, KSQ №, standartlar bunda saxlanır). */
   test: KsqTest;
-  rows: KsqResult[];
+  /** Təhlilə daxil olan nəticələr — hər biri öz testi və variantı ilə. */
+  entries: AnalysisEntry[];
   /** Ekranda göstərilən sinif ("" — sinif yazılmayıb). */
   sinif: string;
   profile: KsqProfile;
@@ -53,7 +63,7 @@ interface AnalysisPanelProps {
 }
 
 /** KSQ təhlili — artifaktdakı 5 bölmə, Azərbaycan və ya rus dilində Word sənədi. */
-export function AnalysisPanel({ test, rows, sinif, profile, onProfileChange, onTestSaved }: AnalysisPanelProps) {
+export function AnalysisPanel({ test, entries, sinif, profile, onProfileChange, onTestSaved }: AnalysisPanelProps) {
   const { toast } = useToast();
   const [lang, setLang] = useState<AnalysisLang>(readLang);
   const [texts, setTexts] = useState<Record<string, AnalysisTexts>>({});
@@ -65,15 +75,16 @@ export function AnalysisPanel({ test, rows, sinif, profile, onProfileChange, onT
   const stdInput = useRef<HTMLInputElement>(null);
   const { canUse, refresh: refreshQuota } = useKsqQuota();
 
-  const A = useMemo(() => analyze(test, rows), [test, rows]);
-  const key = `${test.id}|${sinif}|${lang}|${A.n}`;
+  const A = useMemo(() => analyze(entries), [entries]);
+  const multi = A.groups.length > 1;
+  const key = `${test.id}|${sinif}|${lang}|${A.n}|${A.groups.map((g) => g.label + g.n).join(',')}`;
   const T = texts[key] ?? autoText(A, lang);
   const RU = lang === 'ru';
 
   const sizeKey = sinif || '—';
   const size = profile.classSizes.find((c) => c.sinif === sizeKey)?.count ?? null;
   const absent = size ? Math.max(0, size - A.n) : null;
-  const hasStd = test.closedStandards.some(Boolean) || test.openStandards.some(Boolean);
+  const hasStd = entries.some((e) => e.test.closedStandards.some(Boolean) || e.test.openStandards.some(Boolean));
 
   const labels = RU
     ? [
@@ -198,6 +209,12 @@ export function AnalysisPanel({ test, rows, sinif, profile, onProfileChange, onT
   return (
     <div className="card space-y-4">
       <h3 className="font-heading text-[12px] font-semibold uppercase tracking-[.07em] text-brand-faint">KSQ təhlili</h3>
+
+      {multi && (
+        <div className="rounded-xl bg-online-bg px-4 py-3 text-sm font-semibold text-brand-navy">
+          Birləşdirilmiş təhlil: {A.groups.map((g) => `${g.label} variantı — ${g.n} şagird`).join(', ')}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[13px] text-brand-muted">Təhlilin dili (Word faylı və 5-ci bölmənin mətnləri):</span>
@@ -353,7 +370,16 @@ export function AnalysisPanel({ test, rows, sinif, profile, onProfileChange, onT
         <table className="w-full min-w-[560px] border-collapse text-sm">
           <tbody>
             <tr>
-              {['Sual №', 'Standart', 'Düzgün', 'Səhv', 'Cavabsız', 'Uğur faizi', 'Ən çox seçilən səhv'].map((h) => (
+              {[
+                'Sual №',
+                'Standart',
+                'Düzgün',
+                'Səhv',
+                'Cavabsız',
+                'Uğur faizi',
+                ...(multi ? A.groups.map((g) => `${g.label}: uğur`) : []),
+                'Ən çox seçilən səhv',
+              ].map((h) => (
                 <th key={h} className={th}>
                   {h}
                 </th>
@@ -372,13 +398,30 @@ export function AnalysisPanel({ test, rows, sinif, profile, onProfileChange, onT
                 <td className={td}>
                   <strong>{q.rate}%</strong>
                 </td>
-                <td className={td}>{q.top ? `${q.top.o} (${q.top.c})` : '—'}</td>
+                {multi &&
+                  A.groups.map((g) => (
+                    <td key={g.label} className={`${td} ${q.divergent ? 'font-semibold text-paid-text' : ''}`}>
+                      {q.byGroup[g.label] ? `${q.byGroup[g.label].rate}%` : '—'}
+                    </td>
+                  ))}
+                <td className={td}>{multi ? groupTops(q) || '—' : q.top ? `${q.top.o} (${q.top.c})` : '—'}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {A.qs.some((q) => q.divergent) && (
+        <p className="rounded-xl bg-paid-bg px-3 py-2 text-[13px] text-paid-text">
+          Variantlar arasında uğur fərqi 25%-dən çox olan suallar:{' '}
+          {A.qs
+            .filter((q) => q.divergent)
+            .map((q) => q.no)
+            .join(', ')}
+          . Bu sualların çətinliyi variantlarda eyni olmaya bilər.
+        </p>
+      )}
       <p className="text-[12px] text-brand-faint">
+        {multi && 'Hər şagird öz variantının açarı, balları və standartları ilə hesablanır. '}
         Açıq suallarda "düzgün" — tam bal alanlar; uğur faizi = toplanan balların cəmi ÷ maksimum mümkün bal × 100.
       </p>
 

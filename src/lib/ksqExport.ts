@@ -3,6 +3,13 @@ import type { KsqResult, KsqTest } from '../types';
 import { sum, variantKey } from './ksq';
 import { grade, level, type Analysis, type AnalysisLang, type AnalysisTexts } from './ksqAnalysis';
 
+/** Excel üçün bir şagird: öz testi (silinibsə null) və variant etiketi. */
+export interface ExportEntry {
+  result: KsqResult;
+  test: KsqTest | null;
+  group: string;
+}
+
 /**
  * KSQ nəticələrinin Excel (.xlsx) və təhlilin Word (.docx) faylı — claude.ai-dəki KSQ artifaktı ilə
  * eyni tərtibat. Fayllar brauzerdə yaradılır, serverə heç nə getmir.
@@ -53,10 +60,14 @@ interface Cell {
  * Nəticələr cədvəli: hər sual üçün "Cav." və "+/−" sütunu, açar sətirləri, sualın balı,
  * şagirdlər (bal, faiz, qiymət) və sonda hər sual üzrə düz cavab verənlərin sayı/faizi.
  */
-export async function buildResultsXlsx(test: KsqTest | null, rows: KsqResult[], title: string): Promise<Blob> {
+export async function buildResultsXlsx(entries: ExportEntry[], title: string): Promise<Blob> {
+  const rows = entries.map((e) => e.result);
+  // Sütunlar əsas (ilk) testə görə; birləşdirilmiş testlərdə sual sayı eynidir.
+  const test = entries.find((e) => e.test)?.test ?? null;
   const nc = test ? test.closedPoints.length : Math.max(...rows.map((r) => r.cavablar.length));
   const no = test ? test.openPoints.length : Math.max(0, ...rows.map((r) => r.aciq.length));
-  const keyOf = (v: KsqResult['variant'], i: number) => (test ? (variantKey(test, v)[i] ?? '') : '');
+  /** Hər şagird ÖZ testinin, öz variantının açarı ilə. */
+  const keyOf = (e: ExportEntry, i: number) => (e.test ? (variantKey(e.test, e.result.variant)[i] ?? '') : '');
   const maxTotal = test ? sum(test.closedPoints) + sum(test.openPoints) : rows[0]?.max || 100;
 
   // stillər: 1 başlıq, 2 xana, 3 sola, 4 plus, 5 mənfi, 6 açar, 7 açar adı, 8 qalın rəqəm, 9 başlıq, 10 kiçik kursiv
@@ -89,7 +100,16 @@ export async function buildResultsXlsx(test: KsqTest | null, rows: KsqResult[], 
   for (let i = 0; i < nc + no; i++) {
     const c = qCol(i);
     const open = i >= nc;
-    const std = test ? (open ? test.openStandards[i - nc] : test.closedStandards[i]) : '';
+    // Birləşdirilmiş testlərdə hər testin standartı fərqli ola bilər — hamısı göstərilir.
+    const std = [
+      ...new Set(
+        entries
+          .filter((e) => e.test)
+          .map((e) => (open ? e.test!.openStandards[i - nc] : e.test!.closedStandards[i]) ?? '')
+          .map((x) => x.trim())
+          .filter(Boolean),
+      ),
+    ].join(', ');
     cell(h1, c, `${i + 1}${open ? ' (açıq)' : ''}${std ? '\n' + std : ''}`, 1);
     cell(h1, c + 1, '', 1);
     merges.push(`${colName(c)}${h1 + 1}:${colName(c + 1)}${h1 + 1}`);
@@ -109,14 +129,15 @@ export async function buildResultsXlsx(test: KsqTest | null, rows: KsqResult[], 
   });
   r += 2;
 
-  const variants: KsqResult['variant'][] = test
-    ? (['A', 'B'] as const).filter(
-        (v) => variantKey(test, v).some(Boolean) && rows.some((x) => x.variant === v),
-      )
-    : [];
-  if (test && !variants.length && test.keyA.some(Boolean)) variants.push('A');
+  // Açar sətirləri: hər variant (birləşdirilmiş testlərdə hər test) üçün ayrıca.
+  const keyRows = [...new Set(entries.map((e) => e.group))]
+    .sort((a, b) => a.localeCompare(b, 'az'))
+    .map((label) => entries.find((e) => e.group === label && e.test)!)
+    .filter(Boolean);
 
-  variants.forEach((v) => {
+  keyRows.forEach((sample) => {
+    const v = sample.group;
+    const t = sample.test!;
     cell(r, 0, '', 7);
     cell(r, 1, `AÇAR — ${v} variantı`, 7);
     cell(r, 2, '', 7);
@@ -124,7 +145,7 @@ export async function buildResultsXlsx(test: KsqTest | null, rows: KsqResult[], 
     for (let i = 0; i < nc + no; i++) {
       const c = qCol(i);
       const open = i >= nc;
-      cell(r, c, open && test ? test.openPoints[i - nc] : keyOf(v, i), 6);
+      cell(r, c, open ? (t.openPoints[i - nc] ?? '') : keyOf(sample, i), 6);
       cell(r, c + 1, '+', 6);
     }
     cell(r, totC, maxTotal, 6);
@@ -152,14 +173,15 @@ export async function buildResultsXlsx(test: KsqTest | null, rows: KsqResult[], 
   }
 
   const plusCount = new Array<number>(nc + no).fill(0);
-  rows.forEach((s, k) => {
+  entries.forEach((entry, k) => {
+    const s = entry.result;
     cell(r, 0, k + 1, 2);
     cell(r, 1, s.ad || 'Adsız şagird', 3);
     cell(r, 2, s.sinif || '', 2);
-    cell(r, 3, s.variant || '', 2);
+    cell(r, 3, entry.group || s.variant || '', 2);
     for (let i = 0; i < nc; i++) {
       const a = s.cavablar[i];
-      const key = keyOf(s.variant, i);
+      const key = keyOf(entry, i);
       const ok = key ? Boolean(a) && a === key : !s.sehv.includes(i + 1);
       cell(r, qCol(i), a || '—', 2);
       cell(r, qCol(i) + 1, ok ? '+' : '−', ok ? 4 : 5);
@@ -167,7 +189,7 @@ export async function buildResultsXlsx(test: KsqTest | null, rows: KsqResult[], 
     }
     for (let j = 0; j < no; j++) {
       const v = s.aciq[j];
-      const m = test ? test.openPoints[j] : null;
+      const m = entry.test ? entry.test.openPoints[j] : null;
       const c = qCol(nc + j);
       const num = v === null || v === undefined ? null : Number(v);
       const mark = num === null || num === 0 ? '−' : m !== null && num >= m ? '+' : '±';
@@ -456,6 +478,15 @@ export async function buildAnalysisDocx(input: AnalysisDocInput): Promise<{ blob
   );
   body += H(W.h1);
   body += wp(W.intro(input.sinif || '____', input.size ?? '____', A.n, A.Q), { after: 100 });
+  const multi = A.groups.length > 1;
+  if (multi) {
+    body += wp(
+      RU
+        ? `Объединённый анализ: ${A.groups.map((g) => `вариант ${g.label} — ${g.n} уч.`).join(', ')}.`
+        : `Birləşdirilmiş təhlil: ${A.groups.map((g) => `${g.label} variantı — ${g.n} şagird`).join(', ')}.`,
+      { b: true, after: 100 },
+    );
+  }
   body += wtable(
     [
       W.t1h,
@@ -480,20 +511,33 @@ export async function buildAnalysisDocx(input: AnalysisDocInput): Promise<{ blob
   );
   body += H(W.h3);
   body += wp(W.note3, { i: true, sz: 20 });
+  const groupHead = multi ? A.groups.map((g) => (RU ? `Успешность, ${g.label}` : `Uğur, ${g.label}`)) : [];
   body += wtable(
     [
-      W.t3h,
+      [...W.t3h, ...groupHead],
       ...A.qs.map((q) => [
-        { t: q.no + (q.type === 'a' ? W.open : ''), b: true, c: true },
+        { t: q.no + (q.type === 'a' ? W.open : '') + (q.divergent ? ' *' : ''), b: true, c: true },
         { t: q.std.join(', '), c: true },
         { t: q.ok, c: true },
         { t: q.wrong, c: true },
         { t: q.blank, c: true },
         { t: `${q.rate}%`, c: true },
+        ...A.groups.map((g) => ({ t: q.byGroup[g.label] ? `${q.byGroup[g.label].rate}%` : '—', c: true })),
       ]),
     ],
-    [1300, 1700, 1700, 1700, 1500, 1700],
+    multi
+      ? [800, 1300, 1100, 1100, 1000, 1100, ...A.groups.map(() => Math.floor(3200 / A.groups.length))]
+      : [1300, 1700, 1700, 1700, 1500, 1700],
   );
+  const divergent = A.qs.filter((q) => q.divergent);
+  if (divergent.length) {
+    body += wp(
+      RU
+        ? `* Успешность вариантов различается более чем на 25% (задания ${divergent.map((q) => q.no).join(', ')}): сложность этих заданий в вариантах может быть неодинаковой.`
+        : `* Variantlar arasında uğur fərqi 25%-dən çoxdur (sual ${divergent.map((q) => q.no).join(', ')}): bu sualların çətinliyi variantlarda eyni olmaya bilər.`,
+      { i: true, sz: 20 },
+    );
+  }
   body += H(W.h4);
   body += wtable(
     [

@@ -12,6 +12,8 @@ import { Select } from '../../../ui/Select';
 import { Spinner } from '../../../ui/Spinner';
 import { StatCard } from '../../../ui/StatCard';
 import { AnalysisPanel } from './AnalysisPanel';
+import { Chip } from '../../../ui/Chip';
+import type { AnalysisEntry } from '../../../../lib/ksqAnalysis';
 
 /** Sinif filtri: "sinif yazılmayıb" seçimi. */
 const NO_CLASS = '__none';
@@ -23,6 +25,38 @@ interface ResultsPanelProps {
   /** Tab görünəndə siyahı yenilənir — Yoxla-da saxlanan nəticələr dərhal görünsün. */
   active: boolean;
   onTestSaved: (test: KsqTest) => void;
+}
+
+/** Adın sonundakı variant hərfi: "9-cu sinif KSQ-1 A" → { base: "9-cu sinif ksq-1", letter: "A" }. */
+function splitVariantName(name: string) {
+  const m = name.trim().match(/^(.*?)[\s\-_.,(]*(?:variant[ıi]?\s*)?\(?([AB])\)?(?:\s*variant[ıi]?)?\s*$/i);
+  if (!m || !m[1].trim()) return null;
+  return { base: m[1].trim().toLocaleLowerCase('az'), letter: m[2].toUpperCase() };
+}
+
+/** Eyni sual sayı (qapalı və açıq) — birləşdirmək olar. */
+function sameShape(a: KsqTest, b: KsqTest) {
+  return a.closedPoints.length === b.closedPoints.length && a.openPoints.length === b.openPoints.length;
+}
+
+const mergeKey = (id: string) => `ksq_merge_${id}`;
+
+function readMerge(id: string): string[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(mergeKey(id)) ?? '[]');
+    return Array.isArray(raw) ? raw.filter((x) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeMerge(id: string, ids: string[]) {
+  try {
+    if (ids.length) localStorage.setItem(mergeKey(id), JSON.stringify(ids));
+    else localStorage.removeItem(mergeKey(id));
+  } catch {
+    /* brauzer yaddaşı yoxdursa birləşmə yalnız bu səhifədə qalır */
+  }
 }
 
 function inClass(result: KsqResult, filter: string) {
@@ -43,19 +77,34 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
   const [profile, setProfile] = useState<KsqProfile>(emptyProfile);
   const profileLoaded = useRef(false);
   const profileTimer = useRef<number | undefined>(undefined);
+  /** Seçilmiş testlə birləşdirilən digər testlər (A/B ayrı saxlanıbsa). Brauzerdə yadda qalır. */
+  const [merged, setMerged] = useState<string[]>(() => (testId ? readMerge(testId) : []));
+
+  useEffect(() => {
+    setMerged(testId ? readMerge(testId).filter((id) => tests.some((t) => t.id === id)) : []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [testId]);
+
+  const mergedKey = merged.join(',');
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await ksqApi.results({ testId: testId || undefined });
-      setItems(data.items);
+      const ids = testId ? [testId, ...mergedKey.split(',').filter(Boolean)] : [];
+      if (ids.length <= 1) {
+        const data = await ksqApi.results({ testId: testId || undefined });
+        setItems(data.items);
+      } else {
+        const lists = await Promise.all(ids.map((id) => ksqApi.results({ testId: id })));
+        setItems(lists.flatMap((l) => l.items));
+      }
     } catch (err) {
       setError(apiErrorMessage(err, 'Nəticələr yüklənmədi.'));
     } finally {
       setLoading(false);
     }
-  }, [testId]);
+  }, [testId, mergedKey]);
 
   useEffect(() => {
     if (active) void load();
@@ -101,6 +150,57 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
   );
 
   const test = tests.find((t) => t.id === testId) ?? null;
+  const testById = useMemo(() => new Map(tests.map((t) => [t.id, t])), [tests]);
+  const mergedTests = useMemo(
+    () => merged.map((id) => testById.get(id)).filter((t): t is KsqTest => Boolean(t)),
+    [merged, testById],
+  );
+  const isMerged = Boolean(test) && mergedTests.length > 0;
+
+  /** Birləşdirməyə uyğun testlər: sual sayı eyni; adı "…A"/"…B" kimi uyğun gələn tövsiyə olunur. */
+  const candidates = useMemo(() => {
+    if (!test) return [];
+    const own = splitVariantName(test.name);
+    return tests
+      .filter((t) => t.id !== test.id && sameShape(t, test))
+      .map((t) => {
+        const other = splitVariantName(t.name);
+        return { test: t, recommended: Boolean(own && other && own.base === other.base && own.letter !== other.letter) };
+      })
+      .sort((a, b) => Number(b.recommended) - Number(a.recommended) || a.test.name.localeCompare(b.test.name, 'az'));
+  }, [test, tests]);
+
+  function toggleMerge(id: string) {
+    if (!testId) return;
+    const next = merged.includes(id) ? merged.filter((x) => x !== id) : [...merged, id];
+    setMerged(next);
+    writeMerge(testId, next);
+  }
+
+  /**
+   * Variant etiketi: birləşdirilmiş testlərdə testin adındakı hərf (A/B; yoxdursa testin adı),
+   * tək testdə şagirdin öz variantı.
+   */
+  const groupOf = useCallback(
+    (r: KsqResult) => {
+      if (!isMerged) return r.variant;
+      const t = testById.get(r.testId);
+      const all = [test!, ...mergedTests];
+      const letters = all.map((x) => splitVariantName(x.name)?.letter ?? null);
+      const unique = letters.every(Boolean) && new Set(letters).size === letters.length;
+      if (!t) return r.variant;
+      return unique ? splitVariantName(t.name)!.letter : t.name;
+    },
+    [isMerged, testById, test, mergedTests],
+  );
+
+  const entriesFor = useCallback(
+    (list: KsqResult[]): AnalysisEntry[] =>
+      list
+        .map((r) => ({ result: r, test: testById.get(r.testId) ?? test, group: groupOf(r) }))
+        .filter((e): e is AnalysisEntry => Boolean(e.test)),
+    [testById, test, groupOf],
+  );
 
   async function handleDelete(id: string, name: string) {
     if (!window.confirm(`${name || 'Bu şagirdin'} nəticəsi silinsin?`)) return;
@@ -121,7 +221,9 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
     }
     if (!testId) return;
     try {
-      const updated = await ksqApi.assignClass(testId, value);
+      // Birləşdirilmiş testlərin sinifsiz nəticələri də eyni sinfə aid edilir.
+      let updated = 0;
+      for (const id of [testId, ...merged]) updated += await ksqApi.assignClass(id, value);
       setAssignClass('');
       await load();
       setSinif(value);
@@ -141,7 +243,8 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
       (a, b) => a.sinif.localeCompare(b.sinif, 'az') || (a.ad || '').localeCompare(b.ad || '', 'az', { numeric: true }),
     );
     try {
-      const blob = await buildResultsXlsx(test, sorted, title);
+      const entries = sorted.map((r) => ({ result: r, test: testById.get(r.testId) ?? test, group: groupOf(r) }));
+      const blob = await buildResultsXlsx(entries, isMerged ? `${title} (birləşdirilmiş)` : title);
       downloadBlob(blob, safeFileName(`${test?.name ?? 'ksq'}${sinif && sinif !== NO_CLASS ? '_' + sinif : ''}_netice`, '.xlsx'));
       toast('Excel faylı yükləndi');
     } catch {
@@ -159,8 +262,8 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
     const effective =
       sinif || (named.length === 1 && !withAnswers.some((r) => !r.sinif.trim()) ? named[0] : '');
     const list = withAnswers.filter((r) => inClass(r, effective));
-    return { pick: false as const, rows: list, sinif: effective === NO_CLASS ? '' : effective };
-  }, [test, all, sinif]);
+    return { pick: false as const, entries: entriesFor(list), sinif: effective === NO_CLASS ? '' : effective };
+  }, [test, all, sinif, entriesFor]);
 
   const average = rows.length ? rows.reduce((t, r) => t + r.bal, 0) / rows.length : 0;
   const best = rows.length ? Math.max(...rows.map((r) => r.bal)) : 0;
@@ -195,6 +298,31 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
             {hasNoClass && <option value={NO_CLASS}>Sinif yazılmayıb</option>}
           </Select>
         </div>
+
+        {test && candidates.length > 0 && (
+          <div className="space-y-2 rounded-xl border border-brand-borderLight bg-brand-chipBg/60 px-4 py-3">
+            <p className="font-heading text-[13px] font-semibold text-brand-navy">Variantları birləşdir</p>
+            <p className="text-[13px] text-brand-muted">
+              A və B variantları ayrı test kimi saxlanıbsa, digər variantı seçin — nəticələr, təhlil, Word və Excel
+              bütün sinif üzrə birlikdə çıxacaq. Hər şagird öz testinin açarı ilə hesablanır.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {candidates.map(({ test: t, recommended }) => (
+                <Chip key={t.id} active={merged.includes(t.id)} onClick={() => toggleMerge(t.id)}>
+                  {merged.includes(t.id) ? '✓ ' : '+ '}
+                  {t.name}
+                  {recommended ? ' (tövsiyə)' : ''}
+                </Chip>
+              ))}
+            </div>
+            {isMerged && (
+              <p className="text-[12px] text-brand-faint">
+                Birləşdirilib: {[test, ...mergedTests].map((t) => t.name).join(' + ')}. Ləğv etmək üçün düyməyə yenidən
+                basın.
+              </p>
+            )}
+          </div>
+        )}
 
         {sinif === NO_CLASS && rows.length > 0 && testId && (
           <div className="space-y-2 rounded-xl bg-paid-bg px-4 py-3 text-sm text-brand-slate">
@@ -254,7 +382,7 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
                         {[r.sinif, testId ? '' : r.test, r.kod ? `Kod ${r.kod}` : ''].filter(Boolean).join(' · ')}
                       </p>
                     </td>
-                    <td className="px-2 py-3 font-heading font-semibold">{r.variant}</td>
+                    <td className="px-2 py-3 font-heading font-semibold">{groupOf(r)}</td>
                     <td className="whitespace-nowrap px-2 py-3 font-heading font-bold text-brand-navy">
                       {formatScore(r.bal)}
                       <span className="font-semibold text-brand-faint">/{formatScore(r.max)}</span>
@@ -291,11 +419,11 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
         </div>
       )}
 
-      {test && analysis && !analysis.pick && analysis.rows.length > 0 && (
+      {test && analysis && !analysis.pick && analysis.entries.length > 0 && (
         <AnalysisPanel
-          key={`${test.id}|${analysis.sinif}`}
+          key={`${test.id}|${mergedKey}|${analysis.sinif}`}
           test={test}
-          rows={analysis.rows}
+          entries={analysis.entries}
           sinif={analysis.sinif}
           profile={profile}
           onProfileChange={changeProfile}
