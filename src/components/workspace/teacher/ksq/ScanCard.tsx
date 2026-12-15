@@ -10,7 +10,8 @@ interface ScanCardProps {
   scan: Scan;
   test: KsqTest;
   onChange: (patch: Partial<Scan>) => void;
-  onSave: () => void;
+  /** `withoutName` — müəllim adsız saxlamağı təsdiqləyib. */
+  onSave: (withoutName?: boolean) => void;
   onRetry: () => void;
   onRemove: () => void;
   /** Açıq sualı AI ilə meyara görə (yenidən) yoxla. */
@@ -153,8 +154,13 @@ export function ScanCard({ scan, test, onChange, onSave, onRetry, onRemove, onGr
             maxLength={200}
             value={scan.ad}
             disabled={locked}
-            onChange={(e) => onChange({ ad: e.target.value })}
+            onChange={(e) => onChange({ ad: e.target.value, askName: false })}
           />
+          {scan.sinif && (
+            <p className="text-[13px] text-brand-muted">
+              Sinif: <b className="text-brand-slate">{scan.sinif}</b>
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-2 text-[13px] text-brand-muted">
             <span>Variant:</span>
             {KSQ_VARIANTS.map((v: KsqVariant) => {
@@ -352,9 +358,18 @@ export function ScanCard({ scan, test, onChange, onSave, onRetry, onRemove, onGr
         </>
       )}
 
+      {scan.askName && !scan.saved && (
+        <div className="space-y-2 rounded-xl border border-paid-text/30 bg-paid-bg px-4 py-3 text-sm text-paid-text">
+          <p>Şagirdin adı yazılmayıb. Adı yuxarıdakı xanaya yazın və ya adsız saxlayın (adı sonra Nəticələr bölməsində yaza bilərsiniz).</p>
+          <Button size="sm" variant="secondary" onClick={() => onSave(true)} disabled={scan.saving}>
+            Adsız saxla
+          </Button>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center gap-2">
         {!scan.saved && (
-          <Button size="sm" onClick={onSave} disabled={busy || scan.saving || !ready || scan.checks.some((c) => c?.status === 'run')}>
+          <Button size="sm" onClick={() => onSave()} disabled={busy || scan.saving || !ready || scan.checks.some((c) => c?.status === 'run')}>
             {scan.saving ? 'Saxlanılır…' : 'Saxla'}
           </Button>
         )}

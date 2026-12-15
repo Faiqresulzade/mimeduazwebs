@@ -41,6 +41,10 @@ export interface Scan {
   saved: boolean;
   saving: boolean;
   expanded: boolean;
+  /** Kartın yazılacağı sinif — kart əlavə olunanda götürülür, sonra sinif dəyişsə də qalır. */
+  sinif?: string;
+  /** Ad boşdur — "Adsız saxla" təsdiqi gözlənilir. */
+  askName?: boolean;
 }
 
 /** Eyni anda neçə şəkil oxunur. Limit dəqiqədə 20 olduğu üçün 2 kifayətdir. */

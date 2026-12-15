@@ -223,3 +223,8 @@ export function csvFileName(date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `ksq-neticeler-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}.csv`;
 }
+
+/** Sinfin adı bir yazılışda: "9 b", "9b" → "9B". */
+export function normalizeClass(value: string) {
+  return value.replace(/\s+/g, '').toLocaleUpperCase('az');
+}

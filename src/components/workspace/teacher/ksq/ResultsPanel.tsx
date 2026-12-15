@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ksqApi } from '../../../../api';
 import { apiErrorMessage } from '../../../../hooks/useApiError';
 import { useToast } from '../../../../hooks/useToast';
-import { formatScore } from '../../../../lib/ksq';
-import { buildResultsXlsx, downloadBlob, safeFileName } from '../../../../lib/ksqExport';
-import type { KsqProfile, KsqResult, KsqTest } from '../../../../types';
+import { formatScore, normalizeClass } from '../../../../lib/ksq';
+import { buildResultsXlsx, safeFileName } from '../../../../lib/ksqExport';
+import { useFileDelivery } from './FileDelivery';
+import type { KsqProfile, KsqResult, KsqTest, SaveKsqResultRequest } from '../../../../types';
+import { ResultEditor } from './ResultEditor';
 import { Button } from '../../../ui/Button';
 import { EmptyState } from '../../../ui/EmptyState';
 import { ErrorNote } from '../../../ui/ErrorNote';
@@ -66,6 +68,7 @@ function inClass(result: KsqResult, filter: string) {
 
 export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) {
   const { toast } = useToast();
+  const { deliver, panel: filePanel } = useFileDelivery(toast);
 
   // Artifaktdakı kimi: susmaya görə ən son yaradılan test seçilir.
   const [testId, setTestId] = useState(() => tests[tests.length - 1]?.id ?? '');
@@ -74,6 +77,14 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [assignClass, setAssignClass] = useState('');
+  /** Redaktə olunan nəticə. */
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editSaving, setEditSaving] = useState(false);
+  /** Başqa sinfə köçürmək üçün seçilmiş nəticələr. */
+  const [selected, setSelected] = useState<string[]>([]);
+  const [moveTo, setMoveTo] = useState('');
+  const [moving, setMoving] = useState(false);
+  const autoClassFor = useRef('');
   const [profile, setProfile] = useState<KsqProfile>(emptyProfile);
   const profileLoaded = useRef(false);
   const profileTimer = useRef<number | undefined>(undefined);
@@ -141,6 +152,25 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
     [all],
   );
   const hasNoClass = all.some((r) => !r.sinif.trim());
+
+  // Sinif filtri susmaya görə son yoxlanan sinif olur (Yoxla bölməsində yazılan).
+  useEffect(() => {
+    if (!items || autoClassFor.current === testId) return;
+    autoClassFor.current = testId;
+    let last = '';
+    try {
+      last = localStorage.getItem('ksq_last_class') ?? '';
+    } catch {
+      /* yoxdursa susmaya görə qalır */
+    }
+    if (last && classes.includes(last)) setSinif(last);
+  }, [items, classes, testId]);
+
+  // Filtr dəyişəndə seçim sıfırlanır.
+  useEffect(() => {
+    setSelected([]);
+    setEditingId(null);
+  }, [testId, sinif]);
   const rows = useMemo(
     () =>
       all
@@ -214,7 +244,7 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
   }
 
   async function handleAssign() {
-    const value = assignClass.trim();
+    const value = normalizeClass(assignClass);
     if (!value) {
       toast('Sinfi yazın.');
       return;
@@ -245,8 +275,7 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
     try {
       const entries = sorted.map((r) => ({ result: r, test: testById.get(r.testId) ?? test, group: groupOf(r) }));
       const blob = await buildResultsXlsx(entries, isMerged ? `${title} (birləşdirilmiş)` : title);
-      downloadBlob(blob, safeFileName(`${test?.name ?? 'ksq'}${sinif && sinif !== NO_CLASS ? '_' + sinif : ''}_netice`, '.xlsx'));
-      toast('Excel faylı yükləndi');
+      await deliver(blob, safeFileName(`${test?.name ?? 'ksq'}${sinif && sinif !== NO_CLASS ? '_' + sinif : ''}_netice`, '.xlsx'), 'Excel faylı yükləndi');
     } catch {
       toast('Fayl yaradılmadı.');
     }
@@ -264,6 +293,72 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
     const list = withAnswers.filter((r) => inClass(r, effective));
     return { pick: false as const, entries: entriesFor(list), sinif: effective === NO_CLASS ? '' : effective };
   }, [test, all, sinif, entriesFor]);
+
+  /** Adsız nəticələr "Adsız şagird 1, 2…" kimi nömrələnir ki, bir-birindən seçilsin. */
+  const unnamedNo = useMemo(() => {
+    const map = new Map<string, number>();
+    rows.filter((r) => !r.ad.trim()).forEach((r, i) => map.set(r.id, i + 1));
+    return map;
+  }, [rows]);
+
+  /** Nəticəni yenidən saxlayır (bal serverdə yenidən hesablanır), sonra köhnəsini silir. */
+  async function replaceResult(old: KsqResult, request: SaveKsqResultRequest) {
+    const saved = await ksqApi.saveResult(request);
+    try {
+      await ksqApi.deleteResult(old.id);
+    } catch {
+      toast('Köhnə nəticə silinmədi — siyahıda iki dəfə görünə bilər, artığını silin.');
+    }
+    return saved;
+  }
+
+  async function handleEditSave(old: KsqResult, request: SaveKsqResultRequest) {
+    setEditSaving(true);
+    try {
+      const saved = await replaceResult(old, request);
+      setItems((current) => (current ? [saved, ...current.filter((r) => r.id !== old.id)] : current));
+      setEditingId(null);
+      toast('Nəticə yeniləndi.');
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Nəticə saxlanmadı.'));
+    } finally {
+      setEditSaving(false);
+    }
+  }
+
+  async function handleMove() {
+    const target = normalizeClass(moveTo);
+    if (!target) {
+      toast('Hansı sinfə köçürüləcəyini yazın.');
+      return;
+    }
+    const list = rows.filter((r) => selected.includes(r.id));
+    if (!list.length) return;
+    setMoving(true);
+    let moved = 0;
+    try {
+      for (const r of list) {
+        await replaceResult(r, {
+          testId: r.testId,
+          sinif: target,
+          ad: r.ad,
+          variant: r.variant,
+          kod: r.kod,
+          cavablar: r.cavablar,
+          aciq: r.aciq,
+        });
+        moved++;
+      }
+      toast(`${moved} nəticə ${target} sinfinə köçürüldü.`);
+    } catch (err) {
+      toast(apiErrorMessage(err, `${moved} nəticə köçürüldü, qalanları köçürülmədi.`));
+    } finally {
+      setMoving(false);
+      setSelected([]);
+      setMoveTo('');
+      await load();
+    }
+  }
 
   const average = rows.length ? rows.reduce((t, r) => t + r.bal, 0) / rows.length : 0;
   const best = rows.length ? Math.max(...rows.map((r) => r.bal)) : 0;
@@ -354,6 +449,40 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
 
         <ErrorNote message={error} />
 
+        {unnamedNo.size > 0 && (
+          <div className="rounded-xl bg-paid-bg px-4 py-3 text-sm text-paid-text">
+            {unnamedNo.size} nəticədə şagirdin adı yazılmayıb. Sətirdəki "Redaktə et" ilə adı yaza bilərsiniz.
+          </div>
+        )}
+
+        {selected.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-brand-borderLight bg-brand-chipBg/60 px-4 py-3 text-sm text-brand-slate">
+            <span>Seçilmiş {selected.length} nəticəni</span>
+            <input
+              type="text"
+              maxLength={20}
+              placeholder="məs. 9B"
+              list="ksqMoveClasses"
+              autoComplete="off"
+              value={moveTo}
+              onChange={(e) => setMoveTo(e.target.value)}
+              className="w-28 rounded-xl border border-brand-border bg-white px-3 py-2 text-base text-brand-ink focus:border-brand-blue lg:text-sm"
+            />
+            <datalist id="ksqMoveClasses">
+              {classes.map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
+            <span>sinfinə</span>
+            <Button size="sm" onClick={handleMove} disabled={moving}>
+              {moving ? 'Köçürülür…' : 'Köçür'}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setSelected([])} disabled={moving}>
+              Seçimi ləğv et
+            </Button>
+          </div>
+        )}
+
         {loading && !items ? (
           <Spinner />
         ) : rows.length === 0 ? (
@@ -366,6 +495,15 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
             <table className="w-full min-w-[420px] text-left text-sm">
               <thead className="border-b border-brand-borderLight text-[12px] uppercase tracking-[.06em] text-brand-faint">
                 <tr>
+                  <th className="w-8 px-1 py-3">
+                    <input
+                      type="checkbox"
+                      aria-label="Hamısını seç"
+                      className="h-4 w-4"
+                      checked={rows.length > 0 && selected.length === rows.length}
+                      onChange={(e) => setSelected(e.target.checked ? rows.map((r) => r.id) : [])}
+                    />
+                  </th>
                   <th className="px-2 py-3 font-semibold">Şagird</th>
                   <th className="px-2 py-3 font-semibold">Var.</th>
                   <th className="px-2 py-3 font-semibold">Bal</th>
@@ -375,9 +513,24 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.id} className="border-b border-brand-borderLight last:border-0">
+                  <Fragment key={r.id}>
+                  <tr className={`border-b border-brand-borderLight last:border-0 ${r.ad.trim() ? '' : 'bg-paid-bg/60'}`}>
+                    <td className="px-1 py-3 align-top">
+                      <input
+                        type="checkbox"
+                        aria-label={`${r.ad || 'Adsız şagird'} seç`}
+                        className="mt-1 h-4 w-4"
+                        checked={selected.includes(r.id)}
+                        onChange={(e) =>
+                          setSelected((cur) => (e.target.checked ? [...cur, r.id] : cur.filter((x) => x !== r.id)))
+                        }
+                      />
+                    </td>
                     <td className="px-2 py-3">
-                      <p className="font-medium text-brand-navy">{r.ad || 'Adsız şagird'}</p>
+                      <p className="font-medium text-brand-navy">
+                        {r.ad || `Adsız şagird ${unnamedNo.get(r.id) ?? ''}`.trim()}
+                        {!r.ad.trim() && <span className="ml-2 text-xs font-normal text-paid-text">Ad yazılmayıb</span>}
+                      </p>
                       <p className="text-xs text-brand-faint">
                         {[r.sinif, testId ? '' : r.test, r.kod ? `Kod ${r.kod}` : ''].filter(Boolean).join(' · ')}
                       </p>
@@ -388,7 +541,15 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
                       <span className="font-semibold text-brand-faint">/{formatScore(r.max)}</span>
                     </td>
                     <td className="px-2 py-3 text-brand-slate">{r.sehv.length ? r.sehv.join(', ') : '—'}</td>
-                    <td className="px-2 py-3 text-right">
+                    <td className="whitespace-nowrap px-2 py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setEditingId(editingId === r.id ? null : r.id)}
+                        disabled={!testById.get(r.testId)}
+                        className="mr-1 rounded-full px-3 py-2 text-[13px] font-semibold text-brand-blue transition hover:bg-brand-chipBg disabled:opacity-40"
+                      >
+                        Redaktə et
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(r.id, r.ad)}
@@ -399,6 +560,21 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
                       </button>
                     </td>
                   </tr>
+                  {editingId === r.id && testById.get(r.testId) && (
+                    <tr>
+                      <td colSpan={6} className="px-0 pb-4">
+                        <ResultEditor
+                          result={r}
+                          test={testById.get(r.testId)!}
+                          classes={classes}
+                          saving={editSaving}
+                          onSave={(req) => void handleEditSave(r, req)}
+                          onCancel={() => setEditingId(null)}
+                        />
+                      </td>
+                    </tr>
+                  )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>
@@ -408,6 +584,7 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
         <Button variant="secondary" onClick={handleExport} disabled={rows.length === 0}>
           Excel cədvəli kimi yüklə
         </Button>
+        {filePanel}
       </div>
 
       {test && analysis?.pick && (

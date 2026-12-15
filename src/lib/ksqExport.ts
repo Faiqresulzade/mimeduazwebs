@@ -15,15 +15,92 @@ export interface ExportEntry {
  * eyni tərtibat. Fayllar brauzerdə yaradılır, serverə heç nə getmir.
  */
 
+const MIME: Record<string, string> = {
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+};
+
+/** iPhone/iPad (iPadOS özünü Mac kimi təqdim edir). */
+export function isIOS() {
+  if (typeof navigator === 'undefined') return false;
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+/** Instagram, Facebook, WhatsApp və s. daxili brauzerləri — orada fayl yükləmə çox vaxt işləmir. */
+export function isInAppBrowser() {
+  if (typeof navigator === 'undefined') return false;
+  return /Instagram|FBAN|FBAV|FB_IAB|WhatsApp|Line\/|TikTok|Snapchat|Telegram/i.test(navigator.userAgent);
+}
+
+/** iOS bəzi fayl adlarında Azərbaycan hərflərini sevmir — latın hərfli ad. */
+function asciiName(name: string) {
+  const map: Record<string, string> = { ə: 'e', Ə: 'E', ı: 'i', İ: 'I', ş: 's', Ş: 'S', ç: 'c', Ç: 'C', ğ: 'g', Ğ: 'G', ö: 'o', Ö: 'O', ü: 'u', Ü: 'U' };
+  return name.replace(/[əƏıİşŞçÇğĞöÖüÜ]/g, (c) => map[c] ?? c).replace(/[^A-Za-z0-9._-]/g, '_');
+}
+
+function typed(blob: Blob, fileName: string) {
+  const ext = fileName.split('.').pop()?.toLowerCase() ?? '';
+  const type = MIME[ext] ?? (blob.type || 'application/octet-stream');
+  return { name: asciiName(fileName), type, blob: blob.type === type ? blob : new Blob([blob], { type }) };
+}
+
 export function downloadBlob(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
+  const f = typed(blob, fileName);
+  const url = URL.createObjectURL(f.blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = fileName;
+  link.download = f.name;
+  link.rel = 'noopener';
   document.body.appendChild(link);
   link.click();
   link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // iOS faylı gec götürür — link tez silinsə, yükləmə alınmır.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+function shareFile(blob: Blob, fileName: string): Promise<'done' | 'cancelled' | 'needs-tap' | 'unsupported'> {
+  const f = typed(blob, fileName);
+  let file: File;
+  try {
+    file = new File([f.blob], f.name, { type: f.type });
+  } catch {
+    return Promise.resolve('unsupported');
+  }
+  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
+  if (!nav.share || !nav.canShare?.({ files: [file] })) return Promise.resolve('unsupported');
+  return nav.share({ files: [file], title: f.name }).then(
+    () => 'done' as const,
+    (e: unknown) => {
+      const n = (e as { name?: string })?.name;
+      if (n === 'AbortError') return 'cancelled' as const;
+      return 'needs-tap' as const;
+    },
+  );
+}
+
+/**
+ * Faylı istifadəçiyə verir. iPhone/iPad-də paylaşma pəncərəsi açılır (oradan "Fayllarda saxla",
+ * WhatsApp və s.). iOS fayl hazırlanana qədər toxunuşu "unudursa", 'needs-tap' qaytarır — onda
+ * ekranda "Faylı aç" düyməsi göstərilməli və `deliverFileNow` həmin toxunuşda çağırılmalıdır.
+ */
+export async function deliverFile(blob: Blob, fileName: string): Promise<'done' | 'cancelled' | 'needs-tap'> {
+  if (isIOS()) {
+    const r = await shareFile(blob, fileName);
+    if (r !== 'unsupported') return r;
+  }
+  downloadBlob(blob, fileName);
+  return 'done';
+}
+
+/** Düymə toxunuşunun içində, heç nə gözləmədən çağırılır (iOS üçün). */
+export function deliverFileNow(blob: Blob, fileName: string): Promise<unknown> {
+  if (isIOS()) {
+    return shareFile(blob, fileName).then((r) => {
+      if (r === 'unsupported' || r === 'needs-tap') downloadBlob(blob, fileName);
+    });
+  }
+  downloadBlob(blob, fileName);
+  return Promise.resolve();
 }
 
 export function safeFileName(base: string, ext: string) {

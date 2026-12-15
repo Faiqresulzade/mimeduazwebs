@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { ApiError, ksqApi } from '../../../../api';
 import { apiErrorMessage } from '../../../../hooks/useApiError';
 import { useToast } from '../../../../hooks/useToast';
-import { downscaleImage, keyReady, normalize, readyVariants, variantKey } from '../../../../lib/ksq';
+import { downscaleImage, keyReady, normalize, normalizeClass, readyVariants, variantKey } from '../../../../lib/ksq';
 import type { KsqTest, SaveKsqResultRequest } from '../../../../types';
 import { Button } from '../../../ui/Button';
 import { Input } from '../../../ui/Input';
@@ -10,6 +10,8 @@ import { Select } from '../../../ui/Select';
 import { ScanCard } from './ScanCard';
 import { AI_MAX_IMAGES, QuotaNote, useKsqQuota } from './quota';
 import { gradingInProgress, hasAnyAnswer, SCAN_CONCURRENCY, type OpenCheck, type Scan } from './scan';
+
+const LAST_CLASS_KEY = 'ksq_last_class';
 
 interface CheckPanelProps {
   tests: KsqTest[];
@@ -32,7 +34,42 @@ export function CheckPanel({ tests, onGoToKey }: CheckPanelProps) {
   const usableTests = useMemo(() => tests.filter((t) => readyVariants(t).length > 0), [tests]);
 
   const [testId, setTestId] = useState(() => usableTests[0]?.id ?? '');
-  const [sinif, setSinif] = useState('');
+  const [sinif, setSinif] = useState(() => {
+    try {
+      return localStorage.getItem(LAST_CLASS_KEY) ?? '';
+    } catch {
+      return '';
+    }
+  });
+  const [knownClasses, setKnownClasses] = useState<string[]>([]);
+  const cls = normalizeClass(sinif);
+  const sinifInput = useRef<HTMLInputElement>(null);
+
+  // Əvvəl istifadə olunan siniflər — eyni sinif fərqli yazılmasın deyə seçim üçün.
+  useEffect(() => {
+    ksqApi
+      .results()
+      .then((list) => setKnownClasses([...new Set(list.classes.map(normalizeClass).filter(Boolean))]))
+      .catch(() => {});
+  }, []);
+
+  function commitClass(value: string) {
+    const next = normalizeClass(value);
+    setSinif(next);
+    try {
+      localStorage.setItem(LAST_CLASS_KEY, next);
+    } catch {
+      /* brauzer yaddaşı əlçatan deyil */
+    }
+  }
+
+  /** Sinif yazılmayıbsa kart əlavə olunmur. */
+  function requireClass() {
+    if (cls) return true;
+    toast('Əvvəlcə sinfi yazın — kartlar hansı sinfə aid olduğunu bilsin.');
+    sinifInput.current?.focus();
+    return false;
+  }
   const [scans, setScans] = useState<Scan[]>([]);
   const [bulkSaving, setBulkSaving] = useState(false);
 
@@ -269,23 +306,25 @@ export function CheckPanel({ tests, onGoToKey }: CheckPanelProps) {
   /** Şəkilsiz, AI-sız kart — cavablar əllə qeyd olunur. */
   function addManual() {
     if (!test) return;
-    setScans((current) => [newScan(test, null, ''), ...current]);
+    if (!requireClass()) return;
+    setScans((current) => [{ ...newScan(test, null, ''), sinif: cls }, ...current]);
   }
 
   function handleFiles(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []).filter((f) => f.type.startsWith('image/'));
     event.target.value = '';
     if (!test || files.length === 0) return;
+    if (!requireClass()) return;
 
     if (!canUse('card')) {
       const note =
         'Kart limiti bitdiyi üçün şəkil AI ilə oxunmadı. Cavabları şəklə baxaraq əllə qeyd edin.';
-      setScans((current) => [...files.map((file) => newScan(test, file, note)), ...current]);
+      setScans((current) => [...files.map((file) => ({ ...newScan(test, file, note), sinif: cls })), ...current]);
       toast('Kart limiti bitib — cavabları əllə qeyd edin.');
       return;
     }
 
-    const added = files.map((file) => newScan(test, file, null));
+    const added = files.map((file) => ({ ...newScan(test, file, null), sinif: cls }));
     setScans((current) => [...added, ...current]);
     toast(files.length === 1 ? 'Şəkil oxunur…' : `${files.length} şəkil növbəyə əlavə olundu.`);
   }
@@ -293,7 +332,7 @@ export function CheckPanel({ tests, onGoToKey }: CheckPanelProps) {
   function toRequest(scan: Scan, scanTest: KsqTest): SaveKsqResultRequest {
     return {
       testId: scanTest.id,
-      sinif: sinif.trim(),
+      sinif: normalizeClass(scan.sinif ?? cls),
       ad: scan.ad.trim(),
       variant: scan.variant,
       kod: scan.kod.trim(),
@@ -302,12 +341,16 @@ export function CheckPanel({ tests, onGoToKey }: CheckPanelProps) {
     };
   }
 
-  async function saveOne(scan: Scan) {
+  async function saveOne(scan: Scan, withoutName = false) {
     if (!test) return;
+    if (!scan.ad.trim() && !withoutName) {
+      patchScan(scan.id, { askName: true });
+      return;
+    }
     patchScan(scan.id, { saving: true });
     try {
       await ksqApi.saveResult(toRequest(scan, test));
-      patchScan(scan.id, { saving: false, saved: true });
+      patchScan(scan.id, { saving: false, saved: true, askName: false });
       toast('Nəticə saxlanıldı.');
     } catch (error) {
       patchScan(scan.id, { saving: false });
@@ -330,6 +373,10 @@ export function CheckPanel({ tests, onGoToKey }: CheckPanelProps) {
 
     if (savable.length === 0) {
       toast(skipped > 0 ? 'Kartların variant açarı hazır deyil.' : 'Saxlanacaq kart yoxdur.');
+      return;
+    }
+    const unnamed = savable.filter((s) => !s.ad.trim()).length;
+    if (unnamed > 0 && !window.confirm(`${unnamed} kartda şagirdin adı yazılmayıb. Yenə də saxlayım? (Adı sonra Nəticələr bölməsində "Redaktə et" ilə yaza bilərsiniz.)`)) {
       return;
     }
 
@@ -399,23 +446,47 @@ export function CheckPanel({ tests, onGoToKey }: CheckPanelProps) {
             ))}
           </Select>
           <Input
+            ref={sinifInput}
             name="ksqSinif"
-            label="Sinif"
+            label="Sinif (məcburi)"
             placeholder="məs. 9A"
             maxLength={20}
+            list="ksqKnownClasses"
+            autoComplete="off"
             value={sinif}
             onChange={(e) => setSinif(e.target.value)}
+            onBlur={(e) => commitClass(e.target.value)}
           />
+          <datalist id="ksqKnownClasses">
+            {knownClasses.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
         </div>
 
+        {cls ? (
+          <div className="rounded-xl bg-brand-chipBg px-4 py-3 text-brand-slate">
+            Kartlar <b className="font-heading text-lg text-brand-navy">{cls}</b> sinfinə yazılacaq.
+            <span className="mt-1 block text-[13px] text-brand-muted">
+              Başqa sinfə keçəndə yuxarıda sinfi dəyişin. Siyahıda artıq olan kartlar öz sinfində qalır.
+            </span>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-paid-text/30 bg-paid-bg px-4 py-3 text-sm text-paid-text">
+            Əvvəlcə sinfi yazın (məs. 9A). Sinif yazılmadan kart əlavə etmək olmur.
+          </div>
+        )}
+
         <div className="grid grid-cols-2 gap-2">
-          <Button onClick={() => cameraInput.current?.click()}>Şəkil çək</Button>
-          <Button variant="secondary" onClick={() => galleryInput.current?.click()}>
+          <Button onClick={() => requireClass() && cameraInput.current?.click()} disabled={!cls}>
+            Şəkil çək
+          </Button>
+          <Button variant="secondary" onClick={() => requireClass() && galleryInput.current?.click()} disabled={!cls}>
             Qalereyadan seç
           </Button>
         </div>
         <QuotaNote feature="card" />
-        <Button variant="ghost" size="sm" onClick={addManual}>
+        <Button variant="ghost" size="sm" onClick={addManual} disabled={!cls}>
           + Kartı əllə daxil et (AI-sız)
         </Button>
         <input
@@ -463,7 +534,7 @@ export function CheckPanel({ tests, onGoToKey }: CheckPanelProps) {
             scan={scan}
             test={test}
             onChange={(patch) => patchScan(scan.id, patch)}
-            onSave={() => saveOne(scan)}
+            onSave={(withoutName) => saveOne(scan, withoutName)}
             onRetry={() => patchScan(scan.id, { status: 'waiting', error: null })}
             onRemove={() => removeScan(scan)}
             onGrade={(j) => void gradeOpen(scan.id, j)}

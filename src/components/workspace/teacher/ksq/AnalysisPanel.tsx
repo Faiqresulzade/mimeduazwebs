@@ -13,7 +13,8 @@ import {
   type AnalysisLang,
   type AnalysisTexts,
 } from '../../../../lib/ksqAnalysis';
-import { buildAnalysisDocx, downloadBlob } from '../../../../lib/ksqExport';
+import { buildAnalysisDocx } from '../../../../lib/ksqExport';
+import { useFileDelivery } from './FileDelivery';
 import type { KsqProfile, KsqTest, SaveKsqTestRequest } from '../../../../types';
 import { Button } from '../../../ui/Button';
 import { Chip } from '../../../ui/Chip';
@@ -65,6 +66,7 @@ interface AnalysisPanelProps {
 /** KSQ təhlili — artifaktdakı 5 bölmə, Azərbaycan və ya rus dilində Word sənədi. */
 export function AnalysisPanel({ test, entries, sinif, profile, onProfileChange, onTestSaved }: AnalysisPanelProps) {
   const { toast } = useToast();
+  const { deliver, panel: filePanel } = useFileDelivery(toast);
   const [lang, setLang] = useState<AnalysisLang>(readLang);
   const [texts, setTexts] = useState<Record<string, AnalysisTexts>>({});
   const [date, setDate] = useState(() => new Date().toLocaleDateString('az-AZ'));
@@ -190,8 +192,7 @@ export function AnalysisPanel({ test, entries, sinif, profile, onProfileChange, 
         size,
         absent,
       });
-      downloadBlob(blob, fileName);
-      toast('Təhlil faylı yükləndi');
+      await deliver(blob, fileName, 'Təhlil faylı yükləndi');
     } catch {
       toast('Fayl yaradılmadı.');
     } finally {
@@ -476,7 +477,7 @@ export function AnalysisPanel({ test, entries, sinif, profile, onProfileChange, 
 
       <div className="flex flex-wrap gap-2">
         <Button onClick={exportDoc} disabled={exporting}>
-          {RU ? 'Rusca təhlili Word faylı kimi yüklə' : 'Təhlili Word faylı kimi yüklə'}
+          {exporting ? 'Fayl hazırlanır…' : RU ? 'Rusca təhlili Word faylı kimi yüklə' : 'Təhlili Word faylı kimi yüklə'}
         </Button>
         <Button
           variant="secondary"
@@ -492,6 +493,7 @@ export function AnalysisPanel({ test, entries, sinif, profile, onProfileChange, 
           Mətnləri yenidən yaz
         </Button>
       </div>
+      {filePanel}
     </div>
   );
 }
