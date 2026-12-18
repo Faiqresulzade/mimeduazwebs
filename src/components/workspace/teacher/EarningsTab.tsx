@@ -88,8 +88,9 @@ export default function EarningsTab() {
     <section>
       <h2 className="font-heading text-xl font-bold text-brand-navy">Qazanc</h2>
       <p className="mt-1.5 text-sm text-brand-muted">
-        Yalnız ödənişi təsdiqlənmiş satışlar hesablanır. Satışın 80%-i sizə, 20%-i platforma
-        komissiyasıdır. Geri qaytarılan sifariş balansdan çıxılır.
+        Yalnız ödənişi təsdiqlənmiş satışlar hesablanır. Hər satışın qiymətinin 80%-i məbləğində
+        haqq sizə hesablanır; ondan qanunvericiliyə uyğun vergi və sosial ayırmalar tutulur. Geri
+        qaytarılan sifariş balansdan çıxılır.
       </p>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-3">

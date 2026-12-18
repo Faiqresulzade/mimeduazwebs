@@ -150,14 +150,19 @@ export default function TermsPage() {
             təhqiramiz və ya reklam xarakterli məzmun.
           </li>
           <li>
-            Ödənişli materialın hər satışından müəllimə 80%, platformaya 20% komissiya düşür.
-            Müəllimin payı yalnız ödənişi təsdiqlənmiş satışlardan hesablanır; geri qaytarılan
-            satışın payı balansdan çıxılır.
+            Materialları və təlimləri İstifadəçiyə Satıcı satır. Satıcı müəllifə (təlimçiyə) hər
+            təsdiqlənmiş satışın qiymətinin 80%-i məbləğində haqq hesablayır. Haqdan
+            qanunvericiliklə nəzərdə tutulan vergi və sosial ayırmalar tutulur. Ödəniş yalnız
+            müəllifin öz bank hesabına köçürülür.
           </li>
           <li>
-            Qazancın çıxarılması: balans ən azı 20 AZN olduqda müəllim panelindən tələb göndərilir;
-            məbləğ 5 iş günü ərzində müəllimin bank hesabına (IBAN) köçürülür. Ödənişdən
-            qanunvericiliyə uyğun vergi tutula bilər.
+            Haqq yalnız ödənişi təsdiqlənmiş satışlardan hesablanır; geri qaytarılan satışın haqqı
+            balansdan çıxılır.
+          </li>
+          <li>
+            Haqqın çıxarılması: balans ən azı 20 AZN olduqda müəllim panelindən tələb göndərilir;
+            məbləğ 5 iş günü ərzində müəllimin öz adına olan bank hesabına (IBAN) köçürülür. Nağd
+            ödəniş aparılmır.
           </li>
         </ul>
       </LegalSection>

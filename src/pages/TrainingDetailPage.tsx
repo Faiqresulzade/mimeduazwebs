@@ -94,6 +94,10 @@ export default function TrainingDetailPage() {
           <p className="font-heading text-3xl font-bold text-brand-navy">
             {formatPrice(training.price)}
           </p>
+          <p className="mt-2 rounded-lg bg-brand-chipBg/70 px-3 py-2 text-xs leading-relaxed text-brand-slate">
+            Bu sertifikat Elm və Təhsil Nazirliyinin dövlət sənədi deyil. O, MIMEDU.AZ platformasının təlimi
+            bitirmə (iştirak) sertifikatıdır.
+          </p>
 
           <dl className="mt-5 space-y-3 border-t border-brand-borderLight pt-5 text-sm">
             <div className="flex justify-between gap-3">
