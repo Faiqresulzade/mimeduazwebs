@@ -137,6 +137,10 @@ export default function TrainingDetailPage() {
                 Bu təlimə yazılmısınız — bütün dərslər açıqdır.
               </p>
             </>
+          ) : training.isArchived ? (
+            <p className="mt-6 rounded-lg bg-brand-chipBg px-3 py-2.5 text-sm text-brand-slate">
+              Bu təlim artıq keçirilib, qeydiyyat bağlıdır.
+            </p>
           ) : (
             <>
               <Button

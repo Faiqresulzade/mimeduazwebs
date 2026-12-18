@@ -6,6 +6,7 @@ import type {
   SaveLessonsRequest,
   Training,
   TrainingDetail,
+  TrainingEnrollment,
   TrainingLessons,
   UpdateTrainingRequest,
 } from '../types';
@@ -74,6 +75,28 @@ export const trainingsApi = {
   /** Qeydiyyatı olan təlim silinmir — backend 409 qaytarır. */
   async remove(id: string) {
     await api.delete(`/trainings/${id}`);
+  },
+
+  /** Keçirilmiş təlimi arxivə çıxarır: kataloqda görünmür, alınmır; yazılanlarda qalır. Yalnız Admin. */
+  async archive(id: string) {
+    const { data } = await api.post<TrainingDetail>(`/trainings/${id}/archive`);
+    return data;
+  },
+
+  async unarchive(id: string) {
+    const { data } = await api.delete<TrainingDetail>(`/trainings/${id}/archive`);
+    return data;
+  },
+
+  /** Təlimə yazılanlar. Yalnız Admin. */
+  async enrollments(id: string) {
+    const { data } = await api.get<TrainingEnrollment[]>(`/trainings/${id}/enrollments`);
+    return data;
+  },
+
+  /** Bir qeydiyyatı silir (məs. sınaq qeydiyyatı). Yalnız Admin. */
+  async removeEnrollment(id: string, enrollmentId: string) {
+    await api.delete(`/trainings/${id}/enrollments/${enrollmentId}`);
   },
 
   /** Yalnız təlimə yazılanlar üçün — başqasına 403. */

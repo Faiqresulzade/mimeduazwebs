@@ -175,6 +175,8 @@ export interface Training {
   createdAt: string;
   /** API-yə nisbi poster ünvanı (/uploads/trainings/...). Yoxdursa null. */
   posterUrl: string | null;
+  /** Arxivdədir (keçirilib) — kataloqda göstərilmir, alınmır. Köhnə backend göndərmirsə undefined. */
+  isArchived?: boolean;
 }
 
 export interface SyllabusItem {
@@ -1053,4 +1055,15 @@ export interface AiUsageSummary {
   featuresThisMonth: { feature: AiFeatureKey; label: string; requests: number; costUsd: number }[];
   teachers: AiTeacherUsage[];
   recent: AiUsageLog[];
+}
+
+/** Təlimə yazılmış istifadəçi (yalnız admin görür). */
+export interface TrainingEnrollment {
+  enrollmentId: string;
+  userId: string;
+  fullName: string;
+  email: string | null;
+  enrolledAt: string;
+  progressPercent: number;
+  completed: boolean;
 }

@@ -1,0 +1,152 @@
+import { useEffect, useState } from 'react';
+import { trainingsApi } from '../../../api';
+import { apiErrorMessage } from '../../../hooks/useApiError';
+import { useToast } from '../../../hooks/useToast';
+import { formatDateTime } from '../../../lib/format';
+import type { TrainingEnrollment } from '../../../types';
+import { Button } from '../../ui/Button';
+import { ErrorNote } from '../../ui/ErrorNote';
+import { Spinner } from '../../ui/Spinner';
+
+interface Props {
+  trainingId: string;
+  trainingName: string;
+  /** Qeydiyyat silinəndə siyahıdakı "nəfər yazılıb" sayını yeniləmək üçün. */
+  onCountChange: (count: number) => void;
+  onClose: () => void;
+}
+
+/** Admin: təlimə yazılanların siyahısı, Excel üçün CSV və sınaq qeydiyyatını silmə. */
+export function TrainingEnrollmentsPanel({ trainingId, trainingName, onCountChange, onClose }: Props) {
+  const { toast } = useToast();
+  const [items, setItems] = useState<TrainingEnrollment[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    trainingsApi
+      .enrollments(trainingId)
+      .then((data) => !cancelled && setItems(data))
+      .catch((err) => !cancelled && setError(apiErrorMessage(err, 'Qeydiyyatlar yüklənmədi.')));
+    return () => {
+      cancelled = true;
+    };
+  }, [trainingId]);
+
+  async function removeOne(enrollmentId: string) {
+    setBusyId(enrollmentId);
+    try {
+      await trainingsApi.removeEnrollment(trainingId, enrollmentId);
+      const next = (items ?? []).filter((item) => item.enrollmentId !== enrollmentId);
+      setItems(next);
+      onCountChange(next.length);
+      setConfirmId(null);
+      toast('Qeydiyyat silindi.');
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Qeydiyyat silinmədi.'));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function downloadCsv() {
+    if (!items?.length) return;
+    const esc = (value: string) => `"${value.replace(/"/g, '""')}"`;
+    const rows = [
+      ['№', 'Ad Soyad', 'E-poçt', 'Yazılma tarixi', 'İrəliləyiş %', 'Tamamlayıb'],
+      ...items.map((item, index) => [
+        String(index + 1),
+        item.fullName || '—',
+        item.email ?? '',
+        formatDateTime(item.enrolledAt),
+        String(item.progressPercent),
+        item.completed ? 'Bəli' : 'Xeyr',
+      ]),
+    ];
+    // Excel Azərbaycan hərflərini düzgün açsın deyə BOM və ";" ayırıcı.
+    const csv = '\uFEFF' + rows.map((row) => row.map(esc).join(';')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'telim-qeydiyyatlari.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
+
+  return (
+    <div className="mt-4 border-t border-brand-borderLight pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="font-heading text-[15px] font-semibold text-brand-navy">
+          Qeydiyyatlar{items ? ` (${items.length})` : ''}
+        </h4>
+        <div className="flex flex-wrap gap-2">
+          {items && items.length > 0 && (
+            <Button size="sm" variant="secondary" onClick={downloadCsv}>
+              Excel-ə yüklə
+            </Button>
+          )}
+          <Button size="sm" variant="ghost" onClick={onClose}>
+            Bağla
+          </Button>
+        </div>
+      </div>
+
+      {error ? (
+        <ErrorNote message={error} />
+      ) : items === null ? (
+        <Spinner />
+      ) : items.length === 0 ? (
+        <p className="mt-3 text-sm text-brand-muted">
+          «{trainingName}» təliminə heç kim yazılmayıb. İndi təlimi silmək olar.
+        </p>
+      ) : (
+        <ul className="mt-3 divide-y divide-brand-borderLight rounded-xl border border-brand-borderLight">
+          {items.map((item, index) => (
+            <li key={item.enrollmentId} className="px-3 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0 text-sm">
+                  <p className="font-medium text-brand-navy">
+                    {index + 1}. {item.fullName || 'Adsız istifadəçi'}
+                  </p>
+                  <p className="text-xs text-brand-muted">
+                    {item.email ?? 'e-poçt yoxdur'} · {formatDateTime(item.enrolledAt)} ·{' '}
+                    {item.completed ? 'tamamlayıb' : `${item.progressPercent}%`}
+                  </p>
+                </div>
+                {confirmId === item.enrollmentId ? (
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      disabled={busyId === item.enrollmentId}
+                      onClick={() => removeOne(item.enrollmentId)}
+                    >
+                      Bəli, sil
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => setConfirmId(null)}>
+                      İmtina
+                    </Button>
+                  </div>
+                ) : (
+                  <Button size="sm" variant="ghost" onClick={() => setConfirmId(item.enrollmentId)}>
+                    Qeydiyyatı sil
+                  </Button>
+                )}
+              </div>
+              {confirmId === item.enrollmentId && (
+                <p className="mt-2 text-xs text-danger-text">
+                  Bu istifadəçi təlimin dərslərinə girişi itirəcək. Yalnız sınaq və ya səhv qeydiyyatı silin —
+                  ödəniş edən iştirakçını silməyin; keçirilmiş təlimi «Arxivə çıxar» ilə gizlədin.
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

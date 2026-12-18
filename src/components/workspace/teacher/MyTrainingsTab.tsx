@@ -23,7 +23,8 @@ export default function MyTrainingsTab() {
     Promise.all([trainingsApi.list(), trainingsApi.mine()])
       .then(([all, mine]) => {
         if (cancelled) return;
-        setTrainings(all);
+        // Arxivdəki (keçirilmiş) təlim yalnız ona yazılan müəllimdə göstərilir.
+        setTrainings(all.filter((item) => !item.isArchived || mine.some((m) => m.trainingId === item.id)));
         setEnrollments(mine);
       })
       .catch((err) => !cancelled && setError(apiErrorMessage(err, 'Təlimlər yüklənmədi.')))

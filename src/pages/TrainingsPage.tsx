@@ -18,7 +18,7 @@ export default function TrainingsPage() {
     let cancelled = false;
     trainingsApi
       .list()
-      .then((data) => !cancelled && setTrainings(data))
+      .then((data) => !cancelled && setTrainings(data.filter((item) => !item.isArchived)))
       .catch((err) => !cancelled && setError(apiErrorMessage(err, 'Təlimlər yüklənmədi.')))
       .finally(() => !cancelled && setLoading(false));
     return () => {

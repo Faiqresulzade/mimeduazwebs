@@ -12,6 +12,7 @@ import { formatNumber, formatPrice } from '../../../lib/format';
 import type { Training, TrainingFormat } from '../../../types';
 import { NewTrainingForm, POSTER_ACCEPT, POSTER_MAX_MB, TRAINING_FORMATS } from './NewTrainingForm';
 import { SyllabusEditor, syllabusLines } from './SyllabusEditor';
+import { TrainingEnrollmentsPanel } from './TrainingEnrollmentsPanel';
 
 interface EditState {
   name: string;
@@ -43,6 +44,8 @@ export default function AdminTrainingsTab() {
   const [editError, setEditError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [enrollmentsId, setEnrollmentsId] = useState<string | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
   const editingIdRef = useRef<string | null>(null);
   editingIdRef.current = editingId;
 
@@ -203,12 +206,35 @@ export default function AdminTrainingsTab() {
       setConfirmDeleteId(null);
       toast('Təlim silindi.');
     } catch (err) {
-      // 409 — qeydiyyatı olan təlim silinmir.
-      toast(apiErrorMessage(err, 'Bu təlimə qeydiyyat var, silinə bilməz.'));
+      // 409 — qeydiyyatı olan təlim silinmir: keçirilibsə arxivə çıxarılır.
+      toast(
+        apiErrorMessage(err, 'Bu təlimə qeydiyyat var, silinə bilməz.') +
+          ' Keçirilmiş təlimi «Arxivə çıxar» ilə gizlədin, qeydiyyatlara isə «Qeydiyyatlar» ilə baxın.',
+      );
     } finally {
       setBusyId(null);
     }
   }
+
+  async function setArchived(trainingId: string, archived: boolean) {
+    setBusyId(trainingId);
+    try {
+      const updated = archived ? await trainingsApi.archive(trainingId) : await trainingsApi.unarchive(trainingId);
+      setTrainings((current) =>
+        current.map((item) =>
+          item.id === trainingId ? { ...item, isArchived: updated.isArchived ?? archived } : item,
+        ),
+      );
+      toast(archived ? 'Təlim arxivə çıxarıldı — saytda görünmür, alınmır.' : 'Təlim arxivdən qaytarıldı.');
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Əməliyyat alınmadı.'));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  const archivedCount = trainings.filter((item) => item.isArchived).length;
+  const visible = trainings.filter((item) => showArchived || !item.isArchived);
 
   if (loading) return <Spinner />;
   if (error) return <ErrorNote message={error} />;
@@ -219,8 +245,18 @@ export default function AdminTrainingsTab() {
         <div>
           <h2 className="font-heading text-xl font-bold text-brand-navy">Təlimlər</h2>
           <p className="mt-1.5 text-sm text-brand-muted">
-            Yeni təlim, redaktə, poster, yazılan iştirakçı sayı və əl ilə sertifikat vermə.
+            Yeni təlim, redaktə, poster, qeydiyyatlar, arxiv və əl ilə sertifikat vermə.
           </p>
+          {archivedCount > 0 && (
+            <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-sm text-brand-slate">
+              <input
+                type="checkbox"
+                checked={showArchived}
+                onChange={(event) => setShowArchived(event.target.checked)}
+              />
+              Arxivdəki təlimləri göstər ({archivedCount})
+            </label>
+          )}
         </div>
         {!creating && (
           <Button size="sm" onClick={() => setCreating(true)}>
@@ -240,11 +276,18 @@ export default function AdminTrainingsTab() {
       )}
 
       <ul className="mt-5 space-y-3">
-        {trainings.map((training) => (
-          <li key={training.id} className="card">
+        {visible.map((training) => (
+          <li key={training.id} className={`card ${training.isArchived ? 'opacity-75' : ''}`}>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <FormatBadge format={training.format} />
+                <div className="flex flex-wrap items-center gap-2">
+                  <FormatBadge format={training.format} />
+                  {training.isArchived && (
+                    <span className="rounded-pill bg-brand-chipBg px-2.5 py-0.5 text-xs font-medium text-brand-slate">
+                      Arxivdə · keçirilib
+                    </span>
+                  )}
+                </div>
                 <h3 className="mt-3 font-heading text-[15px] font-semibold text-brand-navy">
                   {training.name}
                 </h3>
@@ -383,7 +426,7 @@ export default function AdminTrainingsTab() {
             ) : confirmDeleteId === training.id ? (
               <div className="mt-4 rounded-xl bg-danger-bg p-4">
                 <p className="text-sm font-medium text-danger-text">
-                  «{training.name}» silinsin? Qeydiyyatı olan təlim silinmir.
+                  «{training.name}» silinsin? Qeydiyyatı olan təlim silinmir — keçirilmiş təlimi arxivə çıxarın.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button
@@ -411,12 +454,48 @@ export default function AdminTrainingsTab() {
                   </Button>
                   <Button
                     size="sm"
+                    variant="secondary"
+                    onClick={() => setEnrollmentsId(enrollmentsId === training.id ? null : training.id)}
+                  >
+                    Qeydiyyatlar ({formatNumber(training.seatsTaken)})
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={busyId === training.id}
+                    onClick={() => setArchived(training.id, !training.isArchived)}
+                  >
+                    {training.isArchived ? 'Arxivdən qaytar' : 'Arxivə çıxar'}
+                  </Button>
+                  <Button
+                    size="sm"
                     variant="danger"
                     onClick={() => setConfirmDeleteId(training.id)}
                   >
                     Sil
                   </Button>
                 </div>
+
+                {enrollmentsId === training.id && (
+                  <TrainingEnrollmentsPanel
+                    trainingId={training.id}
+                    trainingName={training.name}
+                    onClose={() => setEnrollmentsId(null)}
+                    onCountChange={(count) =>
+                      setTrainings((current) =>
+                        current.map((item) =>
+                          item.id === training.id
+                            ? {
+                                ...item,
+                                seatsTaken: count,
+                                seatsLeft: item.seatLimit === null ? null : Math.max(0, item.seatLimit - count),
+                              }
+                            : item,
+                        ),
+                      )
+                    }
+                  />
+                )}
 
                 <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-brand-borderLight pt-4">
                   {training.posterUrl ? (
