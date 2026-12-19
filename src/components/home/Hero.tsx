@@ -47,7 +47,7 @@ export function Hero({ stats, latest }: HeroProps) {
             <br className="hidden lg:block" /> paylaş və qazan.
           </h1>
           <p className="mt-3 max-w-xl text-[15px] leading-[22px] text-brand-ink lg:mt-5 lg:text-base lg:leading-relaxed">
-            MIMEDU.AZ müəllimlərin təlim keçdiyi, öz dərs materiallarını yüklədiyi və
+            mimedu.az müəllimlərin təlim keçdiyi, öz dərs materiallarını yüklədiyi və
             digər müəllimlərin hazırladığı resursları tapdığı yerdir. Hər təlimin sonunda
             koda görə yoxlanılan sertifikat verilir.
           </p>

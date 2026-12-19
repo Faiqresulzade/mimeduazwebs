@@ -22,7 +22,7 @@ export function Footer() {
         <div>
           <Link to="/" className="flex items-center gap-2 font-heading text-lg font-bold text-brand-navy">
             <img src="/logo-mark.png" alt="" width={36} height={36} className="h-9 w-9" />
-            MIMEDU.AZ
+            mimedu.az
           </Link>
           <p className="mt-1 text-[13px] font-semibold text-brand-slate">{BRAND_FULL_NAME}</p>
           <p className="mt-3 max-w-xs text-sm text-brand-muted">

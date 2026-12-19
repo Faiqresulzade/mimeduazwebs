@@ -30,7 +30,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     if (this.state.error) {
       return (
         <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-brand-bg px-6 text-center">
-          <p className="font-heading text-4xl font-bold text-brand-blue">MIMEDU.AZ</p>
+          <p className="font-heading text-4xl font-bold text-brand-blue">mimedu.az</p>
           <h1 className="font-heading text-xl font-bold text-brand-navy">
             Nəsə səhv getdi
           </h1>

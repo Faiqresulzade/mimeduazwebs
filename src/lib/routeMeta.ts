@@ -17,7 +17,7 @@ export interface RouteMeta {
 const to = (path: string) => () => path;
 
 const routes: [pattern: string, meta: RouteMeta][] = [
-  ['/', { title: 'MIMEDU.AZ', tab: 'home' }],
+  ['/', { title: 'mimedu.az', tab: 'home' }],
   ['/telimler', { title: 'Təlimlər', tab: 'trainings' }],
   ['/resurslar', { title: 'Resurs Bankı', tab: 'resources' }],
   ['/sinaqlar', { title: 'Sınaqlar', tab: 'exams' }],
@@ -76,5 +76,5 @@ export function resolveRouteMeta(pathname: string) {
     const match = matchPath(pattern, pathname);
     if (match) return { meta, params: match.params };
   }
-  return { meta: { title: 'MIMEDU.AZ', back: to('/') } as RouteMeta, params: {} };
+  return { meta: { title: 'mimedu.az', back: to('/') } as RouteMeta, params: {} };
 }

@@ -249,7 +249,7 @@ export default function ResourceDetailPage() {
               <span className="block text-xs text-brand-faint">
                 {resource.authorSubject
                   ? `${resource.authorSubject} müəllimi`
-                  : 'MIMEDU müəllifi'}
+                  : 'mimedu.az müəllifi'}
               </span>
             </span>
           </Link>

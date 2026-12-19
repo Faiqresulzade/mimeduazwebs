@@ -67,7 +67,7 @@ export function Header() {
         >
           <img src="/logo-mark.png" alt="" width={36} height={36} className="h-9 w-9" />
           <span>
-            MIMEDU<span className="text-brand-blue">.AZ</span>
+            mimedu<span className="text-brand-blue">.az</span>
           </span>
         </Link>
 

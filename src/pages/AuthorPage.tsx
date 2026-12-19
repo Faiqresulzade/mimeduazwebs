@@ -60,7 +60,7 @@ export default function AuthorPage() {
             {profile.fullName}
           </h1>
           <p className="mt-1 text-sm text-brand-muted">
-            {profile.subject ? `${profile.subject} müəllimi · ` : ''}MIMEDU müəllifi
+            {profile.subject ? `${profile.subject} müəllimi · ` : ''}mimedu.az müəllifi
           </p>
         </div>
       </header>

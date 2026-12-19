@@ -95,7 +95,7 @@ export default function TrainingDetailPage() {
             {formatPrice(training.price)}
           </p>
           <p className="mt-2 rounded-lg bg-brand-chipBg/70 px-3 py-2 text-xs leading-relaxed text-brand-slate">
-            Bu sertifikat Elm və Təhsil Nazirliyinin dövlət sənədi deyil. O, MIMEDU.AZ platformasının təlimi
+            Bu sertifikat Elm və Təhsil Nazirliyinin dövlət sənədi deyil. O, mimedu.az platformasının təlimi
             bitirmə (iştirak) sertifikatıdır.
           </p>
 
