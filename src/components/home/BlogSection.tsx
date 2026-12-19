@@ -2,9 +2,9 @@ import { Link } from 'react-router-dom';
 import type { BlogPost } from '../../types';
 
 const covers = [
-  'from-[#1b58c4] to-[#0e2c61]',
-  'from-[#0e7c6b] to-[#14418f]',
-  'from-[#4b3fa8] to-[#1b58c4]',
+  'from-[#116080] to-[#0a3556]',
+  'from-[#0e7c6b] to-[#0c4560]',
+  'from-[#4b3fa8] to-[#116080]',
 ];
 
 export function BlogSection({ posts }: { posts: BlogPost[] }) {

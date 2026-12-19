@@ -176,6 +176,11 @@ export default function ResourcesPage() {
                 busy={addingId === resource.id || downloadingId === resource.id}
                 onAddToCart={() => add('Resource', resource.id)}
                 onDownload={() => download(resource.id)}
+                onDeleted={
+                  user && (user.roles.includes('Admin') || user.id === resource.authorId)
+                    ? () => setResources((current) => current.filter((item) => item.id !== resource.id))
+                    : undefined
+                }
               />
             ))}
           </div>

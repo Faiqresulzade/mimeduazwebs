@@ -52,6 +52,11 @@ export const resourcesApi = {
     return data;
   },
 
+  /** Yalnız müəllifi və ya admin. Satılmış resurs kataloqdan çıxır, alanlarda qalır. */
+  async remove(id: string) {
+    await api.delete(`/resources/${id}`);
+  },
+
   async download(id: string) {
     const { data } = await api.post<DownloadResult>(`/resources/${id}/download`);
     return data;

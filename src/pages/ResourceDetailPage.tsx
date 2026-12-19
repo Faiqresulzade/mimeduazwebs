@@ -7,6 +7,7 @@ import { useAddToCart } from '../hooks/useAddToCart';
 import { useAuth } from '../hooks/useAuth';
 import { useDownload } from '../hooks/useDownload';
 import { useToast } from '../hooks/useToast';
+import { DeleteResourceButton } from '../components/resources/DeleteResourceButton';
 import { Avatar } from '../components/ui/Avatar';
 import { PriceBadge, StatusBadge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -71,6 +72,7 @@ export default function ResourceDetailPage() {
   const passed = getPassedResourceIds(user?.id).has(resource.id);
   const busy = addingId === resource.id || downloadingId === resource.id;
   const resourceId = resource.id;
+  const canDelete = !!user && (user.roles.includes('Admin') || user.id === resource.authorId);
 
   function startQuiz() {
     if (!isAuthenticated) {
@@ -221,6 +223,17 @@ export default function ResourceDetailPage() {
               >
                 Səbətə əlavə et
               </Button>
+            )}
+
+            {canDelete && (
+              <div className="mt-3">
+                <DeleteResourceButton
+                  fullWidth
+                  resourceId={resourceId}
+                  resourceName={resource.name}
+                  onDeleted={() => navigate('/resurslar', { replace: true })}
+                />
+              </div>
             )}
           </div>
 

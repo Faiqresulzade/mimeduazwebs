@@ -39,7 +39,7 @@
   }
 
   .card-hover {
-    @apply hover:border-[#c9d8ef] hover:shadow-card;
+    @apply hover:border-[#bddae5] hover:shadow-card;
   }
 
   .format-badge {

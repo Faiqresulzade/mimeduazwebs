@@ -17,7 +17,7 @@ export function TabBar({ tabs }: { tabs: WorkspaceTab[] }) {
                 `block whitespace-nowrap rounded-pill border px-4 py-[9px] font-heading text-sm font-semibold transition lg:whitespace-normal ${
                   isActive
                     ? 'border-brand-blue bg-brand-blue text-white'
-                    : 'border-brand-border bg-white text-brand-slate hover:border-[#c9d8ef] hover:bg-brand-hoverBg'
+                    : 'border-brand-border bg-white text-brand-slate hover:border-[#bddae5] hover:bg-brand-hoverBg'
                 }`
               }
             >

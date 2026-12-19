@@ -4,6 +4,7 @@ import { formatNumber, resourceTypeLabel } from '../../lib/format';
 import { PriceBadge, StatusBadge } from '../ui/Badge';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
+import { DeleteResourceButton } from './DeleteResourceButton';
 
 interface ResourceCardProps {
   resource: Resource;
@@ -13,6 +14,8 @@ interface ResourceCardProps {
   busy?: boolean;
   onAddToCart: () => void;
   onDownload: () => void;
+  /** Verilibsə kartda «Sil» görünür (admin və ya resursun müəllifi). */
+  onDeleted?: () => void;
 }
 
 export function ResourceCard({
@@ -22,6 +25,7 @@ export function ResourceCard({
   busy = false,
   onAddToCart,
   onDownload,
+  onDeleted,
 }: ResourceCardProps) {
   return (
     <article className="card card-hover relative flex flex-col">
@@ -78,6 +82,16 @@ export function ResourceCard({
           <Button size="sm" fullWidth disabled={busy} onClick={onAddToCart}>
             Səbətə əlavə et
           </Button>
+        )}
+        {onDeleted && (
+          <div className="mt-2">
+            <DeleteResourceButton
+              fullWidth
+              resourceId={resource.id}
+              resourceName={resource.name}
+              onDeleted={onDeleted}
+            />
+          </div>
         )}
       </div>
     </article>

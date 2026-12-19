@@ -38,7 +38,7 @@ export function QuizQuestionCard({
               className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition ${
                 isSelected
                   ? 'border-brand-blue bg-online-bg text-brand-navy'
-                  : 'border-brand-border bg-white text-brand-ink hover:border-[#c9d8ef] hover:bg-brand-hoverBg'
+                  : 'border-brand-border bg-white text-brand-ink hover:border-[#bddae5] hover:bg-brand-hoverBg'
               }`}
             >
               <span

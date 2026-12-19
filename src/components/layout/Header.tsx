@@ -104,7 +104,7 @@ export function Header() {
                 onClick={() => setMenuOpen((open) => !open)}
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
-                className="flex items-center gap-2 rounded-pill border border-brand-border px-1.5 py-1.5 transition hover:border-[#c9d8ef] hover:bg-brand-hoverBg"
+                className="flex items-center gap-2 rounded-pill border border-brand-border px-1.5 py-1.5 transition hover:border-[#bddae5] hover:bg-brand-hoverBg"
               >
                 <Avatar name={user?.fullName} size="sm" />
                 <span className="hidden max-w-[120px] truncate pr-2 text-sm font-medium text-brand-slate sm:block">

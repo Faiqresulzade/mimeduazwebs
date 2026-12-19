@@ -42,7 +42,7 @@ export function BubbleRow({
     } else if (selected) {
       return 'border-brand-blue bg-brand-blue text-white';
     }
-    return 'border-brand-border bg-white text-brand-slate hover:border-[#c9d8ef] hover:bg-brand-hoverBg';
+    return 'border-brand-border bg-white text-brand-slate hover:border-[#bddae5] hover:bg-brand-hoverBg';
   }
 
   return (

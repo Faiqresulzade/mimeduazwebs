@@ -5,7 +5,7 @@ export const buttonVariantClasses: Record<ButtonVariant, string> = {
   primary:
     'bg-brand-blue text-white border border-brand-blue hover:bg-brand-blueDark hover:border-brand-blueDark',
   secondary:
-    'bg-white text-brand-slate border border-brand-border hover:bg-brand-hoverBg hover:border-[#c9d8ef]',
+    'bg-white text-brand-slate border border-brand-border hover:bg-brand-hoverBg hover:border-[#bddae5]',
   ghost: 'bg-transparent text-brand-blue border border-transparent hover:bg-brand-hoverBg',
   danger: 'bg-white text-danger-text border border-[#f0d3c0] hover:bg-danger-bg',
 };
