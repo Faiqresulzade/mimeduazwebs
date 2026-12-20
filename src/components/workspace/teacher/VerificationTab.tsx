@@ -122,8 +122,8 @@ export default function VerificationTab() {
         <div className="card mt-5">
           <VerifiedBadge />
           <p className="mt-3 text-sm leading-relaxed text-brand-ink">
-            Təbrik edirik! Nişan materiallarınızda və profilinizdə adınızın yanında görünür, ödənişli material sata
-            bilərsiniz. Təsdiqlənmiş fənniniz: <strong>{current.subjects.join(', ')}</strong>.
+            Təbrik edirik! Diplomunuz təsdiqləndi. Təsdiqlənmiş fənniniz:{' '}
+            <strong>{current.subjects.join(', ')}</strong>.
           </p>
           <p className="mt-2 text-sm leading-relaxed text-brand-ink">
             {current.videoCheckedAt ? (
@@ -135,7 +135,7 @@ export default function VerificationTab() {
                 qoşula bilərsiniz.
               </>
             ) : (
-              'Müəllim qovluğuna qoşulmaq üçün sizinlə qısa video zəng də edəcəyik. Diplomun əsli yanınızda olsun.'
+              'Müəllim qovluğuna qoşulmaq üçün sizinlə qısa video zəng edəcəyik. Diplomun əsli yanınızda olsun.'
             )}
           </p>
           <p className="mt-2 text-[13px] text-brand-muted">
@@ -147,15 +147,15 @@ export default function VerificationTab() {
           <p className="font-heading font-semibold text-brand-navy">Sənədiniz yoxlanılır</p>
           <p className="mt-2 text-sm leading-relaxed text-brand-ink">
             {formatDate(current.createdAt)} tarixində göndərmisiniz. Sizinlə WhatsApp-da qısa video
-            zəng edə bilərik: diplomun əsli yanınızda olsun. Nəticə bu səhifədə görünəcək. Bu müddətdə pulsuz
-            material paylaşa bilərsiniz.
+            zəng edə bilərik: diplomun əsli yanınızda olsun.Nəticə bu səhifədə
+            görünəcək.
           </p>
         </div>
       ) : (
         <>
           <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-brand-muted">
-            Bir dəfə doldurulur. Təsdiqdən sonra adınızın yanında «Təsdiqlənmiş müəllim» nişanı görünür, ödənişli
-            material sata və öz fənninizin müəllim qovluğuna qoşula bilirsiniz. Qovluq üçün qısa video zəng də olur. Pulsuz material paylaşmaq üçün təsdiq lazım deyil.
+            Bir dəfə doldurulur. Təsdiqdən sonra öz fənninizin müəllim qovluğuna qoşula bilərsiniz (qovluq üçün qısa
+            video zəng də olur). Saytda ödənişli material satmaq üçün də bu təsdiq lazımdır.
           </p>
 
           {current?.status === 'Rejected' && (
