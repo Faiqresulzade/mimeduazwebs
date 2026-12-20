@@ -113,7 +113,7 @@ export default function ExamsPage() {
             {
               key: 'subject',
               title: 'Fənn',
-              options: subjectOptions,
+              options: subjectOptions(exams.map((item) => item.subject), subject),
               value: subject,
               onChange: (value) => updateFilter('fenn', value, ALL_FILTER),
             },

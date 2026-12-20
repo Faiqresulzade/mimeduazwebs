@@ -126,7 +126,7 @@ export default function ResourcesPage() {
             {
               key: 'subject',
               title: 'Fənn',
-              options: subjectOptions,
+              options: subjectOptions(resources.map((item) => item.subject), subject),
               value: subject,
               onChange: (value) => updateFilter('fenn', value, ALL_FILTER),
             },

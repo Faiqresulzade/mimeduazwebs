@@ -37,6 +37,8 @@ export function useDownload() {
           toast('Bu resursu endirmək üçün əvvəlcə satın alın.');
         } else if (error instanceof ApiError && error.status === 401) {
           toast('Bunun üçün hesaba daxil olun.');
+        } else if (error instanceof ApiError && error.status === 404) {
+          toast('Bu materialın faylı hazırda əlçatan deyil.');
         } else {
           toast('Endirmə alınmadı.');
         }

@@ -3,11 +3,32 @@ import type { FileResourceType, LinkResourceType, ResourceType } from '../types'
 export const SUBJECTS = [
   'Riyaziyyat',
   'Az. dili',
-  'Biologiya',
-  'İngilis dili',
-  'Tarix',
+  'Ədəbiyyat',
+  'Kimya',
   'Fizika',
+  'Biologiya',
+  'Coğrafiya',
+  'Azərbaycan tarixi',
+  'Ümumi tarix',
+  'İnformatika',
+  'Təbiət',
+  'Həyat bilgisi',
+  'İngilis dili',
+  'Rus dili',
+  'Alman dili',
+  'Fransız dili',
+  'Texnologiya',
+  'Təsviri incəsənət',
+  'Musiqi',
+  'Fiziki tərbiyə',
+  'Çağırışaqədərki hazırlıq',
+  'STEAM',
 ] as const;
+
+/** Bazada və mobil tətbiqdə «Az. dili» saxlanılır, ekranda tam adı göstərilir. */
+export function subjectLabel(subject: string): string {
+  return subject === 'Az. dili' ? 'Azərbaycan dili' : subject;
+}
 
 export const GRADES = Array.from({ length: 11 }, (_, i) => i + 1);
 
@@ -15,7 +36,7 @@ export const GRADES = Array.from({ length: 11 }, (_, i) => i + 1);
 export const FILE_RESOURCE_TYPE_OPTIONS: { value: FileResourceType; label: string }[] = [
   { value: 'WorkSheet', label: 'İş vərəqi' },
   { value: 'Presentation', label: 'Təqdimat' },
-  { value: 'Test', label: 'Test' },
+  { value: 'Test', label: 'Test / KSQ' },
   { value: 'MethodGuide', label: 'Metodik vəsait' },
 ];
 

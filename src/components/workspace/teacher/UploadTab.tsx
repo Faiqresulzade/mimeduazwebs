@@ -6,13 +6,13 @@ import { Button } from '../../ui/Button';
 import { ErrorNote } from '../../ui/ErrorNote';
 import { Input } from '../../ui/Input';
 import { Select } from '../../ui/Select';
+import { SubjectSelect } from '../../ui/SubjectSelect';
 import {
   ACCEPTED_UPLOAD_TYPES,
   FILE_RESOURCE_TYPE_OPTIONS,
   GRADES,
   LINK_RESOURCE_TYPE_OPTIONS,
   MAX_UPLOAD_MB,
-  SUBJECTS,
 } from '../../../lib/constants';
 import type { FileResourceType, LinkResourceType, ResourceType } from '../../../types';
 import { useAuth } from '../../../hooks/useAuth';
@@ -24,8 +24,8 @@ export default function UploadTab() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState('');
-  const [subject, setSubject] = useState<string>(SUBJECTS[0]);
-  const [grade, setGrade] = useState(5);
+  const [subject, setSubject] = useState('');
+  const [grade, setGrade] = useState<number | null>(null);
   const [type, setType] = useState<ResourceType>('WorkSheet');
   const [isPaid, setIsPaid] = useState(false);
   const [price, setPrice] = useState(3);
@@ -33,6 +33,8 @@ export default function UploadTab() {
   const [externalUrl, setExternalUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Göndəriləndən sonra «Digər» sahəsi də bağlansın.
+  const [formKey, setFormKey] = useState(0);
 
   const isLinkType = type === 'Video' || type === 'ExternalLink';
   // Link paylaşıla bildiyi üçün xarici link yalnız pulsuz ola bilər (backend 400).
@@ -40,8 +42,9 @@ export default function UploadTab() {
 
   function reset() {
     setName('');
-    setSubject(SUBJECTS[0]);
-    setGrade(5);
+    setSubject('');
+    setFormKey((current) => current + 1);
+    setGrade(null);
     setType('WorkSheet');
     setIsPaid(false);
     setPrice(3);
@@ -64,6 +67,14 @@ export default function UploadTab() {
       setError('Resursun adı ən azı 5 simvol olsun.');
       return;
     }
+    if (!subject.trim()) {
+      setError('Fənni seçin. Siyahıda yoxdursa «Digər» seçib adını yazın.');
+      return;
+    }
+    if (grade === null) {
+      setError('Sinfi seçin.');
+      return;
+    }
     if (isPaid && price <= 0) {
       setError('Ödənişli resurs üçün qiymət yazın.');
       return;
@@ -80,7 +91,7 @@ export default function UploadTab() {
       try {
         await resourcesApi.uploadLink({
           name: name.trim(),
-          subject,
+          subject: subject.trim(),
           grade,
           type: type as LinkResourceType,
           externalUrl: url,
@@ -110,7 +121,7 @@ export default function UploadTab() {
     try {
       await resourcesApi.upload({
         name: name.trim(),
-        subject,
+        subject: subject.trim(),
         grade,
         type: type as FileResourceType,
         isPaid,
@@ -143,29 +154,21 @@ export default function UploadTab() {
           label="Resursun adı"
           value={name}
           onChange={(event) => setName(event.target.value)}
-          placeholder="Kəsrlərin toplanması — iş vərəqi"
+          placeholder="Məs. KSQ-2, kimya, 7-ci sinif"
         />
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Select
-            name="subject"
-            label="Fənn"
-            value={subject}
-            onChange={(event) => setSubject(event.target.value)}
-          >
-            {SUBJECTS.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </Select>
+          <SubjectSelect key={formKey} name="subject" label="Fənn" value={subject} onChange={setSubject} />
 
           <Select
             name="grade"
             label="Sinif"
-            value={grade}
+            value={grade ?? ''}
             onChange={(event) => setGrade(Number(event.target.value))}
           >
+            <option value="" disabled>
+              Sinfi seçin
+            </option>
             {GRADES.map((item) => (
               <option key={item} value={item}>
                 {item}-ci sinif

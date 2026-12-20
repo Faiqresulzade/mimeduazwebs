@@ -1,10 +1,19 @@
-import { ALL_FILTER, ALL_GRADES, RESOURCE_TYPE_OPTIONS, SUBJECTS } from './constants';
+import { ALL_FILTER, ALL_GRADES, RESOURCE_TYPE_OPTIONS, SUBJECTS, subjectLabel } from './constants';
 
 /** Mobil tətbiqin `lib/filters.ts`-i ilə eyni seçimlər; «hamısı» `ALL_FILTER`-dir. */
-export const subjectOptions = [
-  { value: ALL_FILTER, label: ALL_FILTER },
-  ...SUBJECTS.map((subject) => ({ value: subject, label: subject })),
-];
+export function subjectOptions(present: (string | null | undefined)[], selected: string) {
+  // Yalnız kataloqda materialı olan fənlər: 20-dən çox boş çip göstərilmir.
+  const found = new Set(present.filter((item): item is string => !!item));
+  if (selected !== ALL_FILTER) found.add(selected);
+  const order = SUBJECTS as readonly string[];
+  const rank = (subject: string) => (order.includes(subject) ? order.indexOf(subject) : order.length);
+  return [
+    { value: ALL_FILTER, label: ALL_FILTER },
+    ...[...found]
+      .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, 'az'))
+      .map((subject) => ({ value: subject, label: subjectLabel(subject) })),
+  ];
+}
 
 export function gradeOptions(grades: number[]) {
   return [
@@ -41,7 +50,7 @@ export function matchesSearch(search: string, ...fields: (string | null | undefi
 /** «Riyaziyyat · 5-ci sinif · 12 resurs» */
 export function filterSummary(subject: string, grade: string, count: number, noun: string) {
   return [
-    subject === ALL_FILTER ? 'Bütün fənlər' : subject,
+    subject === ALL_FILTER ? 'Bütün fənlər' : subjectLabel(subject),
     grade === ALL_GRADES ? 'bütün siniflər' : `${grade}-ci sinif`,
     `${count} ${noun}`,
   ].join(' · ');

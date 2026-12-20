@@ -47,6 +47,14 @@ export const adminApi = {
     return data;
   },
 
+  /** Fayl serverdə varmı və birbaşa ünvanı nədir. */
+  async resourceFileInfo(id: string) {
+    const { data } = await api.get<{ exists: boolean; url: string | null; fileName: string | null }>(
+      `/admin/resources/${id}/file-info`,
+    );
+    return data;
+  },
+
   async approveResource(id: string) {
     const { data } = await api.post<ResourceDetail>(`/admin/resources/${id}/approve`);
     return data;

@@ -3,6 +3,7 @@ import type { Resource } from '../../types';
 import { formatNumber, resourceTypeLabel } from '../../lib/format';
 import { PriceBadge, StatusBadge } from '../ui/Badge';
 import { Avatar } from '../ui/Avatar';
+import { subjectLabel } from '../../lib/constants';
 import { Button } from '../ui/Button';
 import { DeleteResourceButton } from './DeleteResourceButton';
 
@@ -47,7 +48,7 @@ export function ResourceCard({
       </h3>
 
       <p className="mt-2 text-[13px] text-brand-muted lg:text-sm">
-        {resource.subject} · {resource.grade}-ci sinif
+        {subjectLabel(resource.subject)} · {resource.grade}-ci sinif
       </p>
 
       <Link

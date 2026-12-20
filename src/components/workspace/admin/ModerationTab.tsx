@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { adminApi } from '../../../api';
+import { adminApi, fileUrl } from '../../../api';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import { useToast } from '../../../hooks/useToast';
 import { PriceBadge } from '../../ui/Badge';
@@ -12,6 +12,9 @@ import { Spinner } from '../../ui/Spinner';
 import { resourceTypeLabel } from '../../../lib/format';
 import type { ResourceDetail } from '../../../types';
 
+const MISSING_REASON =
+  'Texniki səbəbdən faylınız serverdə itib. Zəhmət olmasa, materialı yenidən yükləyin — tezliklə baxacağıq.';
+
 export default function ModerationTab() {
   const { toast } = useToast();
   const [pending, setPending] = useState<ResourceDetail[]>([]);
@@ -20,6 +23,8 @@ export default function ModerationTab() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
+  /** Faylı serverdə olmayan (itmiş) materiallar. */
+  const [missing, setMissing] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     let cancelled = false;
@@ -33,36 +38,51 @@ export default function ModerationTab() {
     };
   }, []);
 
+  // Növbədəki hər faylın serverdə olub-olmadığı əvvəlcədən yoxlanır (bir-bir — server yüklənməsin).
+  useEffect(() => {
+    if (loading) return;
+    let cancelled = false;
+    (async () => {
+      for (const item of pending) {
+        if (cancelled) return;
+        if (item.externalUrl || !item.originalFileName) continue;
+        try {
+          const info = await adminApi.resourceFileInfo(item.id);
+          if (!cancelled && !info.exists) setMissing((current) => new Set(current).add(item.id));
+        } catch {
+          // Yoxlama alınmasa düymə əvvəlki kimi işləyir.
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Yalnız növbə yüklənəndə bir dəfə.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
+
   /**
-   * Faylı token ilə yükləyib açır: PDF yeni tabda göstərilir, DOCX/PPTX endirilir.
-   * Tab klik anında açılır — sonra açılsa brauzer popup kimi bloklayır.
+   * Faylı birbaşa ünvanından açır: PDF (telefonda DOCX/PPTX də) ekranda görünür, kompüterdə
+   * DOCX/PPTX endirilir. Tab klik anında açılır — sonra açılsa brauzer popup kimi bloklayır.
    */
   async function openFile(item: ResourceDetail) {
-    const fileName = item.originalFileName ?? 'material';
-    const isPdf = fileName.toLowerCase().endsWith('.pdf');
-    const tab = isPdf ? window.open('', '_blank') : null;
+    const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
 
     setBusyId(item.id);
     try {
-      const blob = await adminApi.resourceFile(item.id);
-      const url = URL.createObjectURL(isPdf ? new Blob([blob], { type: 'application/pdf' }) : blob);
-
-      if (tab) {
-        tab.location.href = url;
-      } else {
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = fileName;
-        link.click();
+      const info = await adminApi.resourceFileInfo(item.id);
+      if (!info.exists || !info.url) {
+        tab?.close();
+        setMissing((current) => new Set(current).add(item.id));
+        return;
       }
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      const url = fileUrl(encodeURI(info.url));
+      if (tab) tab.location.href = url;
+      else window.location.href = url;
     } catch (err) {
       tab?.close();
-      toast(
-        (err as { status?: number }).status === 404
-          ? 'Fayl serverdə tapılmadı — müəllifdən yenidən yükləməsini istəyin.'
-          : apiErrorMessage(err, 'Fayl açılmadı.'),
-      );
+      toast(apiErrorMessage(err, 'Fayl açılmadı.'));
     } finally {
       setBusyId(null);
     }
@@ -143,6 +163,28 @@ export default function ModerationTab() {
                   >
                     Materialı aç ↗ {item.externalUrl}
                   </a>
+                ) : item.originalFileName && missing.has(item.id) ? (
+                  <div className="mt-3 rounded-xl bg-danger-bg p-4 text-sm text-danger-text">
+                    <p className="font-semibold">Bu materialın faylı serverdə yoxdur.</p>
+                    <p className="mt-1">
+                      Fayl ({item.originalFileName}) köhnə serverdə itib, baxmaq mümkün deyil. Rədd edin ki, müəllif
+                      yenidən yükləsin — təsdiqləməyin.
+                    </p>
+                    {rejectingId !== item.id && (
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        className="mt-3"
+                        disabled={busyId === item.id}
+                        onClick={() => {
+                          setRejectingId(item.id);
+                          setReason(MISSING_REASON);
+                        }}
+                      >
+                        Rədd et və yenidən yükləməsini istə
+                      </Button>
+                    )}
+                  </div>
                 ) : item.originalFileName ? (
                   <div className="mt-3 flex flex-wrap items-center gap-3">
                     <p className="text-sm text-brand-muted">
@@ -154,7 +196,7 @@ export default function ModerationTab() {
                       disabled={busyId === item.id}
                       onClick={() => openFile(item)}
                     >
-                      {item.originalFileName.toLowerCase().endsWith('.pdf') ? 'Faylı aç' : 'Faylı endir'}
+                      Faylı aç
                     </Button>
                   </div>
                 ) : null}
@@ -193,7 +235,7 @@ export default function ModerationTab() {
                   <div className="mt-4 flex flex-wrap gap-2 border-t border-brand-borderLight pt-4">
                     <Button
                       size="sm"
-                      disabled={busyId === item.id}
+                      disabled={busyId === item.id || missing.has(item.id)}
                       onClick={() => approve(item.id)}
                     >
                       Təsdiqlə

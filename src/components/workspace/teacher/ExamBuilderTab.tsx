@@ -14,7 +14,7 @@ import { MathText } from '../../ui/MathText';
 import { Select } from '../../ui/Select';
 import { Spinner } from '../../ui/Spinner';
 import { BecomeAuthorPrompt } from './BecomeAuthorPrompt';
-import { GRADES, SUBJECTS } from '../../../lib/constants';
+import { GRADES, SUBJECTS, subjectLabel } from '../../../lib/constants';
 import type { Exam, ExamSectionInput } from '../../../types';
 
 interface DraftQuestion {
@@ -311,7 +311,7 @@ export default function ExamBuilderTab() {
           >
             {SUBJECTS.map((item) => (
               <option key={item} value={item}>
-                {item}
+                {subjectLabel(item)}
               </option>
             ))}
           </Select>
@@ -425,7 +425,7 @@ export default function ExamBuilderTab() {
             >
               {SUBJECTS.map((item) => (
                 <option key={item} value={item}>
-                  {item}
+                  {subjectLabel(item)}
                 </option>
               ))}
             </Select>
