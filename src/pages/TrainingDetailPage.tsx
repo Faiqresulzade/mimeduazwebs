@@ -10,6 +10,7 @@ import { Spinner } from '../components/ui/Spinner';
 import { formatPrice } from '../lib/format';
 import { trainingCountdown, trainingDateLabel } from '../lib/trainingDates';
 import { fileUrl } from '../api/client';
+import { restoreLines } from '../lib/multiline';
 import type { TrainingDetail } from '../types';
 
 export default function TrainingDetailPage() {
@@ -67,8 +68,8 @@ export default function TrainingDetailPage() {
           <h1 className="mt-4 font-heading text-[26px] font-bold leading-8 text-brand-navy lg:text-3xl lg:leading-tight">
             {training.name}
           </h1>
-          <p className="mt-4 text-base leading-relaxed text-brand-ink">
-            {training.description}
+          <p className="mt-4 whitespace-pre-line break-words text-base leading-relaxed text-brand-ink">
+            {restoreLines(training.description)}
           </p>
 
           {training.syllabus.length > 0 && (

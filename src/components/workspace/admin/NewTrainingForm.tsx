@@ -5,6 +5,7 @@ import { useToast } from '../../../hooks/useToast';
 import { Button } from '../../ui/Button';
 import { ErrorNote } from '../../ui/ErrorNote';
 import { Input } from '../../ui/Input';
+import { Textarea } from '../../ui/Textarea';
 import { Select } from '../../ui/Select';
 import type { Training, TrainingFormat } from '../../../types';
 import { SyllabusEditor, syllabusLines } from './SyllabusEditor';
@@ -118,7 +119,13 @@ export function NewTrainingForm({
       <h3 className="font-heading text-lg font-semibold text-brand-navy">Yeni təlim</h3>
 
       <Input name="new-name" label="Ad" value={form.name} onChange={set('name')} />
-      <Input name="new-description" label="Təsvir" value={form.description} onChange={set('description')} />
+      <Textarea
+        name="new-description"
+        label="Təsvir"
+        value={form.description}
+        onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
+        hint="Yeni sətir üçün Enter basın — saytda da elə görünəcək."
+      />
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Select name="new-format" label="Format" value={form.format} onChange={set('format')}>

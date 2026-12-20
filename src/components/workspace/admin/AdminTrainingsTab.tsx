@@ -6,6 +6,8 @@ import { FormatBadge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { ErrorNote } from '../../ui/ErrorNote';
 import { Input } from '../../ui/Input';
+import { Textarea } from '../../ui/Textarea';
+import { restoreLines } from '../../../lib/multiline';
 import { Select } from '../../ui/Select';
 import { Spinner } from '../../ui/Spinner';
 import { formatNumber, formatPrice } from '../../../lib/format';
@@ -89,7 +91,7 @@ export default function AdminTrainingsTab() {
     setEdit({
       name: training.name,
       format: training.format,
-      description: training.description,
+      description: restoreLines(training.description),
       price: training.price,
       durationHours: training.durationHours,
       metaLabel: training.metaLabel,
@@ -321,7 +323,7 @@ export default function AdminTrainingsTab() {
                   value={edit.name}
                   onChange={(event) => setEdit({ ...edit, name: event.target.value })}
                 />
-                <Input
+                <Textarea
                   name={`description-${training.id}`}
                   label="Təsvir"
                   value={edit.description}
