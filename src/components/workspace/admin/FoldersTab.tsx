@@ -13,7 +13,9 @@ import { Input } from '../../ui/Input';
 import { Spinner } from '../../ui/Spinner';
 import { SubjectSelect } from '../../ui/SubjectSelect';
 import { Textarea } from '../../ui/Textarea';
+import { FolderLibrary } from '../../folders/FolderLibrary';
 import { FolderMembersPanel } from './FolderMembersPanel';
+import { FolderTracePanel } from './FolderTracePanel';
 
 /** Admin: müəllim qovluqları — satış məlumatı, linklər və üzvlər. */
 export default function FoldersTab() {
@@ -22,6 +24,7 @@ export default function FoldersTab() {
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [membersOf, setMembersOf] = useState<string | null>(null);
+  const [libraryOf, setLibraryOf] = useState<string | null>(null);
 
   async function load() {
     try {
@@ -57,6 +60,7 @@ export default function FoldersTab() {
 
   return (
     <div className="space-y-4">
+      <FolderTracePanel />
       {editing === 'new' ? (
         <FolderForm onSaved={saved} onCancel={() => setEditing(null)} />
       ) : (
@@ -90,6 +94,13 @@ export default function FoldersTab() {
                 >
                   Üzvlər
                 </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setLibraryOf((current) => (current === folder.id ? null : folder.id))}
+                >
+                  Sənədlər
+                </Button>
                 <Button size="sm" variant="secondary" onClick={() => setEditing(folder.id)}>
                   Düzəlt
                 </Button>
@@ -100,6 +111,11 @@ export default function FoldersTab() {
             </div>
             <PosterRow folder={folder} onChange={load} />
             {membersOf === folder.id && <FolderMembersPanel folder={folder} onChange={load} />}
+            {libraryOf === folder.id && (
+              <div className="mt-4">
+                <FolderLibrary folderId={folder.id} />
+              </div>
+            )}
           </article>
         ),
       )}

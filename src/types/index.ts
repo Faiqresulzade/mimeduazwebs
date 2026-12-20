@@ -397,6 +397,36 @@ export interface FolderMembers {
   inCarts: { userId: string; fullName: string; email: string | null; phone: string | null; addedAt: string }[];
 }
 
+/** Qovluğun saytdakı sənədləri (Drive-dan güzgü). */
+export interface FolderLibrary {
+  available: boolean;
+  message: string | null;
+  path: { id: string; name: string }[];
+  items: FolderLibraryItem[];
+}
+
+export interface FolderLibraryItem {
+  id: string;
+  name: string;
+  isFolder: boolean;
+  /** "pdf" | "docx" | "xlsx" | "pptx"; boşdursa fayl saytdan verilmir. */
+  formats: string[];
+  size: number | null;
+  modifiedAt: string | null;
+}
+
+export interface TraceResult {
+  found: boolean;
+  code: string | null;
+  where: string | null;
+  userId: string | null;
+  fullName: string | null;
+  email: string | null;
+  phone: string | null;
+  folders: string[];
+  message: string;
+}
+
 /* ---------- Cart & orders ---------- */
 
 export interface CartItem {

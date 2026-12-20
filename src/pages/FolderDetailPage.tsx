@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
 import { foldersApi } from '../api';
+import { FolderLibrary } from '../components/folders/FolderLibrary';
 import { StatusBadge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { buttonClasses } from '../components/ui/buttonStyles';
@@ -53,6 +54,7 @@ export default function FolderDetailPage() {
     <div className="page">
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
         <div className="space-y-5">
+          {folder.hasAccess && <FolderLibrary folderId={folder.id} />}
           <div className="card">
             <StatusBadge tone="info">{folder.subject}</StatusBadge>
             <h1 className="mt-3 font-heading text-2xl font-bold text-brand-navy lg:text-3xl">{folder.name}</h1>
