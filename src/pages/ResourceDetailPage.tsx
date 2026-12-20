@@ -13,6 +13,7 @@ import { PriceBadge, StatusBadge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { ErrorNote } from '../components/ui/ErrorNote';
 import { Spinner } from '../components/ui/Spinner';
+import { VerifiedBadge } from '../components/ui/VerifiedBadge';
 import { VideoEmbed } from '../components/ui/VideoEmbed';
 import { formatNumber, resourceTypeLabel } from '../lib/format';
 import type { QuizMeta, ResourceDetail } from '../types';
@@ -251,6 +252,11 @@ export default function ResourceDetailPage() {
                   ? `${resource.authorSubject} müəllimi`
                   : 'mimedu.az müəllifi'}
               </span>
+              {resource.authorVerified && (
+                <span className="mt-1.5 block">
+                  <VerifiedBadge />
+                </span>
+              )}
             </span>
           </Link>
         </aside>

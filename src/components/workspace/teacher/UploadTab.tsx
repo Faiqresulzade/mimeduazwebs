@@ -19,11 +19,14 @@ import {
 import type { FileResourceType, LinkResourceType, ResourceType } from '../../../types';
 import { formatPrice } from '../../../lib/format';
 import { useAuth } from '../../../hooks/useAuth';
+import { useSellerState } from '../../../hooks/useVerification';
+import { SellerGate } from './SellerGate';
 import { BecomeAuthorPrompt } from './BecomeAuthorPrompt';
 
 export default function UploadTab() {
   const { toast } = useToast();
   const { canPublishResources } = useAuth();
+  const sellerState = useSellerState();
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState('');
@@ -42,6 +45,7 @@ export default function UploadTab() {
   const isLinkType = type === 'Video' || type === 'ExternalLink';
   // Link paylaşıla bildiyi üçün xarici link yalnız pulsuz ola bilər (backend 400).
   const canBePaid = type !== 'ExternalLink';
+  const needsVerification = isPaid && canBePaid && sellerState !== 'Approved' && sellerState !== 'loading';
   const maxPrice = RESOURCE_PRICE_MAX[type];
 
   function reset() {
@@ -68,6 +72,10 @@ export default function UploadTab() {
     event.preventDefault();
     setError(null);
 
+    if (needsVerification) {
+      setError('Ödənişli satış üçün əvvəlcə müəllim təsdiqindən keçin və ya materialı pulsuz paylaşın.');
+      return;
+    }
     if (name.trim().length < 5) {
       setError('Resursun adı ən azı 5 simvol olsun.');
       return;
@@ -269,7 +277,9 @@ export default function UploadTab() {
             </p>
           )}
 
-          {isPaid && canBePaid && (
+          {needsVerification && <SellerGate state={sellerState} />}
+
+          {isPaid && canBePaid && !needsVerification && (
             <div className="mt-4">
               <Input
                 name="price"

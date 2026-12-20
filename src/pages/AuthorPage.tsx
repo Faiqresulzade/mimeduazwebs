@@ -9,6 +9,7 @@ import { Avatar } from '../components/ui/Avatar';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorNote } from '../components/ui/ErrorNote';
 import { Spinner } from '../components/ui/Spinner';
+import { VerifiedBadge } from '../components/ui/VerifiedBadge';
 import { StatCard } from '../components/ui/StatCard';
 import { formatNumber } from '../lib/format';
 import type { AuthorProfile } from '../types';
@@ -62,6 +63,11 @@ export default function AuthorPage() {
           <p className="mt-1 text-sm text-brand-muted">
             {profile.subject ? `${profile.subject} müəllimi · ` : ''}mimedu.az müəllifi
           </p>
+          {profile.isVerified && (
+            <p className="mt-2">
+              <VerifiedBadge />
+            </p>
+          )}
         </div>
       </header>
 

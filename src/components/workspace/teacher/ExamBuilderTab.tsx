@@ -13,6 +13,8 @@ import { Input } from '../../ui/Input';
 import { MathText } from '../../ui/MathText';
 import { Select } from '../../ui/Select';
 import { Spinner } from '../../ui/Spinner';
+import { useSellerState } from '../../../hooks/useVerification';
+import { SellerGate } from './SellerGate';
 import { BecomeAuthorPrompt } from './BecomeAuthorPrompt';
 import { GRADES, SUBJECTS, subjectLabel } from '../../../lib/constants';
 import type { Exam, ExamSectionInput } from '../../../types';
@@ -37,6 +39,7 @@ const MAX_IMAGE_MB = 5;
 export default function ExamBuilderTab() {
   const { toast } = useToast();
   const { canPublishResources } = useAuth();
+  const sellerState = useSellerState();
   const imageRef = useRef<HTMLInputElement>(null);
   /** Qaralama sualının şəkli — dərc anında `POST /exams/{id}/images` ilə yüklənir. */
   const pendingFiles = useRef(new Map<number, File>());
@@ -191,6 +194,10 @@ export default function ExamBuilderTab() {
     const filledSections = sections.filter((section) => section.questions.length > 0);
     if (filledSections.length === 0) {
       setFormError('Ən azı bir bölməyə sual əlavə edin.');
+      return;
+    }
+    if (isPaid && sellerState !== 'Approved' && sellerState !== 'loading') {
+      setFormError('Ödənişli satış üçün əvvəlcə müəllim təsdiqindən keçin və ya sınağı pulsuz edin.');
       return;
     }
     if (isPaid && price <= 0) {
@@ -367,6 +374,8 @@ export default function ExamBuilderTab() {
               Ödənişli sınaq
             </span>
           </label>
+
+          {isPaid && <SellerGate state={sellerState} />}
 
           {isPaid && (
             <div className="mt-4">

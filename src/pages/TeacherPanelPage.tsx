@@ -16,6 +16,7 @@ const authorTabs: WorkspaceTab[] = [
   { to: '/panel/sinaqlarim', label: 'Sınaqlarım' },
   { to: '/panel/ksq-yoxlama', label: 'Test yoxlama' },
   { to: '/panel/qazanc', label: 'Qazanc' },
+  { to: '/panel/tesdiq', label: 'Müəllim təsdiqi' },
 ];
 
 export default function TeacherPanelPage() {

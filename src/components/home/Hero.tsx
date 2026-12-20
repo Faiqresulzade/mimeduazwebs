@@ -1,17 +1,18 @@
 import { Link } from 'react-router-dom';
 import { Button } from '../ui/Button';
-import { PosterCarousel } from './PosterCarousel';
+import { PosterCarousel, PosterPlaceholder } from './PosterCarousel';
 import { formatNumber } from '../../lib/format';
 import type { PlatformStats, Training } from '../../types';
 
 interface HeroProps {
   stats: PlatformStats | null;
-  /** Posteri olan aktiv təlimlər, ən yenisi birinci. Boşdursa yerində statistika qalır. */
-  latest: Training[];
+  /** Posteri olan aktiv təlimlər, ən yenisi birinci. null — hələ yüklənir; boşdursa yerində statistika qalır. */
+  latest: Training[] | null;
 }
 
 export function Hero({ stats, latest }: HeroProps) {
-  const hasPosters = latest.length > 0;
+  // Yüklənərkən də poster yeri saxlanılır — səhifə gözün qabağında dəyişməsin.
+  const hasPosters = latest === null || latest.length > 0;
   const items = [
     { label: 'Hazır resurs', value: stats ? formatNumber(stats.resourceCount) : '—' },
     { label: 'Qeydiyyatlı müəllim', value: stats ? formatNumber(stats.teacherCount) : '—' },
@@ -64,7 +65,7 @@ export function Hero({ stats, latest }: HeroProps) {
         </div>
 
         {/* Telefonda poster mətndən əvvəl gəlir — sayt açılan kimi görünsün. */}
-        {hasPosters && <PosterCarousel trainings={latest} />}
+        {latest === null ? <PosterPlaceholder /> : <PosterCarousel trainings={latest} />}
 
         {statCards}
       </div>

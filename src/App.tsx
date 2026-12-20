@@ -54,6 +54,8 @@ const ModerationTab = lazy(() => import('./components/workspace/admin/Moderation
 const AdminTrainingsTab = lazy(
   () => import('./components/workspace/admin/AdminTrainingsTab'),
 );
+const VerificationsTab = lazy(() => import('./components/workspace/admin/VerificationsTab'));
+const VerificationTab = lazy(() => import('./components/workspace/teacher/VerificationTab'));
 const UsersTab = lazy(() => import('./components/workspace/admin/UsersTab'));
 const SalesTab = lazy(() => import('./components/workspace/admin/SalesTab'));
 const AdminCertificatesTab = lazy(
@@ -134,6 +136,7 @@ export default function App() {
             <Route path="sinaqlarim" element={<ExamBuilderTab />} />
             <Route path="sertifikatlarim" element={<MyCertificatesTab />} />
             <Route path="qazanc" element={<EarningsTab />} />
+            <Route path="tesdiq" element={<VerificationTab />} />
             <Route path="ksq-yoxlama" element={<KsqTab />} />
           </Route>
         </Route>
@@ -146,6 +149,7 @@ export default function App() {
             <Route path="moderasiya" element={<ModerationTab />} />
             <Route path="sinaqlar" element={<AdminExamsTab />} />
             <Route path="telimler" element={<AdminTrainingsTab />} />
+            <Route path="muellim-tesdiqi" element={<VerificationsTab />} />
             <Route path="istifadeciler" element={<UsersTab />} />
             <Route path="satis" element={<SalesTab />} />
             <Route path="sertifikatlar" element={<AdminCertificatesTab />} />

@@ -49,6 +49,13 @@ const authorItems: MenuItem[] = [
     to: '/panel/sinaqlarim',
   },
   { key: 'earnings', label: 'Qazanc', icon: 'cash-multiple', to: '/panel/qazanc' },
+  {
+    key: 'verification',
+    label: 'Müəllim təsdiqi',
+    icon: 'check-decagram',
+    hint: 'Ödənişli satış və nişan üçün',
+    to: '/panel/tesdiq',
+  },
 ];
 
 /** Mobil tətbiqin «Müəllim paneli» ekranı. */
@@ -76,7 +83,7 @@ function TeacherPanelMenu() {
 
 /** Mobil tətbiqin «Admin paneli» ekranı. */
 function AdminPanelMenu() {
-  const [pending, setPending] = useState<{ resources: number; exams: number } | null>(null);
+  const [pending, setPending] = useState<{ resources: number; exams: number; verifications: number } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -85,7 +92,11 @@ function AdminPanelMenu() {
       .then(
         (data) =>
           !cancelled &&
-          setPending({ resources: data.content.pendingResources, exams: data.exams.pendingExams }),
+          setPending({
+            resources: data.content.pendingResources,
+            exams: data.exams.pendingExams,
+            verifications: data.content.pendingVerifications ?? 0,
+          }),
       )
       .catch(() => undefined);
     return () => {
@@ -113,6 +124,13 @@ function AdminPanelMenu() {
             hint: pending ? `${pending.exams} sınaq gözləyir` : undefined,
             to: '/admin/sinaqlar',
           },
+          {
+            key: 'verifications',
+            label: 'Müəllim təsdiqi',
+            icon: 'check-decagram',
+            hint: pending ? `${pending.verifications} müraciət gözləyir` : undefined,
+            to: '/admin/muellim-tesdiqi',
+          },
           { key: 'trainings', label: 'Təlimlər', icon: 'school-outline', to: '/admin/telimler' },
           {
             key: 'users',
@@ -121,6 +139,7 @@ function AdminPanelMenu() {
             to: '/admin/istifadeciler',
           },
           { key: 'sales', label: 'Satış', icon: 'chart-line', to: '/admin/satis' },
+          { key: 'payouts', label: 'Müəllif ödənişləri', icon: 'cash-multiple', to: '/admin/odenisler' },
           {
             key: 'certs',
             label: 'Sertifikatlar',

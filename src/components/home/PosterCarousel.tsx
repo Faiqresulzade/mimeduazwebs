@@ -14,6 +14,20 @@ interface Props {
   trainings: Training[];
 }
 
+/** Təlimlər yüklənənə qədər karuselin ölçüsündə boş yer. */
+export function PosterPlaceholder() {
+  return (
+    <div aria-hidden className="order-first mx-auto w-full max-w-[400px] lg:order-none">
+      <div className="card animate-pulse !p-3">
+        <div className="aspect-[4/5] w-full rounded-xl bg-brand-chipBg" />
+        <div className="mt-3 h-[19px] w-3/4 rounded bg-brand-chipBg" />
+        <div className="mt-1.5 h-[17px] w-1/2 rounded bg-brand-chipBg" />
+        <div className="mt-3 h-10 w-full rounded-pill bg-brand-chipBg" />
+      </div>
+    </div>
+  );
+}
+
 /**
  * Ana səhifədəki posterlər. Bir təlim varsa sabit durur, bir neçəsi varsa öz-özünə sürüşür.
  * Üstünə gələndə, klaviatura fokusunda və vərəq gizli olanda dayanır; telefonda barmaqla çəkilir.

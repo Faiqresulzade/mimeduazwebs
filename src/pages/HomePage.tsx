@@ -10,10 +10,30 @@ import { InstagramBand } from '../components/home/InstagramBand';
 import { isTrainingOver } from '../lib/trainingDates';
 import type { BlogPost, PlatformStats, Training } from '../types';
 
+const POSTERS_KEY = 'mimedu.home.posters';
+
+/** Aktiv, bitməmiş, posteri olan ən yeni 5 təlim. */
+function pickLatest(list: Training[]) {
+  return list
+    .filter((item) => !item.isArchived && item.posterUrl && !isTrainingOver(item))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 5);
+}
+
+/** Əvvəlki girişdəki posterlər — təkrar girəndə səhifə dərhal son görünüşü ilə açılır. */
+function readCachedPosters(): Training[] | null {
+  try {
+    const raw = localStorage.getItem(POSTERS_KEY);
+    return raw ? pickLatest(JSON.parse(raw) as Training[]) : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function HomePage() {
   const [stats, setStats] = useState<PlatformStats | null>(null);
   const [posts, setPosts] = useState<BlogPost[]>([]);
-  const [latest, setLatest] = useState<Training[]>([]);
+  const [latest, setLatest] = useState<Training[] | null>(readCachedPosters);
 
   useEffect(() => {
     let cancelled = false;
@@ -36,12 +56,15 @@ export default function HomePage() {
       .list()
       .then((data) => {
         if (cancelled) return;
-        const active = data
-          .filter((item) => !item.isArchived && item.posterUrl && !isTrainingOver(item))
-          .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-        setLatest(active.slice(0, 5));
+        const active = pickLatest(data);
+        setLatest(active);
+        try {
+          localStorage.setItem(POSTERS_KEY, JSON.stringify(active));
+        } catch {
+          // Yaddaş bağlıdırsa (gizli rejim) sadəcə yer tutucu görünür.
+        }
       })
-      .catch(() => undefined);
+      .catch(() => !cancelled && setLatest((current) => current ?? []));
 
     return () => {
       cancelled = true;

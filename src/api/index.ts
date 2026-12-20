@@ -11,3 +11,4 @@ export { blogApi } from './blog';
 export { examsApi } from './exams';
 export { paymentsApi, payoutsApi, statsApi } from './payments';
 export { ksqApi } from './ksq';
+export { verificationApi } from './verification';

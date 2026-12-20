@@ -60,6 +60,12 @@ export default function PrivacyPage() {
               uçotu üçün. Kart nömrəsi toplanmır.
             </li>
             <li>
+              <strong>Müəllim təsdiqi:</strong> ödənişli material satmaq istəyən müəllimdən ad,
+              soyad, fənn, məktəb və ixtisasını təsdiq edən sənəd (diplom, sertifikat və ya arayış)
+              istənilir. Sənədə yalnız administrator baxır və o, qərardan sonra serverdən silinir;
+              təsdiqin nəticəsi və tarixi saxlanılır.
+            </li>
+            <li>
               <strong>KSQ cavab kartı şəkilləri:</strong> müəllim kamera ilə cavab kartını
               çəkəndə şəkil yalnız cavabları oxumaq üçün serverə göndərilir. Şəkil emal olunduqdan
               sonra saxlanılmır; yalnız nəticə (bal, cavablar) yadda saxlanılır.

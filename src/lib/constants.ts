@@ -1,4 +1,4 @@
-import type { FileResourceType, LinkResourceType, ResourceType } from '../types';
+import type { FileResourceType, LinkResourceType, ResourceType, TeacherDocumentType } from '../types';
 
 export const SUBJECTS = [
   'Riyaziyyat',
@@ -70,3 +70,10 @@ export const ALL_GRADES = 'Bütün siniflər';
 
 export const MAX_UPLOAD_MB = 25;
 export const ACCEPTED_UPLOAD_TYPES = '.pdf,.docx,.pptx';
+
+/** Müəllim təsdiqi üçün qəbul olunan sənədlər. */
+export const TEACHER_DOCUMENT_OPTIONS: { value: TeacherDocumentType; label: string }[] = [
+  { value: 'Diploma', label: 'Diplom' },
+  { value: 'Certificate', label: 'Sertifikat' },
+  { value: 'Employment', label: 'İş yerindən arayış' },
+];

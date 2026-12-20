@@ -97,6 +97,8 @@ export interface Resource {
   canAccess: boolean;
   createdAt: string;
   approvedAt: string | null;
+  /** Müəllifin ixtisası təsdiqlənib. Köhnə backend göndərmirsə undefined. */
+  authorVerified?: boolean;
 }
 
 export interface ResourceDetail extends Resource {
@@ -156,6 +158,33 @@ export interface AuthorProfile {
   resourceCount: number;
   totalDownloads: number;
   resources: Resource[];
+  isVerified?: boolean;
+}
+
+/* ---------- Müəllim təsdiqi ---------- */
+
+export type TeacherVerificationStatus = 'Pending' | 'Approved' | 'Rejected';
+export type TeacherDocumentType = 'Diploma' | 'Certificate' | 'Employment';
+
+export interface TeacherVerification {
+  id: string;
+  fullName: string;
+  subject: string;
+  /** null — hələ işləmir. */
+  school: string | null;
+  note: string | null;
+  documentType: TeacherDocumentType;
+  status: TeacherVerificationStatus;
+  rejectionReason: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+}
+
+export interface AdminTeacherVerification extends TeacherVerification {
+  userId: string;
+  accountName: string;
+  accountEmail: string;
+  hasDocument: boolean;
 }
 
 /* ---------- Trainings ---------- */
@@ -700,6 +729,7 @@ export interface ContentStats {
   totalUsers: number;
   totalResources: number;
   pendingResources: number;
+  pendingVerifications?: number;
   approvedResources: number;
   rejectedResources: number;
   totalDownloads: number;

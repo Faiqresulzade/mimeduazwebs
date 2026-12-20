@@ -141,6 +141,12 @@ export default function TermsPage() {
             şəxslərin hüquqlarını pozmadığına zəmanət verir.
           </li>
           <li>
+            Ödənişli material və ya sınaq satmaq istəyən müəllim ixtisasını təsdiq edən sənəd
+            (diplom, sertifikat və ya iş yerindən arayış) təqdim edir. Sənədi administrator yoxlayır;
+            satış yalnız təsdiqdən sonra açılır. Qərardan sonra sənəd silinir. Pulsuz material
+            paylaşmaq üçün bu təsdiq tələb olunmur.
+          </li>
+          <li>
             Hər material dərc olunmazdan əvvəl moderasiyadan keçir (adətən 48 saat ərzində).
             Satıcı qaydalara uyğun olmayan materialı səbəbini göstərməklə rədd etmək və ya silmək
             hüququna malikdir.

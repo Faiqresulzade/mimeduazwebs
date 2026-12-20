@@ -55,6 +55,7 @@ const routes: [pattern: string, meta: RouteMeta][] = [
   ['/panel/yukle', { title: 'Yüklə', back: to('/panel') }],
   ['/panel/imtahanlar', { title: 'İmtahanlar', back: to('/panel') }],
   ['/panel/sinaqlarim', { title: 'Sınaqlarım', back: to('/panel') }],
+  ['/panel/tesdiq', { title: 'Müəllim təsdiqi', back: to('/panel') }],
   ['/panel/qazanc', { title: 'Qazanc', back: to('/panel') }],
   ['/panel/ksq-yoxlama', { title: 'Test yoxlama', back: to('/panel') }],
 
@@ -63,6 +64,7 @@ const routes: [pattern: string, meta: RouteMeta][] = [
   ['/admin/moderasiya', { title: 'Moderasiya', back: to('/admin') }],
   ['/admin/sinaqlar', { title: 'Sınaq moderasiyası', back: to('/admin') }],
   ['/admin/telimler', { title: 'Təlimlər', back: to('/admin') }],
+  ['/admin/muellim-tesdiqi', { title: 'Müəllim təsdiqi', back: to('/admin') }],
   ['/admin/istifadeciler', { title: 'İstifadəçilər', back: to('/admin') }],
   ['/admin/satis', { title: 'Satış', back: to('/admin') }],
   ['/admin/sertifikatlar', { title: 'Sertifikatlar', back: to('/admin') }],

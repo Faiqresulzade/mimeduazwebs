@@ -1,3 +1,4 @@
+import { MONTHS } from './trainingDates';
 import type { ResourceType, TrainingFormat } from '../types';
 
 /** Min ayırıcısı ilə: 1240 → "1 240" */
@@ -18,21 +19,15 @@ export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '—';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat('az-AZ', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(date);
+  // Ay adı əl ilə yazılır: Chrome-da Azərbaycan dili yoxdur və "2026 M12 20" göstərirdi.
+  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 }
 
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return '—';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '—';
-  return `${formatDate(iso)}, ${new Intl.DateTimeFormat('az-AZ', {
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date)}`;
+  return `${formatDate(iso)}, ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 }
 
 /** "Nigar Əliyeva" → "NƏ" */

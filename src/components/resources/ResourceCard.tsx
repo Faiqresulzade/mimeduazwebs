@@ -4,6 +4,7 @@ import { formatNumber, resourceTypeLabel } from '../../lib/format';
 import { PriceBadge, StatusBadge } from '../ui/Badge';
 import { Avatar } from '../ui/Avatar';
 import { subjectLabel } from '../../lib/constants';
+import { VerifiedBadge } from '../ui/VerifiedBadge';
 import { Button } from '../ui/Button';
 import { DeleteResourceButton } from './DeleteResourceButton';
 
@@ -57,6 +58,7 @@ export function ResourceCard({
       >
         <Avatar name={resource.authorName} size="sm" />
         <span className="truncate font-medium">{resource.authorName}</span>
+        {resource.authorVerified && <VerifiedBadge compact />}
       </Link>
 
       <p className="mt-1 flex-1 text-xs font-medium text-brand-faint lg:mt-3 lg:font-normal">
