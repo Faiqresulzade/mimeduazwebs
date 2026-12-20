@@ -10,6 +10,7 @@ import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorNote } from '../../ui/ErrorNote';
 import { Input } from '../../ui/Input';
+import { PdfPages } from '../../ui/PdfPages';
 import { Spinner } from '../../ui/Spinner';
 
 const STATUS = {
@@ -35,7 +36,7 @@ export default function VerificationsTab() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
-  const [document, setDocument] = useState<{ id: string; url: string; isPdf: boolean } | null>(null);
+  const [document, setDocument] = useState<{ id: string; blob: Blob; url: string; isPdf: boolean } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,12 +50,12 @@ export default function VerificationsTab() {
     };
   }, []);
 
-  /** Şəkil kartın içində göstərilir (iPhone yeni tabda blob aça bilməyə bilər), PDF isə keçidlə açılır. */
+  /** Şəkil kartın içində göstərilir (iPhone yeni tabda blob aça bilmir), PDF də səhifə-səhifə. */
   async function openDocument(id: string) {
     setBusyId(id);
     try {
       const blob = await verificationApi.adminDocument(id);
-      setDocument({ id, url: URL.createObjectURL(blob), isPdf: blob.type === 'application/pdf' });
+      setDocument({ id, blob, url: URL.createObjectURL(blob), isPdf: blob.type === 'application/pdf' });
     } catch (err) {
       toast(apiErrorMessage(err, 'Sənəd açılmadı.'));
     } finally {
@@ -147,14 +148,16 @@ export default function VerificationsTab() {
 
                 {document?.id === item.id &&
                   (document.isPdf ? (
-                    <a
-                      href={document.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-3 inline-block text-sm font-semibold text-brand-blue underline"
-                    >
-                      PDF sənədi aç ↗
-                    </a>
+                    <>
+                      <PdfPages blob={document.blob} label={`${item.fullName} — sənəd`} />
+                      <a
+                        href={document.url}
+                        download="sened.pdf"
+                        className="mt-2 inline-flex min-h-[40px] items-center text-sm font-semibold text-brand-blue underline"
+                      >
+                        PDF-i yüklə
+                      </a>
+                    </>
                   ) : (
                     <img
                       src={document.url}
