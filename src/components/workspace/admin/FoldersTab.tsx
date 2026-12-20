@@ -121,7 +121,7 @@ function FolderForm({
   const [price, setPrice] = useState(folder ? String(folder.price) : '');
   const [days, setDays] = useState(String(folder?.durationDays ?? 30));
   const [driveUrl, setDriveUrl] = useState(folder?.driveUrl ?? '');
-  const [groupUrl, setGroupUrl] = useState(folder?.groupUrl ?? '');
+  const [contactPhone, setContactPhone] = useState(folder?.contactPhone ?? '');
   const [isPublished, setIsPublished] = useState(folder?.isPublished ?? false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -137,7 +137,7 @@ function FolderForm({
       price: Number(price.replace(',', '.')) || 0,
       durationDays: Number(days) || 0,
       driveUrl: driveUrl.trim() || null,
-      groupUrl: groupUrl.trim() || null,
+      contactPhone: contactPhone.trim() || null,
       isPublished,
     };
     setSaving(true);
@@ -205,11 +205,13 @@ function FolderForm({
         hint="Yalnız ödəniş edən müəllimə görünür. Drive-da «Məhdud» giriş saxlayın ki, link başqasında açılmasın."
       />
       <Input
-        name="folder-group"
-        label="Qrupun dəvət linki (istəyə bağlı)"
-        value={groupUrl}
-        onChange={(e) => setGroupUrl(e.target.value)}
-        placeholder="https://chat.whatsapp.com/…"
+        name="folder-contact"
+        type="tel"
+        label="Qrupa əlavə edən şəxsin WhatsApp nömrəsi"
+        value={contactPhone}
+        onChange={(e) => setContactPhone(e.target.value)}
+        placeholder="050 123 45 67"
+        hint="Ödəniş edən müəllimdə bu nömrəyə hazır mesaj açan düymə çıxır. Qrupun linki saytda paylaşılmır."
       />
       <label className="flex min-h-[44px] items-center gap-3 text-sm font-medium text-brand-navy">
         <input

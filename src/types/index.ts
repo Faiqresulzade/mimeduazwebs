@@ -354,7 +354,7 @@ export interface TeacherFolder {
   hasAccess: boolean;
   /** Aşağıdakılar yalnız girişi aktiv olana gəlir. */
   driveUrl: string | null;
-  groupUrl: string | null;
+  contactPhone: string | null;
   driveEmail: string | null;
 }
 
@@ -366,7 +366,7 @@ export interface SaveFolderRequest {
   price: number;
   durationDays: number;
   driveUrl: string | null;
-  groupUrl: string | null;
+  contactPhone: string | null;
   isPublished: boolean;
 }
 

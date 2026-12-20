@@ -8,11 +8,12 @@ import { ErrorNote } from '../components/ui/ErrorNote';
 import { Icon } from '../components/ui/Icon';
 import { Input } from '../components/ui/Input';
 import { Spinner } from '../components/ui/Spinner';
+import { whatsappLink } from '../data/social';
 import { useAddToCart } from '../hooks/useAddToCart';
 import { apiErrorMessage } from '../hooks/useApiError';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
-import { formatDate, formatPrice } from '../lib/format';
+import { formatDate, formatPhone, formatPrice } from '../lib/format';
 import type { TeacherFolder } from '../types';
 
 export default function FolderDetailPage() {
@@ -106,10 +107,19 @@ export default function FolderDetailPage() {
 }
 
 function AccessCard({ folder, onChange }: { folder: TeacherFolder; onChange: (folder: TeacherFolder) => void }) {
+  const { user } = useAuth();
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
   const [email, setEmail] = useState(folder.driveEmail ?? '');
   const [saving, setSaving] = useState(false);
+
+  // Köməkçi müəllimi ödəniş edənlərin siyahısı ilə tutuşdura bilsin deyə məlumat hazır yazılır.
+  const groupRequest = [
+    `Salam! Mən ${user?.fullName ?? ''}. mimedu.az-da «${folder.name}» (${folder.subject}) üçün giriş almışam.`,
+    'Məni WhatsApp qrupuna əlavə edin, zəhmət olmasa.',
+    `Gmail: ${folder.driveEmail ?? ''}`,
+    ...(user?.phoneNumber ? [`Nömrəm: ${formatPhone(user.phoneNumber)}`] : []),
+  ].join('\n');
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -135,9 +145,9 @@ function AccessCard({ folder, onChange }: { folder: TeacherFolder; onChange: (fo
             Drive qovluğunu aç
           </a>
         )}
-        {folder.groupUrl && (
-          <a href={folder.groupUrl} target="_blank" rel="noopener noreferrer" className={buttonClasses('secondary', 'md', true)}>
-            Qrupa qoşul
+        {folder.contactPhone && (
+          <a href={whatsappLink(folder.contactPhone, groupRequest)} target="_blank" rel="noopener noreferrer" className={buttonClasses('secondary', 'md', true)}>
+            WhatsApp qrupuna əlavə olun
           </a>
         )}
       </div>
