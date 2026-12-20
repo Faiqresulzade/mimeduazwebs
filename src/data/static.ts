@@ -133,6 +133,6 @@ export const aboutSteps: AboutStep[] = [
   {
     number: '05',
     title: 'Satın',
-    text: 'Materialınızı ödənişli təyin edin. Satışın 80%-i sizin, 20%-i platformanındır — aylıq abunə haqqı yoxdur.',
+    text: 'Materialınızı ödənişli təyin edin. Satışın 80%-i sizə hesablanır və ondan vergi tutulur, 20%-i platformanındır — aylıq abunə haqqı yoxdur.',
   },
 ];

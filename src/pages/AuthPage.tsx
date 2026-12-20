@@ -22,7 +22,7 @@ const ACCOUNT_TYPES: { value: AccountType; title: string; hint: string }[] = [
   {
     value: 'Teacher',
     title: 'Material satmaq istəyirəm',
-    hint: 'Yuxarıdakıların hamısı + Resurs Bankına material yüklə (80% pay).',
+    hint: 'Yuxarıdakıların hamısı + Resurs Bankına material yüklə (satışın 80%-i sizə hesablanır, vergi tutulur).',
   },
 ];
 

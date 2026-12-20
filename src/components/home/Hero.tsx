@@ -16,7 +16,7 @@ export function Hero({ stats, latest }: HeroProps) {
     { label: 'Hazır resurs', value: stats ? formatNumber(stats.resourceCount) : '—' },
     { label: 'Qeydiyyatlı müəllim', value: stats ? formatNumber(stats.teacherCount) : '—' },
     { label: 'Aktiv təlim', value: stats ? formatNumber(stats.trainingCount) : '—' },
-    { label: 'Müəllifə gedən pay', value: '80%' },
+    { label: 'Müəllifin payı (vergidən əvvəl)', value: '80%' },
   ];
 
   const statCards = (

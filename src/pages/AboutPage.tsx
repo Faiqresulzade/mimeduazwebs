@@ -86,7 +86,7 @@ export default function AboutPage() {
         </h2>
         <p className="text-sm leading-relaxed text-brand-ink lg:mt-3">
           Ödənişli materialın satışından əldə olunan məbləğin <strong>80%-i müəllifə</strong>{' '}
-          gedir, <strong>20%-i platforma komissiyasıdır</strong>. Aylıq abunə haqqı və
+          hesablanır, <strong>20%-i platforma komissiyasıdır</strong>. Aylıq abunə haqqı və
           yükləmə haqqı yoxdur — yalnız real satışdan komissiya tutulur. Müəllifin payından qanunla
           nəzərdə tutulan vergi və sosial ayırmalar tutulur, qalan məbləğ hesabına köçürülür.
         </p>
@@ -94,7 +94,7 @@ export default function AboutPage() {
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl bg-free-bg p-4">
             <p className="font-heading text-2xl font-bold text-free-text">80%</p>
-            <p className="mt-1 text-[13px] text-free-text">Müəllifin payı</p>
+            <p className="mt-1 text-[13px] text-free-text">Müəllifin payı (vergidən əvvəl)</p>
           </div>
           <div className="rounded-xl bg-online-bg p-4">
             <p className="font-heading text-2xl font-bold text-online-text">20%</p>
@@ -104,6 +104,29 @@ export default function AboutPage() {
             <p className="font-heading text-2xl font-bold text-brand-navy">0 ₼</p>
             <p className="mt-1 text-[13px] text-brand-muted">Aylıq abunə</p>
           </div>
+        </div>
+
+        <div className="mt-5 rounded-xl border border-brand-borderLight p-4">
+          <h3 className="font-heading text-sm font-semibold text-brand-navy">Nümunə: 5 ₼-lıq satış</h3>
+          <dl className="mt-3 space-y-2 text-sm">
+            <div className="flex justify-between gap-4">
+              <dt className="text-brand-ink">Alıcının kartla ödədiyi məbləğ</dt>
+              <dd className="shrink-0 font-semibold text-brand-navy">5 ₼</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-brand-ink">
+                Müəllifə hesablanan haqq (80%) — vergi və sosial ayırmalar bundan tutulur, qalanı müəllifin
+                bank hesabına köçürülür
+              </dt>
+              <dd className="shrink-0 font-semibold text-brand-navy">4 ₼</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-brand-ink">
+                Platformanın komissiyası (20%) — satıcının gəliridir, vergisini satıcı ödəyir
+              </dt>
+              <dd className="shrink-0 font-semibold text-brand-navy">1 ₼</dd>
+            </div>
+          </dl>
         </div>
 
         <p className="mt-6 text-sm leading-relaxed text-brand-muted">
