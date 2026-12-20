@@ -87,7 +87,8 @@ export default function AboutPage() {
         <p className="text-sm leading-relaxed text-brand-ink lg:mt-3">
           Ödənişli materialın satışından əldə olunan məbləğin <strong>80%-i müəllifə</strong>{' '}
           gedir, <strong>20%-i platforma komissiyasıdır</strong>. Aylıq abunə haqqı və
-          yükləmə haqqı yoxdur — yalnız real satışdan komissiya tutulur.
+          yükləmə haqqı yoxdur — yalnız real satışdan komissiya tutulur. Müəllifin payından qanunla
+          nəzərdə tutulan vergi və sosial ayırmalar tutulur, qalan məbləğ hesabına köçürülür.
         </p>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-3">

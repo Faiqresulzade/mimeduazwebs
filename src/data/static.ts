@@ -61,7 +61,7 @@ export const faqItems: FaqItem[] = [
   {
     question: 'Ödənişli resursdan nə qədər gəlir götürürəm?',
     answer:
-      'Satışın 80%-i müəllifə gedir, 20% platforma komissiyasıdır. Aylıq abunə ödənişi yoxdur.',
+      'Satışın 80%-i müəllifə hesablanır və ondan qanunla nəzərdə tutulan vergi tutulur, 20% platforma komissiyasıdır. Aylıq abunə ödənişi yoxdur.',
   },
   {
     question: 'Endirdiyim materialı dərsdə necə istifadə edə bilərəm?',

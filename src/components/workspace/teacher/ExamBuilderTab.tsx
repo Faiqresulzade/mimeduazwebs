@@ -378,7 +378,7 @@ export default function ExamBuilderTab() {
                 label="Qiymət (₼)"
                 value={price}
                 onChange={(event) => setPrice(Number(event.target.value))}
-                hint="Satışın 80%-i sizə, 20%-i platformaya gedir."
+                hint="Satışın 80%-i sizə hesablanır, ondan vergi tutulur. 20% platformaya gedir."
               />
             </div>
           )}

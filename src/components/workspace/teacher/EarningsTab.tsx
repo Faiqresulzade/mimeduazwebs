@@ -95,7 +95,7 @@ export default function EarningsTab() {
 
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
         <StatCard label="Ümumi satış" value={formatPrice(earnings.gross)} />
-        <StatCard label="Xalis qazanc" value={formatPrice(earnings.net)} hint="80%" />
+        <StatCard label="Sizə hesablanan" value={formatPrice(earnings.net)} hint="80%, vergidən əvvəl" />
         <StatCard
           label="Çıxarıla bilən balans"
           value={formatPrice(earnings.available)}

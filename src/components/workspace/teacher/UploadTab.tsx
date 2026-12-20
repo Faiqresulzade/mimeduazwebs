@@ -13,8 +13,11 @@ import {
   GRADES,
   LINK_RESOURCE_TYPE_OPTIONS,
   MAX_UPLOAD_MB,
+  RESOURCE_PRICE_MAX,
+  RESOURCE_PRICE_MIN,
 } from '../../../lib/constants';
 import type { FileResourceType, LinkResourceType, ResourceType } from '../../../types';
+import { formatPrice } from '../../../lib/format';
 import { useAuth } from '../../../hooks/useAuth';
 import { BecomeAuthorPrompt } from './BecomeAuthorPrompt';
 
@@ -28,7 +31,7 @@ export default function UploadTab() {
   const [grade, setGrade] = useState<number | null>(null);
   const [type, setType] = useState<ResourceType>('WorkSheet');
   const [isPaid, setIsPaid] = useState(false);
-  const [price, setPrice] = useState(3);
+  const [price, setPrice] = useState(1);
   const [file, setFile] = useState<File | null>(null);
   const [externalUrl, setExternalUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -39,6 +42,7 @@ export default function UploadTab() {
   const isLinkType = type === 'Video' || type === 'ExternalLink';
   // Link paylaşıla bildiyi üçün xarici link yalnız pulsuz ola bilər (backend 400).
   const canBePaid = type !== 'ExternalLink';
+  const maxPrice = RESOURCE_PRICE_MAX[type];
 
   function reset() {
     setName('');
@@ -47,7 +51,7 @@ export default function UploadTab() {
     setGrade(null);
     setType('WorkSheet');
     setIsPaid(false);
-    setPrice(3);
+    setPrice(1);
     setFile(null);
     setExternalUrl('');
     if (fileRef.current) fileRef.current.value = '';
@@ -55,6 +59,7 @@ export default function UploadTab() {
 
   function changeType(next: ResourceType) {
     setType(next);
+    setPrice((current) => Math.min(current, RESOURCE_PRICE_MAX[next]));
     // ExternalLink ödənişli ola bilmir — keçid zamanı seçim təmizlənir.
     if (next === 'ExternalLink') setIsPaid(false);
   }
@@ -75,8 +80,10 @@ export default function UploadTab() {
       setError('Sinfi seçin.');
       return;
     }
-    if (isPaid && price <= 0) {
-      setError('Ödənişli resurs üçün qiymət yazın.');
+    if (isPaid && canBePaid && !(price >= RESOURCE_PRICE_MIN && price <= maxPrice)) {
+      setError(
+        `Bu tip materialın qiyməti ${formatPrice(RESOURCE_PRICE_MIN)} ilə ${formatPrice(maxPrice)} arasında olmalıdır.`,
+      );
       return;
     }
 
@@ -267,12 +274,13 @@ export default function UploadTab() {
               <Input
                 name="price"
                 type="number"
-                min={1}
-                step={0.5}
-                label="Qiymət (₼)"
+                min={RESOURCE_PRICE_MIN}
+                max={maxPrice}
+                step={0.1}
+                label={`Qiymət (${formatPrice(RESOURCE_PRICE_MIN)} – ${formatPrice(maxPrice)})`}
                 value={price}
                 onChange={(event) => setPrice(Number(event.target.value))}
-                hint="Satışın 80%-i sizə, 20%-i platformaya gedir."
+                hint={`Hər satışdan sizə ${formatPrice(price * 0.8)} (80%) hesablanır, ondan vergi tutulur. 20% platformaya gedir.`}
               />
             </div>
           )}

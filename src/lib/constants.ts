@@ -51,6 +51,17 @@ export const RESOURCE_TYPE_OPTIONS: { value: ResourceType; label: string }[] = [
   ...LINK_RESOURCE_TYPE_OPTIONS,
 ];
 
+/** Yeni ödənişli materialın qiymət həddi (₼) — backend `ResourcePriceLimits` ilə eynidir. */
+export const RESOURCE_PRICE_MIN = 0.5;
+export const RESOURCE_PRICE_MAX: Record<ResourceType, number> = {
+  Test: 1.5,
+  WorkSheet: 1.5,
+  Presentation: 3,
+  MethodGuide: 5,
+  Video: 5,
+  ExternalLink: 5,
+};
+
 /** Şifrə qaydaları backend Identity konfiqurasiyası ilə eyni olmalıdır. */
 export const PASSWORD_MIN_LENGTH = 8;
 
