@@ -85,3 +85,16 @@ export function resolveRouteMeta(pathname: string) {
   }
   return { meta: { title: 'mimedu.az', back: to('/') } as RouteMeta, params: {} };
 }
+
+/**
+ * Alt menyuda hansı bölmə seçili görünsün. Daxili səhifələrdə də alt menyu qalır ki,
+ * istifadəçi bir toxunuşla ana səhifəyə və ya bölməyə qayıda bilsin.
+ */
+export function sectionOf(pathname: string, meta: RouteMeta): TabKey {
+  if (meta.tab) return meta.tab;
+  if (pathname.startsWith('/telimler')) return 'trainings';
+  if (pathname.startsWith('/qovluqlar')) return 'folders';
+  if (/^\/(resurslar|muellif|imtahan)/.test(pathname)) return 'resources';
+  if (/^\/(panel|admin|profil|sebet|bildirisler|sifarisler|giris|odenis)/.test(pathname)) return 'profile';
+  return 'home';
+}
