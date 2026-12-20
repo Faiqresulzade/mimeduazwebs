@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useContext, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { verificationApi } from '../../../api';
+import { PhonePromptContext } from '../../../context/PhonePromptContext';
 import { useAuth } from '../../../hooks/useAuth';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import { useToast } from '../../../hooks/useToast';
@@ -23,6 +25,7 @@ const DOCUMENT_SIDE = 2200;
 export default function VerificationTab() {
   const { user, canPublishResources } = useAuth();
   const { toast } = useToast();
+  const askPhone = useContext(PhonePromptContext);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [current, setCurrent] = useState<TeacherVerification | null>(null);
@@ -75,6 +78,10 @@ export default function VerificationTab() {
     }
     if (!file) return setError('Sənədin şəklini və ya PDF faylını seçin.');
 
+    if (!user?.phoneNumber && !(await askPhone())) {
+      return setError('Video zəng üçün əlaqə nömrəniz lazımdır.');
+    }
+
     setSubmitting(true);
     try {
       const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
@@ -103,7 +110,7 @@ export default function VerificationTab() {
     }
   }
 
-  if (!canPublishResources) return <BecomeAuthorPrompt />;
+  if (!canPublishResources) return <BecomeAuthorPrompt forVerification />;
   if (loading) return <Spinner />;
   if (loadError) return <ErrorNote message={loadError} />;
 
@@ -116,7 +123,20 @@ export default function VerificationTab() {
           <VerifiedBadge />
           <p className="mt-3 text-sm leading-relaxed text-brand-ink">
             Təbrik edirik! Nişan materiallarınızda və profilinizdə adınızın yanında görünür, ödənişli material sata
-            bilərsiniz.
+            bilərsiniz. Təsdiqlənmiş fənniniz: <strong>{current.subjects.join(', ')}</strong>.
+          </p>
+          <p className="mt-2 text-sm leading-relaxed text-brand-ink">
+            {current.videoCheckedAt ? (
+              <>
+                Bu fənnin{' '}
+                <Link to="/qovluqlar" className="font-semibold text-brand-blue underline">
+                  müəllim qovluğuna
+                </Link>{' '}
+                qoşula bilərsiniz.
+              </>
+            ) : (
+              'Müəllim qovluğuna qoşulmaq üçün sizinlə qısa video zəng də edəcəyik. Diplomun əsli yanınızda olsun.'
+            )}
           </p>
           <p className="mt-2 text-[13px] text-brand-muted">
             Təsdiq tarixi: {formatDate(current.decidedAt ?? current.createdAt)}
@@ -126,15 +146,16 @@ export default function VerificationTab() {
         <div className="card mt-5">
           <p className="font-heading font-semibold text-brand-navy">Sənədiniz yoxlanılır</p>
           <p className="mt-2 text-sm leading-relaxed text-brand-ink">
-            {formatDate(current.createdAt)} tarixində göndərmisiniz. Nəticə bu səhifədə görünəcək. Bu müddətdə pulsuz
+            {formatDate(current.createdAt)} tarixində göndərmisiniz. Sizinlə WhatsApp-da qısa video
+            zəng edə bilərik: diplomun əsli yanınızda olsun. Nəticə bu səhifədə görünəcək. Bu müddətdə pulsuz
             material paylaşa bilərsiniz.
           </p>
         </div>
       ) : (
         <>
           <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-brand-muted">
-            Bir dəfə doldurulur. Təsdiqdən sonra adınızın yanında «Təsdiqlənmiş müəllim» nişanı görünür və ödənişli
-            material sata bilirsiniz. Pulsuz material paylaşmaq üçün təsdiq lazım deyil.
+            Bir dəfə doldurulur. Təsdiqdən sonra adınızın yanında «Təsdiqlənmiş müəllim» nişanı görünür, ödənişli
+            material sata və öz fənninizin müəllim qovluğuna qoşula bilirsiniz. Qovluq üçün qısa video zəng də olur. Pulsuz material paylaşmaq üçün təsdiq lazım deyil.
           </p>
 
           {current?.status === 'Rejected' && (
@@ -155,7 +176,17 @@ export default function VerificationTab() {
               autoComplete="name"
             />
 
-            <SubjectSelect name="verificationSubject" label="Fənn" value={subject} onChange={setSubject} />
+            <div>
+              <SubjectSelect
+                name="verificationSubject"
+                label="Fənn (diplomdakı ixtisas)"
+                value={subject}
+                onChange={setSubject}
+              />
+              <p className="mt-1.5 text-xs text-brand-faint">
+                İkinci ixtisasınız da varsa (məs. Kimya və Biologiya), onu aşağıda qeyddə yazın.
+              </p>
+            </div>
 
             <div>
               <Input

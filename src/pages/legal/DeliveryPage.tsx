@@ -53,7 +53,8 @@ export default function DeliveryPage() {
       <LegalSection title="Müəllim qovluqları">
         <p>
           Müəllim qovluğu Google Drive-dakı materiallara müddətli girişdir; müddət (adətən 30 gün) və
-          qiymət qovluğun səhifəsində göstərilir. Ödənişdən dərhal sonra Drive linki{' '}
+          qiymət qovluğun səhifəsində göstərilir. Qovluğu yalnız diplomu və video zənglə yoxlanılmış müvafiq
+          fənn müəllimi ala bilər. Ödənişdən dərhal sonra Drive linki{' '}
           <Link to="/panel/qovluqlarim" className={link}>
             Qovluqlarım
           </Link>{' '}

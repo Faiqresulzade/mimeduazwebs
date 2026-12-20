@@ -10,7 +10,7 @@ import { Input } from '../../ui/Input';
  * Şagird hesabı resurs yükləyə bilmir (backend `POST /resources`-da 403 verir).
  * Yükləmə formasının yerinə bu təklif göstərilir.
  */
-export function BecomeAuthorPrompt() {
+export function BecomeAuthorPrompt({ forVerification = false }: { forVerification?: boolean }) {
   const { becomeAuthor } = useAuth();
   const { toast } = useToast();
 
@@ -35,9 +35,11 @@ export function BecomeAuthorPrompt() {
 
   return (
     <section>
-      <h2 className="font-heading text-xl font-bold text-brand-navy">Yüklə</h2>
+      <h2 className="font-heading text-xl font-bold text-brand-navy">{forVerification ? 'Müəllim təsdiqi' : 'Yüklə'}</h2>
       <p className="mt-1.5 text-sm text-brand-muted">
-        Material yükləmək üçün müəllif hesabı lazımdır.
+        {forVerification
+          ? 'Bu hesab şagird hesabıdır. Müəllimsinizsə, əvvəlcə müəllif hesabına keçin, sonra diplomunuzu göndərin.'
+          : 'Material yükləmək üçün müəllif hesabı lazımdır.'}
       </p>
 
       <form onSubmit={handleSubmit} className="card mt-5">

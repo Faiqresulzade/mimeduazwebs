@@ -3,7 +3,7 @@ import { foldersApi } from '../../../api';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import { useToast } from '../../../hooks/useToast';
 import { formatDate, formatDateTime, formatPhone } from '../../../lib/format';
-import type { AdminFolder, FolderMember, FolderMembers } from '../../../types';
+import type { AdminFolder, FolderEligibility, FolderMember, FolderMembers } from '../../../types';
 import { StatusBadge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { ErrorNote } from '../../ui/ErrorNote';
@@ -61,7 +61,7 @@ export function FolderMembersPanel({ folder, onChange }: { folder: AdminFolder; 
   }
 
   async function copyEmails() {
-    const emails = (data?.members ?? []).flatMap((m) => (m.isActive && m.driveEmail ? [m.driveEmail] : []));
+    const emails = (data?.members ?? []).flatMap((m) => (m.isActive && m.eligibility === 'Ok' && m.driveEmail ? [m.driveEmail] : []));
     try {
       await navigator.clipboard.writeText(emails.join(', '));
       toast('E-poçtlar kopyalandı — Drive-da «Paylaş»a yapışdırın.');
@@ -93,6 +93,10 @@ export function FolderMembersPanel({ folder, onChange }: { folder: AdminFolder; 
         </Button>
       </form>
 
+      <p className="mt-2 text-[13px] text-brand-muted">
+        Giriş yalnız diplomu və video zəngi yoxlanılmış {folder.subject} müəlliminə verilir.
+      </p>
+
       {error ? (
         <ErrorNote message={error} />
       ) : !data ? (
@@ -101,7 +105,7 @@ export function FolderMembersPanel({ folder, onChange }: { folder: AdminFolder; 
         <>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
             <h4 className="font-heading text-[15px] font-semibold text-brand-navy">Üzvlər ({data.members.length})</h4>
-            {data.members.some((m) => m.isActive && m.driveEmail) && (
+            {data.members.some((m) => m.isActive && m.eligibility === 'Ok' && m.driveEmail) && (
               <Button size="sm" variant="secondary" onClick={copyEmails}>
                 Aktivlərin Gmail-ini kopyala
               </Button>
@@ -118,7 +122,8 @@ export function FolderMembersPanel({ folder, onChange }: { folder: AdminFolder; 
                       {m.fullName || 'Adsız istifadəçi'}{' '}
                       <StatusBadge tone={m.isActive ? 'free' : 'danger'}>
                         {m.isActive ? `${formatDate(m.expiresAt)}-dək` : 'Bitib — Drive-dan çıxarın'}
-                      </StatusBadge>
+                      </StatusBadge>{' '}
+                      <Eligibility value={m.eligibility} />
                     </p>
                     <p className="mt-1 break-words text-xs text-brand-muted">
                       <Phone value={m.phone} /> ·{' '}
@@ -142,7 +147,9 @@ export function FolderMembersPanel({ folder, onChange }: { folder: AdminFolder; 
                 {data.inCarts.map((item) => (
                   <li key={item.userId} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
                     <div className="min-w-0 text-sm">
-                      <p className="font-medium text-brand-navy">{item.fullName || 'Adsız istifadəçi'}</p>
+                      <p className="font-medium text-brand-navy">
+                        {item.fullName || 'Adsız istifadəçi'} <Eligibility value={item.eligibility} />
+                      </p>
                       <p className="break-words text-xs text-brand-muted">
                         <Phone value={item.phone} /> · {item.email ?? 'e-poçt yoxdur'} · {formatDateTime(item.addedAt)}
                       </p>
@@ -161,6 +168,20 @@ export function FolderMembersPanel({ folder, onChange }: { folder: AdminFolder; 
       )}
     </div>
   );
+}
+
+const eligibilityLabels: Record<FolderEligibility, string> = {
+  Ok: 'Yoxlanılıb',
+  NotSubmitted: 'Diplom göndərməyib',
+  Pending: 'Diplomu gözləyir',
+  Rejected: 'Diplomu rədd edilib',
+  WrongSubject: 'Başqa fənn müəllimidir',
+  VideoCallNeeded: 'Video zəng qalıb',
+};
+
+/** Yoxlanılmayan üzvün saytda girişi bağlıdır. */
+function Eligibility({ value }: { value: FolderEligibility }) {
+  return <StatusBadge tone={value === 'Ok' ? 'free' : 'danger'}>{eligibilityLabels[value]}</StatusBadge>;
 }
 
 function Phone({ value }: { value?: string | null }) {

@@ -3,15 +3,18 @@ import { verificationApi } from '../../../api';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import { useToast } from '../../../hooks/useToast';
 import { TEACHER_DOCUMENT_OPTIONS } from '../../../lib/constants';
-import { formatDateTime } from '../../../lib/format';
+import { whatsappLink } from '../../../data/social';
+import { formatDateTime, formatPhone } from '../../../lib/format';
 import type { AdminTeacherVerification } from '../../../types';
 import { StatusBadge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
+import { buttonClasses } from '../../ui/buttonStyles';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorNote } from '../../ui/ErrorNote';
 import { Input } from '../../ui/Input';
 import { PdfPages } from '../../ui/PdfPages';
 import { Spinner } from '../../ui/Spinner';
+import { SubjectSelect } from '../../ui/SubjectSelect';
 
 const STATUS = {
   Pending: { tone: 'paid', label: 'Gözləyir' },
@@ -118,8 +121,10 @@ export default function VerificationsTab() {
                     {item.accountName}
                     {!same(item.accountName, item.fullName) && ' (fərqlidir)'}
                   </dd>
+                  <dt className="text-brand-muted">Nömrə</dt>
+                  <dd>{item.phone ? formatPhone(item.phone) : 'yoxdur'}</dd>
                   <dt className="text-brand-muted">Fənn</dt>
-                  <dd>{item.subject}</dd>
+                  <dd>{item.subjects.join(', ')}</dd>
                   <dt className="text-brand-muted">Məktəb</dt>
                   <dd>{item.school ?? 'Hələ işləmir'}</dd>
                   <dt className="text-brand-muted">Sənəd</dt>
@@ -146,6 +151,12 @@ export default function VerificationsTab() {
                   )}
                 </dl>
 
+                {items.some((other) => other.id !== item.id && same(other.fullName, item.fullName)) && (
+                  <p className="mt-3 rounded-xl bg-danger-bg p-3 text-[13px] font-medium text-danger-text">
+                    Diqqət: bu ad-soyadla başqa hesab da müraciət edib. Eyni diplom iki nəfərə verilə bilər.
+                  </p>
+                )}
+
                 {document?.id === item.id &&
                   (document.isPdf ? (
                     <>
@@ -165,6 +176,15 @@ export default function VerificationsTab() {
                       className="mt-3 w-full rounded-xl border border-brand-border"
                     />
                   ))}
+
+                {item.status !== 'Rejected' && (
+                  <FolderChecks
+                    item={item}
+                    onUpdated={(updated) =>
+                      setItems((current) => current.map((other) => (other.id === updated.id ? updated : other)))
+                    }
+                  />
+                )}
 
                 {rejectingId === item.id ? (
                   <div className="mt-4 rounded-xl bg-danger-bg p-4">
@@ -256,5 +276,152 @@ export default function VerificationsTab() {
         )}
       </div>
     </section>
+  );
+}
+
+const callChecks = [
+  'Üzü göründü, ad-soyadı diplomdakı ilə eynidir',
+  'Diplomun əslini kameraya göstərdi (şəkil və ya ekran yox)',
+  'mygov tətbiqində öz təhsil məlumatını açıb göstərdi və ya məktəbdə işlədiyini təsdiqlədi',
+  'Fənni üzrə bir sualı sərbəst cavablandırdı',
+];
+
+/** Müəllim qovluğu üçün: fənlər və video zəng qeydi. Zəng qeyd olunmayınca qovluq açılmır. */
+function FolderChecks({
+  item,
+  onUpdated,
+}: {
+  item: AdminTeacherVerification;
+  onUpdated: (item: AdminTeacherVerification) => void;
+}) {
+  const { toast } = useToast();
+  const [checked, setChecked] = useState<boolean[]>(callChecks.map(() => false));
+  const [adding, setAdding] = useState(false);
+  const [subject, setSubject] = useState('');
+  const [busy, setBusy] = useState(false);
+  const extra = item.subjects.slice(1);
+
+  async function run(action: () => Promise<AdminTeacherVerification>, message: string) {
+    setBusy(true);
+    try {
+      onUpdated(await action());
+      toast(message);
+      setAdding(false);
+      setSubject('');
+      setChecked(callChecks.map(() => false));
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Saxlanmadı.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-4 rounded-xl border border-brand-borderLight p-4">
+      <h4 className="font-heading text-[15px] font-semibold text-brand-navy">Müəllim qovluğu üçün video zəng</h4>
+      {item.videoCheckedAt ? (
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+          <StatusBadge tone="free">Zəng edilib: {formatDateTime(item.videoCheckedAt)}</StatusBadge>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => {
+              if (window.confirm('Zəng qeydi silinsin? Müəllimin qovluğa girişi bağlanacaq.')) {
+                void run(() => verificationApi.adminVideoCheck(item.id, false), 'Zəng qeydi silindi.');
+              }
+            }}
+          >
+            Qeydi sil
+          </Button>
+        </div>
+      ) : (
+        <>
+          <p className="mt-1 text-[13px] text-brand-muted">
+            Zəngdə bunları yoxlayıb işarələyin. Qeyd olunmayınca müəllim qovluğu ala bilmir.
+          </p>
+          <ul className="mt-2">
+            {callChecks.map((text, index) => (
+              <li key={text}>
+                <label className="flex min-h-[44px] items-center gap-3 text-sm text-brand-ink">
+                  <input
+                    type="checkbox"
+                    checked={checked[index]}
+                    onChange={(event) =>
+                      setChecked((current) => current.map((value, i) => (i === index ? event.target.checked : value)))
+                    }
+                    className="h-5 w-5 shrink-0 accent-brand-blue"
+                  />
+                  {text}
+                </label>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {item.phone && (
+              <a
+                href={whatsappLink(
+                  item.phone,
+                  `Salam, ${item.fullName}! mimedu.az-dan yazırıq. Müəllim təsdiqi üçün sizinlə qısa video zəng etmək istəyirik. Diplomun əsli yanınızda olsun. Nə vaxt uyğundur?`,
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonClasses('secondary', 'sm')}
+              >
+                WhatsApp-da yaz və zəng et
+              </a>
+            )}
+            <Button
+              size="sm"
+              disabled={busy || checked.includes(false)}
+              onClick={() => run(() => verificationApi.adminVideoCheck(item.id, true), 'Video zəng qeyd olundu.')}
+            >
+              Video zəng edildi
+            </Button>
+          </div>
+        </>
+      )}
+
+      <div className="mt-4 border-t border-brand-borderLight pt-3 text-sm">
+        {extra.map((name) => (
+          <button
+            key={name}
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              run(() => verificationApi.adminSubjects(item.id, extra.filter((other) => other !== name)), 'Fənn silindi.')
+            }
+            className="mb-2 mr-2 min-h-[40px] rounded-pill bg-brand-chipBg px-4 font-medium text-brand-navy"
+          >
+            {name} ✕
+          </button>
+        ))}
+        {adding ? (
+          <div className="space-y-3">
+            <SubjectSelect name={`extra-${item.id}`} label="Diplomdakı ikinci ixtisas" value={subject} onChange={setSubject} />
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                disabled={busy || !subject.trim()}
+                onClick={() => run(() => verificationApi.adminSubjects(item.id, [...extra, subject.trim()]), 'Fənn əlavə olundu.')}
+              >
+                Əlavə et
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setAdding(false)}>
+                İmtina
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="min-h-[40px] font-semibold text-brand-blue"
+            onClick={() => setAdding(true)}
+          >
+            + İkinci ixtisas əlavə et
+          </button>
+        )}
+      </div>
+    </div>
   );
 }

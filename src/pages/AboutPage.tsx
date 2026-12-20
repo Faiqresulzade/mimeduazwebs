@@ -65,7 +65,7 @@ export default function AboutPage() {
               <strong>Resurs Bankı</strong> — ödənişli dərs materialını əldə etmək;
             </li>
             <li>
-              <strong>Müəllim qovluqları</strong> — hazır materiallara müddətli giriş almaq;
+              <strong>Müəllim qovluqları</strong> — ixtisası yoxlanılmış müəllim üçün hazır materiallara müddətli giriş;
             </li>
             <li>
               <strong>Sınaqlar</strong> — ödənişli onlayn sınaqda iştirak etmək.

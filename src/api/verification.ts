@@ -43,6 +43,18 @@ export const verificationApi = {
     return data;
   },
 
+  /** İkinci ixtisas fənləri. */
+  async adminSubjects(id: string, extraSubjects: string[]) {
+    const { data } = await api.put<AdminTeacherVerification>(`/admin/verifications/${id}/subjects`, { extraSubjects });
+    return data;
+  },
+
+  /** Video zəng qeydi — onsuz müəllim qovluğu açılmır. */
+  async adminVideoCheck(id: string, done: boolean) {
+    const { data } = await api.put<AdminTeacherVerification>(`/admin/verifications/${id}/video-check`, { done });
+    return data;
+  },
+
   async adminReject(id: string, reason: string) {
     const { data } = await api.post<AdminTeacherVerification>(`/admin/verifications/${id}/reject`, { reason });
     return data;

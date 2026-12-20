@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
 import { foldersApi } from '../api';
+import { FolderGate } from '../components/folders/FolderGate';
 import { FolderLibrary } from '../components/folders/FolderLibrary';
 import { StatusBadge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -48,8 +49,6 @@ export default function FolderDetailPage() {
   }
   if (!folder) return <Spinner />;
 
-  const expired = !folder.hasAccess && folder.myAccessUntil;
-
   return (
     <div className="page">
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
@@ -80,30 +79,38 @@ export default function FolderDetailPage() {
         <aside className={`space-y-5 lg:sticky lg:top-24 ${folder.hasAccess ? 'order-first lg:order-none' : ''}`}>
           {folder.hasAccess && <AccessCard folder={folder} onChange={setFolder} />}
           <div className="card">
-            {expired && (
+            {folder.myAccessUntil && !folder.hasAccess && (
               <p className="mb-3 text-sm font-medium text-danger-text">
-                Girişiniz {formatDate(folder.myAccessUntil)} tarixində bitib.
+                {new Date(folder.myAccessUntil) > new Date()
+                  ? `Girişiniz ${formatDate(folder.myAccessUntil)} tarixinədəkdir, amma yoxlama tamamlanana qədər bağlıdır.`
+                  : `Girişiniz ${formatDate(folder.myAccessUntil)} tarixində bitib.`}
               </p>
             )}
             <p>
               <span className="font-heading text-3xl font-bold text-brand-navy">{formatPrice(folder.price)}</span>
               <span className="text-sm text-brand-muted"> / {folder.durationDays} günlük giriş</span>
             </p>
-            <Button
-              fullWidth
-              className="mt-4"
-              variant={folder.hasAccess ? 'secondary' : 'primary'}
-              disabled={pendingId === folder.id}
-              onClick={() => add('Folder', folder.id)}
-            >
-              {folder.hasAccess ? 'Müddəti uzat' : 'Səbətə əlavə et'}
-            </Button>
-            <p className="mt-3 text-[13px] leading-relaxed text-brand-muted">
-              {folder.hasAccess
-                ? `Yeni ${folder.durationDays} gün qalan günlərinizin üstünə gəlir.`
-                : 'Ödənişdən sonra qovluğun linki bu səhifədə açılır.'}{' '}
-              Kartdan avtomatik pul çıxılmır.
-            </p>
+            {folder.eligibility === 'Ok' ? (
+              <>
+                <Button
+                  fullWidth
+                  className="mt-4"
+                  variant={folder.hasAccess ? 'secondary' : 'primary'}
+                  disabled={pendingId === folder.id}
+                  onClick={() => add('Folder', folder.id)}
+                >
+                  {folder.hasAccess ? 'Müddəti uzat' : 'Səbətə əlavə et'}
+                </Button>
+                <p className="mt-3 text-[13px] leading-relaxed text-brand-muted">
+                  {folder.hasAccess
+                    ? `Yeni ${folder.durationDays} gün qalan günlərinizin üstünə gəlir.`
+                    : 'Ödənişdən sonra qovluğun linki bu səhifədə açılır.'}{' '}
+                  Kartdan avtomatik pul çıxılmır.
+                </p>
+              </>
+            ) : (
+              <FolderGate folder={folder} />
+            )}
           </div>
         </aside>
       </div>
@@ -211,6 +218,8 @@ function AccessCard({ folder, onChange }: { folder: TeacherFolder; onChange: (fo
 }
 
 const joinSteps = [
+  ['Diplomunuzu göndərin', 'Qovluğun fənni ilə eyni ixtisas lazımdır. Sənədi yalnız administrator görür, sonra silinir.'],
+  ['Video zəngə cavab verin', 'WhatsApp-da bir neçə dəqiqəlik zəng: diplomun əslini göstərirsiniz. Bir dəfə olur.'],
   ['Ödəniş edin', 'Qovluğu səbətə əlavə edib kartla ödəyin.'],
   [
     'Gmail hesabınızı yazın',

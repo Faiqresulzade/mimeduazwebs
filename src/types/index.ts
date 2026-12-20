@@ -200,12 +200,17 @@ export interface TeacherVerification {
   rejectionReason: string | null;
   createdAt: string;
   decidedAt: string | null;
+  /** Müraciətdəki fənn + adminin əlavə etdikləri. */
+  subjects: string[];
+  /** null — video zəng hələ olmayıb, müəllim qovluğu bağlıdır. */
+  videoCheckedAt: string | null;
 }
 
 export interface AdminTeacherVerification extends TeacherVerification {
   userId: string;
   accountName: string;
   accountEmail: string;
+  phone: string | null;
   hasDocument: boolean;
 }
 
@@ -341,6 +346,9 @@ export interface SaveLessonsRequest {
 
 /* ---------- Müəllim qovluqları ---------- */
 
+/** Müəllim qovluğuna qoşulmaq hüququ: diplom + video zəng + müvafiq fənn. */
+export type FolderEligibility = 'Ok' | 'NotSubmitted' | 'Pending' | 'Rejected' | 'WrongSubject' | 'VideoCallNeeded';
+
 export interface TeacherFolder {
   id: string;
   name: string;
@@ -359,6 +367,10 @@ export interface TeacherFolder {
   contactPhone: string | null;
   /** null — Gmail hələ yazılmayıb. */
   driveEmail: string | null;
+  /** null — daxil olmayıb. */
+  eligibility: FolderEligibility | null;
+  rejectionReason: string | null;
+  mySubjects: string[];
 }
 
 export interface SaveFolderRequest {
@@ -390,11 +402,19 @@ export interface FolderMember {
   phone: string | null;
   expiresAt: string;
   isActive: boolean;
+  eligibility: FolderEligibility;
 }
 
 export interface FolderMembers {
   members: FolderMember[];
-  inCarts: { userId: string; fullName: string; email: string | null; phone: string | null; addedAt: string }[];
+  inCarts: {
+    userId: string;
+    fullName: string;
+    email: string | null;
+    phone: string | null;
+    addedAt: string;
+    eligibility: FolderEligibility;
+  }[];
 }
 
 /** Qovluğun saytdakı sənədləri (Drive-dan güzgü). */

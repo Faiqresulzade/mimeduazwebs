@@ -5,13 +5,7 @@ import type { TeacherFolder } from '../../types';
 import { StatusBadge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 
-interface Props {
-  folder: TeacherFolder;
-  adding?: boolean;
-  onAddToCart: () => void;
-}
-
-export function FolderCard({ folder, adding, onAddToCart }: Props) {
+export function FolderCard({ folder }: { folder: TeacherFolder }) {
   return (
     <article className="card card-hover relative flex flex-col">
       {folder.posterUrl && (
@@ -43,15 +37,9 @@ export function FolderCard({ folder, adding, onAddToCart }: Props) {
           <span className="text-[13px] text-brand-muted"> / {folder.durationDays} gün</span>
         </p>
         <div className="relative z-10">
-          {folder.hasAccess ? (
-            <Link to={`/qovluqlar/${folder.id}`}>
-              <Button size="sm">Qovluğu aç</Button>
-            </Link>
-          ) : (
-            <Button size="sm" disabled={adding} onClick={onAddToCart}>
-              Səbətə əlavə et
-            </Button>
-          )}
+          <Link to={`/qovluqlar/${folder.id}`}>
+            <Button size="sm">{folder.hasAccess ? 'Qovluğu aç' : 'Qoşul'}</Button>
+          </Link>
         </div>
       </div>
     </article>

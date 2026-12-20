@@ -70,10 +70,11 @@ export default function PrivacyPage() {
               qovluğuna giriş vermək üçün istifadə olunur.
             </li>
             <li>
-              <strong>Müəllim təsdiqi:</strong> ödənişli material satmaq istəyən müəllimdən ad,
+              <strong>Müəllim təsdiqi:</strong> ödənişli material satmaq və ya müəllim qovluğuna qoşulmaq istəyən müəllimdən ad,
               soyad, fənn, məktəb və ixtisasını təsdiq edən sənəd (diplom, sertifikat və ya arayış)
               istənilir. Sənədə yalnız administrator baxır və o, qərardan sonra serverdən silinir;
-              təsdiqin nəticəsi və tarixi saxlanılır.
+              təsdiqin nəticəsi və tarixi saxlanılır. Qovluq üçün qısa video zəng də edilir; zəng yazılmır,
+              yalnız baş tutduğu tarix qeyd olunur.
             </li>
             <li>
               <strong>KSQ cavab kartı şəkilləri:</strong> müəllim kamera ilə cavab kartını
