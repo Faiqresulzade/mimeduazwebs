@@ -24,9 +24,12 @@ export const certificatesApi = {
     return data;
   },
 
-  async issue(userFullName: string, trainingId: string) {
+  /** E-poçt ilə verilməsi tövsiyə olunur — eyni adlı hesablar qarışmasın. */
+  async issue(who: string, trainingId: string) {
+    const byEmail = who.includes('@');
     const { data } = await api.post<Certificate>('/certificates/issue', {
-      userFullName,
+      userFullName: byEmail ? '' : who,
+      userEmail: byEmail ? who : null,
       trainingId,
     });
     return data;

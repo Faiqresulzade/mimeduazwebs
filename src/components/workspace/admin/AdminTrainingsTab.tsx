@@ -69,14 +69,14 @@ export default function AdminTrainingsTab() {
   async function issue(trainingId: string) {
     const fullName = (names[trainingId] ?? '').trim();
     if (fullName.length < 3) {
-      toast('Müəllimin adını yazın.');
+      toast('Müəllimin e-poçtunu yazın.');
       return;
     }
 
     setBusyId(trainingId);
     try {
       const certificate = await certificatesApi.issue(fullName, trainingId);
-      toast(`Sertifikat verildi: ${certificate.code}`);
+      toast(`Sertifikat verildi: ${certificate.holderName} · ${certificate.code}`);
       setNames((current) => ({ ...current, [trainingId]: '' }));
     } catch (err) {
       toast(apiErrorMessage(err, 'Sertifikat verilmədi.'));
@@ -566,7 +566,7 @@ export default function AdminTrainingsTab() {
                   <div className="min-w-[220px] flex-1">
                     <Input
                       name={`holder-${training.id}`}
-                      label="Müəllim adı"
+                      label="Müəllimin saytdakı e-poçtu"
                       value={names[training.id] ?? ''}
                       onChange={(event) =>
                         setNames((current) => ({
@@ -574,7 +574,8 @@ export default function AdminTrainingsTab() {
                           [training.id]: event.target.value,
                         }))
                       }
-                      placeholder="Nigar Əliyeva"
+                      type="email"
+                      placeholder="nigar@gmail.com"
                     />
                   </div>
                   <Button

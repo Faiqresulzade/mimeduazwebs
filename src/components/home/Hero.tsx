@@ -38,10 +38,8 @@ export function Hero({ stats, latest }: HeroProps) {
     { label: 'Hazır resurs', value: stats ? formatNumber(stats.resourceCount) : '—' },
     { label: 'Qeydiyyatlı müəllim', value: stats ? formatNumber(stats.teacherCount) : '—' },
     { label: 'Aktiv təlim', value: stats ? formatNumber(stats.trainingCount) : '—' },
-    // Sertifikat hələ verilməyibsə, sıfır göstərmək əvəzinə qovluq sayı.
-    stats && !stats.certificateCount
-      ? { label: 'Müəllim qovluğu', value: formatNumber(stats.folderCount ?? 0) }
-      : { label: 'Verilmiş sertifikat', value: stats ? formatNumber(stats.certificateCount ?? 0) : '—' },
+    // Bazadakı sertifikatlar hələ test sertifikatlarıdır — təmizlənəndən sonra «Verilmiş sertifikat» qayıdacaq.
+    { label: 'Müəllim qovluğu', value: stats ? formatNumber(stats.folderCount ?? 0) : '—' },
   ];
 
   const statCards = (
