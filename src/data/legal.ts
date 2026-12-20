@@ -25,11 +25,11 @@ export const RESPONSE_DAYS = 3;
 /** Əvvəlki adı saxlanılır — məxfilik və hesab silmə səhifələri bundan oxuyur. */
 export const CONTACT_EMAIL = SUPPORT_EMAIL;
 
-export const PRIVACY_UPDATED_AT = '17 noyabr 2026';
-export const TERMS_UPDATED_AT = '18 dekabr 2026';
+export const PRIVACY_UPDATED_AT = '20 dekabr 2026';
+export const TERMS_UPDATED_AT = '20 dekabr 2026';
 
 /** Backend-dəki Payment:TermsVersion ilə eyni. */
-export const TERMS_VERSION = '2026-11-17';
+export const TERMS_VERSION = '2026-12-20';
 
 export const LEGAL_LINKS = [
   { to: '/istifade-sertleri', label: 'İstifadə şərtləri' },
