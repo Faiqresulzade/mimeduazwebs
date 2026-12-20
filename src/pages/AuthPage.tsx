@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { apiErrorMessage } from '../hooks/useApiError';
@@ -51,6 +51,7 @@ export default function AuthPage() {
   const { login, register, loginWithGoogle } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const from = (useLocation().state as { from?: string } | null)?.from;
 
   const [mode, setMode] = useState<Mode>(
     params.get('mode') === 'register' ? 'register' : 'login',
@@ -78,7 +79,7 @@ export default function AuthPage() {
   function finish(user: User) {
     toast(`Xoş gəldiniz, ${user.fullName.split(' ')[0]}!`);
     // Rol backend-in qaytardığı `roles` massivindən oxunur, e-poçtdan yox.
-    navigate(user.roles.includes('Admin') ? '/admin' : '/panel', { replace: true });
+    navigate(from ?? (user.roles.includes('Admin') ? '/admin' : '/panel'), { replace: true });
   }
 
   async function handleGoogle(idToken: string) {

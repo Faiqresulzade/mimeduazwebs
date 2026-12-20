@@ -18,7 +18,8 @@ const roleLabels: Record<UserRole, { label: string; tone: 'neutral' | 'info' | '
 };
 
 const general: MenuItem[] = [
-  { key: 'folders', label: 'Müəllim qovluqları', icon: 'folder-outline', to: '/qovluqlar' },
+  { key: 'exams', label: 'Sınaqlar', icon: 'clipboard-text-outline', to: '/sinaqlar' },
+  { key: 'ksq', label: 'Test yoxlama', icon: 'camera-document', to: '/panel/ksq-yoxlama' },
   {
     key: 'verify',
     label: 'Sertifikat yoxlama',

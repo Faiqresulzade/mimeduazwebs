@@ -50,8 +50,10 @@ export function ProtectedRoute({
 /** Yalnız qonaqlar üçün (/giris) — login olan istifadəçini panelinə göndərir. */
 export function GuestRoute() {
   const { isAuthenticated, loading, panelPath } = useAuth();
+  // Giriş tələb edən səhifədən gəlibsə, girişdən sonra ora qayıdır.
+  const from = (useLocation().state as { from?: string } | null)?.from;
 
   if (loading) return <Spinner />;
-  if (isAuthenticated) return <Navigate to={panelPath} replace />;
+  if (isAuthenticated) return <Navigate to={from ?? panelPath} replace />;
   return <Outlet />;
 }

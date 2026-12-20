@@ -75,8 +75,8 @@ export default function HomePage() {
   return (
     <>
       <Hero stats={stats} latest={latest} />
-      <SectionCards />
       <FoldersSection />
+      <SectionCards />
       <Testimonials />
       <CertificateCheck />
       <InstagramBand />

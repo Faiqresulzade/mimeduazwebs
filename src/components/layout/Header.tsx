@@ -9,20 +9,22 @@ import { Button } from '../ui/Button';
 
 const navItems = [
   { to: '/telimler', label: 'Təlimlər' },
-  { to: '/resurslar', label: 'Resurs Bankı' },
   { to: '/qovluqlar', label: 'Qovluqlar' },
+  { to: '/panel/ksq-yoxlama', label: 'Test yoxlama' },
+  { to: '/resurslar', label: 'Resurs Bankı' },
   { to: '/sinaqlar', label: 'Sınaqlar' },
   { to: '/promptlar', label: 'Prompt Kitabxanası' },
   { to: '/haqqimizda', label: 'Haqqımızda' },
 ];
 
-const ksqNavItem = { to: '/panel/ksq-yoxlama', label: 'Test yoxlama' };
-
 export function Header() {
   const { user, isAuthenticated, panelPath, logout, canPublishResources } = useAuth();
 
-  // KSQ yoxlama yalnız müəllim/admin üçündür (backend AuthorRoles).
-  const items = canPublishResources ? [...navItems, ksqNavItem] : navItems;
+  // Test yoxlama müəllim/admin üçündür (backend AuthorRoles). Qonaq da görür — basanda giriş istənilir.
+  const items =
+    isAuthenticated && !canPublishResources
+      ? navItems.filter((item) => item.to !== '/panel/ksq-yoxlama')
+      : navItems;
   const { count } = useCart();
   const { toast } = useToast();
   const navigate = useNavigate();

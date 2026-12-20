@@ -1,13 +1,34 @@
 import { Link } from 'react-router-dom';
 import { Button } from '../ui/Button';
-import { PosterCarousel, PosterPlaceholder } from './PosterCarousel';
+import { PosterCarousel, PosterImage, PosterPlaceholder, type PosterSlide } from './PosterCarousel';
+import { fileUrl } from '../../api/client';
 import { formatNumber } from '../../lib/format';
+import { trainingCountdown, trainingDateLabel } from '../../lib/trainingDates';
+import { trainingDuration } from '../../lib/trainingDuration';
 import type { PlatformStats, Training } from '../../types';
 
 interface HeroProps {
   stats: PlatformStats | null;
   /** Posteri olan aktiv təlimlər, ən yenisi birinci. null — hələ yüklənir; boşdursa yerində statistika qalır. */
   latest: Training[] | null;
+}
+
+function trainingSlide(training: Training): PosterSlide {
+  const countdown = trainingCountdown(training);
+  return {
+    id: training.id,
+    to: `/telimler/${training.id}`,
+    name: training.name,
+    poster: <PosterImage src={fileUrl(training.posterUrl ?? '')} name={training.name} />,
+    meta: (
+      <>
+        {trainingDateLabel(training) ?? trainingDuration(training)}
+        {countdown && <strong className="font-semibold text-brand-blue"> · {countdown}</strong>}
+      </>
+    ),
+    price: training.price,
+    cta: 'Yazıl',
+  };
 }
 
 export function Hero({ stats, latest }: HeroProps) {
@@ -65,7 +86,9 @@ export function Hero({ stats, latest }: HeroProps) {
         </div>
 
         {/* Telefonda poster mətndən əvvəl gəlir — sayt açılan kimi görünsün. */}
-        {latest === null ? <PosterPlaceholder /> : <PosterCarousel trainings={latest} />}
+        {latest === null ? <PosterPlaceholder /> : (
+          <PosterCarousel label="Yeni təlimlər" items={latest.map(trainingSlide)} className="order-first lg:order-none" />
+        )}
 
         {statCards}
       </div>

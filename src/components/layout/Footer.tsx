@@ -61,6 +61,16 @@ export function Footer() {
               </Link>
             </li>
             <li>
+              <Link to="/qovluqlar" className="text-brand-slate hover:text-brand-blue">
+                Müəllim qovluqları
+              </Link>
+            </li>
+            <li>
+              <Link to="/panel/ksq-yoxlama" className="text-brand-slate hover:text-brand-blue">
+                Test yoxlama
+              </Link>
+            </li>
+            <li>
               <Link to="/promptlar" className="text-brand-slate hover:text-brand-blue">
                 Prompt Kitabxanası
               </Link>

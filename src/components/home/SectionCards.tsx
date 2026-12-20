@@ -5,36 +5,19 @@ import { Icon } from '../ui/Icon';
 export function SectionCards() {
   return (
     <section className="shell py-4 lg:py-16">
-      <h2 className="font-heading text-[22px] font-bold text-brand-navy lg:text-3xl">
-        Platforma dörd addımdan ibarətdir
-      </h2>
-      <p className="mt-3 max-w-2xl text-[13px] text-brand-muted lg:mt-2 lg:text-sm">
-        Hər bölmə müstəqil işləyir — istədiyiniz addımdan başlaya bilərsiniz.
-      </p>
-
-      {/* Mobildə tətbiqdəki kimi sətir kartları, masaüstündə dörd sütun. */}
-      <div className="mt-3 grid gap-3 lg:mt-8 lg:grid-cols-4 lg:gap-4">
+      <h2 className="font-heading text-[22px] font-bold text-brand-navy lg:text-3xl">Saytda nə var</h2>
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:mt-8 lg:grid-cols-3 lg:gap-4">
         {homeSections.map((section) => (
-          <Link
-            key={section.number}
-            to={section.to}
-            className="card card-hover flex items-center gap-4 p-5 lg:flex-col lg:items-stretch lg:gap-0"
-          >
-            <span className="font-heading text-2xl font-bold text-brand-blue">
-              {section.number}
+          <Link key={section.to} to={section.to} className="card card-hover flex flex-col p-4 lg:p-6">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-hoverBg text-brand-blue">
+              <Icon name={section.icon} size={24} />
             </span>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="font-heading text-lg font-semibold text-brand-navy lg:mt-3">
-                {section.title}
-              </span>
-              <span className="text-[13px] leading-[18px] text-brand-muted lg:mt-2 lg:flex-1 lg:text-sm lg:leading-relaxed">
-                {section.text}
-              </span>
+            <span className="mt-3 font-heading text-[15px] font-semibold leading-snug text-brand-navy lg:text-lg">
+              {section.title}
             </span>
-            <span className="mt-4 hidden font-heading text-sm font-semibold text-brand-blue lg:block">
-              Bax →
+            <span className="mt-1 text-[13px] leading-[18px] text-brand-muted lg:mt-2 lg:text-sm lg:leading-relaxed">
+              {section.text}
             </span>
-            <Icon name="chevron-right" size={22} className="text-brand-faint lg:hidden" />
           </Link>
         ))}
       </div>

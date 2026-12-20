@@ -1,7 +1,7 @@
 import { matchPath } from 'react-router-dom';
 
 /** Mobil tətbiqin alt tab bar-ı ilə eyni beş bölmə. */
-export type TabKey = 'home' | 'trainings' | 'resources' | 'exams' | 'profile';
+export type TabKey = 'home' | 'trainings' | 'resources' | 'folders' | 'profile';
 
 export interface RouteMeta {
   /** App bar başlığı (mobil `strings.titles`). */
@@ -20,13 +20,13 @@ const routes: [pattern: string, meta: RouteMeta][] = [
   ['/', { title: 'mimedu.az', tab: 'home' }],
   ['/telimler', { title: 'Təlimlər', tab: 'trainings' }],
   ['/resurslar', { title: 'Resurs Bankı', tab: 'resources' }],
-  ['/sinaqlar', { title: 'Sınaqlar', tab: 'exams' }],
+  ['/sinaqlar', { title: 'Sınaqlar', back: to('/') }],
   ['/profil', { title: 'Profil', tab: 'profile' }],
 
   ['/telimler/:id', { title: 'Təlim', back: to('/telimler') }],
   ['/telimler/:id/dersler', { title: 'Dərslər', back: (p) => `/telimler/${p.id}` }],
   ['/resurslar/:id', { title: 'Resurs', back: to('/resurslar') }],
-  ['/qovluqlar', { title: 'Müəllim qovluqları', back: to('/profil') }],
+  ['/qovluqlar', { title: 'Müəllim qovluqları', tab: 'folders' }],
   ['/qovluqlar/:id', { title: 'Müəllim qovluğu', back: to('/qovluqlar') }],
   ['/imtahan/:resourceId', { title: 'İmtahan', back: (p) => `/resurslar/${p.resourceId}` }],
   ['/muellif/:id', { title: 'Müəllif', back: to('/resurslar') }],

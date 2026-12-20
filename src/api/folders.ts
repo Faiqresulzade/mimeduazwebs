@@ -1,4 +1,5 @@
 import { api } from './client';
+import { compressPoster } from '../lib/posterImage';
 import type { AdminFolder, FolderMembers, SaveFolderRequest, TeacherFolder } from '../types';
 
 export const foldersApi = {
@@ -36,6 +37,19 @@ export const foldersApi = {
   },
   async remove(id: string) {
     await api.delete(`/admin/folders/${id}`);
+  },
+  /** Poster şəkli (jpg, png, webp; maks. 5 MB). */
+  async uploadPoster(id: string, file: File) {
+    const form = new FormData();
+    form.append('file', await compressPoster(file));
+    const { data } = await api.post<AdminFolder>(`/admin/folders/${id}/poster`, form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return data;
+  },
+  async removePoster(id: string) {
+    const { data } = await api.delete<AdminFolder>(`/admin/folders/${id}/poster`);
+    return data;
   },
   async members(id: string) {
     const { data } = await api.get<FolderMembers>(`/admin/folders/${id}/members`);

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { foldersApi } from '../../../api';
+import { fileUrl } from '../../../api/client';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import { useToast } from '../../../hooks/useToast';
 import { formatPrice } from '../../../lib/format';
@@ -97,10 +98,71 @@ export default function FoldersTab() {
                 </Button>
               </div>
             </div>
+            <PosterRow folder={folder} onChange={load} />
             {membersOf === folder.id && <FolderMembersPanel folder={folder} onChange={load} />}
           </article>
         ),
       )}
+    </div>
+  );
+}
+
+function PosterRow({ folder, onChange }: { folder: AdminFolder; onChange: () => Promise<void> }) {
+  const { toast } = useToast();
+  const [busy, setBusy] = useState(false);
+
+  async function run(action: () => Promise<unknown>, done: string) {
+    setBusy(true);
+    try {
+      await action();
+      toast(done);
+      await onChange();
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Alınmadı. Yenidən cəhd edin.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-brand-borderLight pt-4">
+      {folder.posterUrl ? (
+        <img
+          src={fileUrl(folder.posterUrl)}
+          alt=""
+          className="h-20 w-16 rounded-lg border border-brand-borderLight bg-brand-chipBg object-contain"
+        />
+      ) : (
+        <span className="text-sm text-brand-muted">Poster yoxdur, ana səhifədə hazır üzlük görünür.</span>
+      )}
+      <label
+        className={`inline-flex min-h-[40px] cursor-pointer items-center rounded-pill border border-brand-border px-4 text-sm font-medium text-brand-navy hover:bg-brand-hoverBg ${
+          busy ? 'pointer-events-none opacity-60' : ''
+        }`}
+      >
+        {folder.posterUrl ? 'Posteri dəyiş' : 'Poster yüklə'}
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="sr-only"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (file) void run(() => foldersApi.uploadPoster(folder.id, file), 'Poster yükləndi.');
+          }}
+        />
+      </label>
+      {folder.posterUrl && (
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={busy}
+          onClick={() => run(() => foldersApi.removePoster(folder.id), 'Poster silindi.')}
+        >
+          Posteri sil
+        </Button>
+      )}
+      <span className="text-xs text-brand-faint">Şaquli 4:5 (məs. 1080×1350) · maks. 5 MB</span>
     </div>
   );
 }

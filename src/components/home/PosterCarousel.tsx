@@ -1,18 +1,38 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { fileUrl } from '../../api/client';
 import { formatPrice } from '../../lib/format';
-import { trainingCountdown, trainingDateLabel } from '../../lib/trainingDates';
-import { trainingDuration } from '../../lib/trainingDuration';
-import type { Training } from '../../types';
 
 /** Poster neçə millisaniyədən bir dəyişsin. */
 const INTERVAL_MS = 4000;
 const SWIPE_PX = 40;
 
+export interface PosterSlide {
+  id: string;
+  to: string;
+  name: string;
+  /** 4:5 sahəni dolduran şəkil və ya üzlük. */
+  poster: ReactNode;
+  meta: ReactNode;
+  price: number;
+  cta: string;
+}
+
 interface Props {
-  /** Posteri olan aktiv təlimlər, ən yenisi birinci. */
-  trainings: Training[];
+  label: string;
+  items: PosterSlide[];
+  className?: string;
+}
+
+/** Poster şəkli: karuselin 4:5 sahəsinə kəsilmədən yerləşir. */
+export function PosterImage({ src, name }: { src: string; name: string }) {
+  return (
+    <img
+      src={src}
+      alt={`${name} — poster`}
+      draggable={false}
+      className="block aspect-[4/5] w-full rounded-xl object-contain"
+    />
+  );
 }
 
 /** Təlimlər yüklənənə qədər karuselin ölçüsündə boş yer. */
@@ -30,15 +50,15 @@ export function PosterPlaceholder() {
 }
 
 /**
- * Ana səhifədəki posterlər. Bir təlim varsa sabit durur, bir neçəsi varsa öz-özünə sürüşür.
+ * Ana səhifədəki posterlər. Bir dənədirsə sabit durur, bir neçəsi varsa öz-özünə sürüşür.
  * Üstünə gələndə, klaviatura fokusunda və vərəq gizli olanda dayanır; telefonda barmaqla çəkilir.
  */
-export function PosterCarousel({ trainings }: Props) {
-  const count = trainings.length;
+export function PosterCarousel({ label, items, className = '' }: Props) {
+  const count = items.length;
   const many = count > 1;
 
   // Sonda birincinin surəti durur: axırıncıdan birinciyə də geri qaçmadan, irəli sürüşür.
-  const slides = many ? [...trainings, trainings[0]] : trainings;
+  const slides = many ? [...items, items[0]] : items;
 
   const [index, setIndex] = useState(0);
   const [animate, setAnimate] = useState(true);
@@ -92,8 +112,8 @@ export function PosterCarousel({ trainings }: Props) {
 
   return (
     <section
-      aria-label="Yeni təlimlər"
-      className="order-first mx-auto w-full min-w-0 max-w-[400px] lg:order-none"
+      aria-label={label}
+      className={`mx-auto w-full min-w-0 max-w-[400px] ${className}`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={(event) => setPaused(event.target.matches(':focus-visible'))}
@@ -113,35 +133,25 @@ export function PosterCarousel({ trainings }: Props) {
             if (event.target === event.currentTarget) settle();
           }}
         >
-          {slides.map((training, position) => (
+          {slides.map((slide, position) => (
             <Link
-              key={`${training.id}-${position}`}
-              to={`/telimler/${training.id}`}
+              key={`${slide.id}-${position}`}
+              to={slide.to}
               aria-hidden={position !== index}
               tabIndex={position === index ? 0 : -1}
               draggable={false}
               className="block w-full shrink-0 p-3"
             >
-              <img
-                src={training.posterUrl ? fileUrl(training.posterUrl) : undefined}
-                alt={`${training.name} — poster`}
-                draggable={false}
-                className="block aspect-[4/5] w-full rounded-xl object-contain"
-              />
+              {slide.poster}
               <span className="mt-3 block px-1">
                 <span className="block truncate font-heading text-[15px] font-semibold leading-snug text-brand-navy">
-                  {training.name}
+                  {slide.name}
                 </span>
-                <span className="mt-0.5 block text-[13px] text-brand-muted">
-                  {trainingDateLabel(training) ?? trainingDuration(training)}
-                  {trainingCountdown(training) && (
-                    <strong className="font-semibold text-brand-blue"> · {trainingCountdown(training)}</strong>
-                  )}
-                </span>
+                <span className="mt-0.5 block truncate text-[13px] text-brand-muted">{slide.meta}</span>
                 <span className="mt-3 flex items-center justify-between gap-3">
-                  <span className="font-heading text-xl font-bold text-brand-navy">{formatPrice(training.price)}</span>
+                  <span className="font-heading text-xl font-bold text-brand-navy">{formatPrice(slide.price)}</span>
                   <span className="inline-flex h-10 items-center rounded-pill bg-brand-blue px-6 text-sm font-semibold text-white">
-                    Yazıl
+                    {slide.cta}
                   </span>
                 </span>
               </span>
@@ -152,11 +162,11 @@ export function PosterCarousel({ trainings }: Props) {
 
       {many && (
         <div className="mt-2 flex justify-center">
-          {trainings.map((training, position) => (
+          {items.map((item, position) => (
             <button
-              key={training.id}
+              key={item.id}
               type="button"
-              aria-label={`${position + 1}-ci təlim: ${training.name}`}
+              aria-label={`${position + 1}: ${item.name}`}
               aria-current={position === active}
               onClick={() => goTo(position)}
               className="flex h-8 items-center px-1.5"

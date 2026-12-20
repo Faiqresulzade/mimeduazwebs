@@ -5,13 +5,8 @@ import { Icon, type IconName } from '../ui/Icon';
 const tabs: { key: TabKey; to: string; label: string; icon: [IconName, IconName] }[] = [
   { key: 'home', to: '/', label: 'Ana səhifə', icon: ['home', 'home-outline'] },
   { key: 'trainings', to: '/telimler', label: 'Təlimlər', icon: ['school', 'school-outline'] },
+  { key: 'folders', to: '/qovluqlar', label: 'Qovluqlar', icon: ['folder', 'folder-outline'] },
   { key: 'resources', to: '/resurslar', label: 'Resurslar', icon: ['bookshelf', 'bookshelf'] },
-  {
-    key: 'exams',
-    to: '/sinaqlar',
-    label: 'Sınaqlar',
-    icon: ['clipboard-text', 'clipboard-text-outline'],
-  },
   {
     key: 'profile',
     to: '/profil',

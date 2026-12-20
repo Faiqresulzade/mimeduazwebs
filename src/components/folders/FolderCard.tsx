@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { fileUrl } from '../../api/client';
 import { formatDate, formatPrice } from '../../lib/format';
 import type { TeacherFolder } from '../../types';
 import { StatusBadge } from '../ui/Badge';
@@ -13,6 +14,14 @@ interface Props {
 export function FolderCard({ folder, adding, onAddToCart }: Props) {
   return (
     <article className="card card-hover relative flex flex-col">
+      {folder.posterUrl && (
+        <img
+          src={fileUrl(folder.posterUrl)}
+          alt={`${folder.name} — poster`}
+          loading="lazy"
+          className="mb-4 block h-auto w-full rounded-xl"
+        />
+      )}
       <div className="flex items-center justify-between gap-3">
         <StatusBadge tone="info">{folder.subject}</StatusBadge>
         {folder.hasAccess && <StatusBadge tone="free">{formatDate(folder.myAccessUntil)}-dək açıqdır</StatusBadge>}

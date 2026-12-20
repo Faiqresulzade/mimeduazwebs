@@ -352,6 +352,7 @@ export interface TeacherFolder {
   /** Heç almayıbsa null; keçmiş tarix — giriş bitib. */
   myAccessUntil: string | null;
   hasAccess: boolean;
+  posterUrl: string | null;
   guideVideoUrl: string | null;
   /** Aşağıdakılar yalnız girişi aktiv olana gəlir. */
   driveUrl: string | null;
@@ -375,6 +376,7 @@ export interface SaveFolderRequest {
 
 export interface AdminFolder extends SaveFolderRequest {
   id: string;
+  posterUrl: string | null;
   activeMembers: number;
   inCarts: number;
 }

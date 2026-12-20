@@ -1,39 +1,54 @@
+import type { IconName } from '../components/ui/Icon';
+
 /**
  * Backend-dən idarə olunmayan statik məzmun (spec §5.4, §5.6, §6.6, §6.7).
  * Çox nadir dəyişdiyi üçün frontend-də sabit massiv kimi saxlanılır.
  */
 
 export interface HomeSection {
-  number: string;
+  icon: IconName;
   title: string;
   text: string;
   to: string;
 }
 
+/** Saytın əsas bölmələri — ana səhifədəki kartlar (telefonda əsas menyu kimi işləyir). */
 export const homeSections: HomeSection[] = [
   {
-    number: '01',
+    icon: 'school-outline',
     title: 'Təlimlər',
-    text: 'Canlı, onlayn və video formatda təlimlər. Sertifikat daxildir.',
+    text: 'Canlı, onlayn və video təlimlər, sertifikatla.',
     to: '/telimler',
   },
   {
-    number: '02',
+    icon: 'folder-outline',
+    title: 'Müəllim qovluqları',
+    text: 'Fənn üzrə dərsə hazır, redaktə edilən materiallar.',
+    to: '/qovluqlar',
+  },
+  {
+    icon: 'camera-document',
+    title: 'Test yoxlama',
+    text: 'Cavab kartının şəklini çəkin, nəticə özü hesablansın.',
+    to: '/panel/ksq-yoxlama',
+  },
+  {
+    icon: 'bookshelf',
     title: 'Resurs Bankı',
-    text: 'Müəllimlərin hazırladığı iş vərəqləri, testlər və təqdimatlar.',
+    text: 'Müəllimlərin iş vərəqləri, testləri və təqdimatları.',
     to: '/resurslar',
   },
   {
-    number: '03',
-    title: 'Prompt Kitabxanası',
-    text: 'Dərs planı, sual dəsti və valideyn rəyi üçün hazır promptlar.',
-    to: '/promptlar',
+    icon: 'clipboard-text-outline',
+    title: 'Sınaqlar',
+    text: 'Vaxt limitli onlayn sınaqlar və nəticə hesabatı.',
+    to: '/sinaqlar',
   },
   {
-    number: '04',
-    title: 'Haqqımızda',
-    text: 'Platformanın işləmə məntiqi və müəllim rəyləri.',
-    to: '/haqqimizda',
+    icon: 'lightbulb-on-outline',
+    title: 'Prompt Kitabxanası',
+    text: 'Dərs planı və sual dəsti üçün hazır promptlar.',
+    to: '/promptlar',
   },
 ];
 
