@@ -18,7 +18,9 @@ export function CartItemRow({ item, removing, onRemove }: CartItemRowProps) {
             ? 'Təlim'
             : item.itemType === 'Exam'
               ? 'Sınaq'
-              : 'Resurs'}
+              : item.itemType === 'Folder'
+                ? 'Qovluq'
+                : 'Resurs'}
         </StatusBadge>
         <p className="mt-2 font-heading text-[15px] font-semibold text-brand-navy">
           {item.name}

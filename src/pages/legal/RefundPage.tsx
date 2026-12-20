@@ -49,6 +49,7 @@ export default function RefundPage() {
             fikrinizi dəyişdiyiniz, məhsulu səhvən aldığınız və ya artıq lazım olmadığı hallarda;
           </li>
           <li>resurs endirildikdən, video təlimə və ya sınağa başlandıqdan sonra;</li>
+          <li>müəllim qovluğuna giriş verildikdən sonra;</li>
           <li>canlı təlimdə iştirak etmədiyiniz halda (təlim baş tutubsa).</li>
         </ul>
       </LegalSection>

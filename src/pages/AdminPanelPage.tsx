@@ -7,6 +7,7 @@ const tabs: WorkspaceTab[] = [
   { to: '/admin/sinaqlar', label: 'Sınaq moderasiyası' },
   { to: '/admin/muellim-tesdiqi', label: 'Müəllim təsdiqi' },
   { to: '/admin/telimler', label: 'Təlimlər' },
+  { to: '/admin/qovluqlar', label: 'Müəllim qovluqları' },
   { to: '/admin/istifadeciler', label: 'İstifadəçilər' },
   { to: '/admin/satis', label: 'Satış və komissiya' },
   { to: '/admin/odenisler', label: 'Müəllif ödənişləri' },

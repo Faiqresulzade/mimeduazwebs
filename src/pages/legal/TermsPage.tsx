@@ -42,6 +42,10 @@ export default function TermsPage() {
             vəsaitlər (PDF, DOCX, PPTX fayllar, video və ya xarici link).
           </li>
           <li>
+            <strong>Müəllim qovluqları:</strong> fənn üzrə hazır materialların Google Drive qovluğuna
+            müddətli giriş.
+          </li>
+          <li>
             <strong>Sınaqlar:</strong> vaxt limitli onlayn imtahanlar və nəticə hesabatı.
           </li>
           <li>
@@ -89,6 +93,10 @@ export default function TermsPage() {
               Ödəniş təhlükəsizliyi
             </Link>
             ).
+          </li>
+          <li>
+            Müəllim qovluğuna giriş bir dəfəlik ödənişdir: müddət bitəndə kartdan avtomatik pul
+            çıxılmır.
           </li>
           <li>Pulsuz məhsullar üçün ödəniş tələb olunmur.</li>
         </ul>
@@ -178,6 +186,7 @@ export default function TermsPage() {
           Alınan və ya endirilən materialı öz sinfinizdə sərbəst işlədə, müəllifin adını saxlamaq
           şərti ilə çap edib şagirdlərinizə paylaya bilərsiniz. Materialın kommersiya məqsədilə
           yenidən satışı, başqa platformalarda yayımlanması və müəllif adının silinməsi qadağandır.
+          Müəllim qovluğunun linkini və girişini başqasına vermək olmaz.
         </p>
       </LegalSection>
 

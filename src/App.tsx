@@ -9,6 +9,8 @@ const HomePage = lazy(() => import('./pages/HomePage'));
 const TrainingsPage = lazy(() => import('./pages/TrainingsPage'));
 const TrainingDetailPage = lazy(() => import('./pages/TrainingDetailPage'));
 const TrainingLessonsPage = lazy(() => import('./pages/TrainingLessonsPage'));
+const FoldersPage = lazy(() => import('./pages/FoldersPage'));
+const FolderDetailPage = lazy(() => import('./pages/FolderDetailPage'));
 const ExamsPage = lazy(() => import('./pages/ExamsPage'));
 const ExamDetailPage = lazy(() => import('./pages/ExamDetailPage'));
 const ExamRunPage = lazy(() => import('./pages/ExamRunPage'));
@@ -46,6 +48,8 @@ const MyCertificatesTab = lazy(
 );
 const EarningsTab = lazy(() => import('./components/workspace/teacher/EarningsTab'));
 const ExamBuilderTab = lazy(() => import('./components/workspace/teacher/ExamBuilderTab'));
+const MyFoldersTab = lazy(() => import('./components/workspace/teacher/MyFoldersTab'));
+const FoldersTab = lazy(() => import('./components/workspace/admin/FoldersTab'));
 const PurchasedTab = lazy(() => import('./components/workspace/teacher/PurchasedTab'));
 const KsqTab = lazy(() => import('./components/workspace/teacher/KsqTab'));
 
@@ -76,6 +80,8 @@ export default function App() {
           <Route index element={<HomePage />} />
           <Route path="telimler" element={<TrainingsPage />} />
           <Route path="telimler/:id" element={<TrainingDetailPage />} />
+          <Route path="qovluqlar" element={<FoldersPage />} />
+          <Route path="qovluqlar/:id" element={<FolderDetailPage />} />
           <Route path="sinaqlar" element={<ExamsPage />} />
           <Route path="sinaqlar/:id" element={<ExamDetailPage />} />
           <Route path="resurslar" element={<ResourcesPage />} />
@@ -131,6 +137,7 @@ export default function App() {
           <Route path="panel" element={<TeacherPanelPage />}>
             <Route index element={<PanelIndex kind="teacher" />} />
             <Route path="telimlerim" element={<MyTrainingsTab />} />
+            <Route path="qovluqlarim" element={<MyFoldersTab />} />
             <Route path="aldiqlarim" element={<PurchasedTab />} />
             <Route path="resurslarim" element={<MyResourcesTab />} />
             <Route path="yukle" element={<UploadTab />} />
@@ -151,6 +158,7 @@ export default function App() {
             <Route path="moderasiya" element={<ModerationTab />} />
             <Route path="sinaqlar" element={<AdminExamsTab />} />
             <Route path="telimler" element={<AdminTrainingsTab />} />
+            <Route path="qovluqlar" element={<FoldersTab />} />
             <Route path="muellim-tesdiqi" element={<VerificationsTab />} />
             <Route path="istifadeciler" element={<UsersTab />} />
             <Route path="satis" element={<SalesTab />} />

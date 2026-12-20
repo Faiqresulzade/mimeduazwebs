@@ -42,7 +42,7 @@ export function PhoneForm({ onSaved, submitLabel = 'Davam et' }: { onSaved?: () 
         maxLength={25}
         onChange={(event) => setPhone(event.target.value)}
         placeholder="050 123 45 67"
-        hint="Yalnız yazıldığınız təlimlə bağlı əlaqə üçündür. Saytda görünmür və başqasına verilmir."
+        hint="Yalnız aldığınız təlim və ya qovluqla bağlı əlaqə üçündür. Saytda görünmür və başqasına verilmir."
       />
       <ErrorNote message={error} />
       <Button type="submit" fullWidth disabled={saving}>

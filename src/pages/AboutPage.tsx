@@ -65,12 +65,15 @@ export default function AboutPage() {
               <strong>Resurs Bankı</strong> — ödənişli dərs materialını əldə etmək;
             </li>
             <li>
+              <strong>Müəllim qovluqları</strong> — hazır materiallara müddətli giriş almaq;
+            </li>
+            <li>
               <strong>Sınaqlar</strong> — ödənişli onlayn sınaqda iştirak etmək.
             </li>
           </ul>
           <p>
             Qeydiyyat, pulsuz materiallar və platformaya qoşulmaq <strong>ödənişsizdir</strong> —
-            aylıq abunə haqqı yoxdur. Qiymət hər məhsulun səhifəsində manatla (AZN) göstərilir və
+            məcburi abunə haqqı və avtomatik ödəniş yoxdur. Qiymət hər məhsulun səhifəsində manatla (AZN) göstərilir və
             ödəniş səbətdən bank kartı ilə, AzeriCard-ın təhlükəsiz səhifəsində edilir.
           </p>
           <p className="rounded-xl bg-brand-chipBg p-3 font-medium text-brand-navy">
@@ -102,7 +105,7 @@ export default function AboutPage() {
           </div>
           <div className="rounded-xl bg-brand-chipBg p-4">
             <p className="font-heading text-2xl font-bold text-brand-navy">0 ₼</p>
-            <p className="mt-1 text-[13px] text-brand-muted">Aylıq abunə</p>
+            <p className="mt-1 text-[13px] text-brand-muted">Müəllifə aylıq haqq</p>
           </div>
         </div>
 

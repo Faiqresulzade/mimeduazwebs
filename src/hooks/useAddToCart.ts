@@ -7,6 +7,9 @@ import { useAuth } from './useAuth';
 import { useCart } from './useCart';
 import { useToast } from './useToast';
 
+/** Alışdan sonra müəllimlə əlaqə saxlanılan məhsullar. */
+export const needsPhoneFor = (itemType: ItemType) => itemType === 'Training' || itemType === 'Folder';
+
 /**
  * "Səbətə əlavə et" davranışının tək mərkəzi:
  * login yoxlaması + backend biznes qaydalarının (400/409) toast-a çevrilməsi.
@@ -28,9 +31,9 @@ export function useAddToCart() {
         return;
       }
 
-      // Təlim iştirakçısı ilə əlaqə saxlanılmalıdır — nömrəsiz yazılmaq olmur.
-      if (itemType === 'Training' && !hasPhone && !(await askPhone())) {
-        toast('Təlimə yazılmaq üçün əlaqə nömrəsi lazımdır.');
+      // Təlim iştirakçısı və qovluq üzvü ilə əlaqə saxlanılmalıdır — nömrəsiz olmur.
+      if (needsPhoneFor(itemType) && !hasPhone && !(await askPhone())) {
+        toast('Davam etmək üçün əlaqə nömrəsi lazımdır.');
         return;
       }
 

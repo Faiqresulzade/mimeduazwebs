@@ -45,10 +45,10 @@ export function PhonePromptProvider({ children }: { children: ReactNode }) {
         >
           <div className="card w-full max-w-md" onClick={(event) => event.stopPropagation()}>
             <h2 id="phone-prompt-title" className="font-heading text-xl font-bold text-brand-navy">
-              Təlimə qeydiyyat
+              Əlaqə nömrəniz
             </h2>
             <p className="mb-4 mt-2 text-sm leading-relaxed text-brand-ink">
-              Təlimin vaxtı və qoşulma məlumatı üçün əlaqə nömrənizi yazın. Bir dəfə soruşulur.
+              Təlim və ya qovluqla bağlı sizinlə əlaqə saxlamağımız üçün nömrənizi yazın. Bir dəfə soruşulur.
             </p>
             <PhoneForm onSaved={() => close(true)} />
             <button

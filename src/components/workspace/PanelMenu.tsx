@@ -8,6 +8,7 @@ import { BecomeAuthorPrompt } from './teacher/BecomeAuthorPrompt';
 
 const learnerItems: MenuItem[] = [
   { key: 'trainings', label: 'Təlimlərim', icon: 'school-outline', to: '/panel/telimlerim' },
+  { key: 'folders', label: 'Qovluqlarım', icon: 'folder-outline', to: '/panel/qovluqlarim' },
   { key: 'purchased', label: 'Aldıqlarım', icon: 'shopping-outline', to: '/panel/aldiqlarim' },
   { key: 'certs', label: 'Sertifikatlarım', icon: 'certificate', to: '/panel/sertifikatlarim' },
 ];
@@ -132,6 +133,7 @@ function AdminPanelMenu() {
             to: '/admin/muellim-tesdiqi',
           },
           { key: 'trainings', label: 'Təlimlər', icon: 'school-outline', to: '/admin/telimler' },
+          { key: 'folders', label: 'Müəllim qovluqları', icon: 'folder-outline', to: '/admin/qovluqlar' },
           {
             key: 'users',
             label: 'İstifadəçilər',

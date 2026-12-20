@@ -82,6 +82,11 @@ export default function PaymentResultPage() {
         </p>
         <Receipt order={order} />
         <div className="mt-5 flex flex-wrap gap-2">
+          {order.items.some((item) => item.itemType === 'Folder') && (
+            <Link to="/panel/qovluqlarim">
+              <Button>Qovluqlarım</Button>
+            </Link>
+          )}
           <Link to="/panel/aldiqlarim">
             <Button>Aldıqlarım</Button>
           </Link>

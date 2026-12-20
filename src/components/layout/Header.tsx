@@ -10,6 +10,7 @@ import { Button } from '../ui/Button';
 const navItems = [
   { to: '/telimler', label: 'Təlimlər' },
   { to: '/resurslar', label: 'Resurs Bankı' },
+  { to: '/qovluqlar', label: 'Qovluqlar' },
   { to: '/sinaqlar', label: 'Sınaqlar' },
   { to: '/promptlar', label: 'Prompt Kitabxanası' },
   { to: '/haqqimizda', label: 'Haqqımızda' },
@@ -53,7 +54,7 @@ export function Header() {
   }
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `whitespace-nowrap rounded-pill px-2.5 py-2 text-sm font-medium transition ${
+    `whitespace-nowrap rounded-pill px-2 py-2 text-sm font-medium transition xl:px-2.5 ${
       isActive
         ? 'bg-brand-chipBg text-brand-blue'
         : 'text-brand-slate hover:bg-brand-hoverBg hover:text-brand-blue'

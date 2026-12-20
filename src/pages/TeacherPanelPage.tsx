@@ -5,6 +5,7 @@ import type { WorkspaceTab } from '../components/workspace/TabBar';
 /** Şagird hesabı material satmır — müəllif bölmələri yalnız icazəsi olana göstərilir. */
 const learnerTabs: WorkspaceTab[] = [
   { to: '/panel/telimlerim', label: 'Təlimlərim' },
+  { to: '/panel/qovluqlarim', label: 'Qovluqlarım' },
   { to: '/panel/aldiqlarim', label: 'Aldıqlarım' },
   { to: '/panel/sertifikatlarim', label: 'Sertifikatlarım' },
 ];

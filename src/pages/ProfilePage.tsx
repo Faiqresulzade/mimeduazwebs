@@ -18,6 +18,7 @@ const roleLabels: Record<UserRole, { label: string; tone: 'neutral' | 'info' | '
 };
 
 const general: MenuItem[] = [
+  { key: 'folders', label: 'Müəllim qovluqları', icon: 'folder-outline', to: '/qovluqlar' },
   {
     key: 'verify',
     label: 'Sertifikat yoxlama',
@@ -86,6 +87,7 @@ export default function ProfilePage() {
                   icon: 'school-outline',
                   to: '/panel/telimlerim',
                 },
+                { key: 'myFolders', label: 'Qovluqlarım', icon: 'folder-outline', to: '/panel/qovluqlarim' },
                 {
                   key: 'purchased',
                   label: 'Aldıqlarım',

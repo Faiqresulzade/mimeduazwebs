@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { blogApi, statsApi, trainingsApi } from '../api';
 import { Hero } from '../components/home/Hero';
+import { FoldersSection } from '../components/home/FoldersSection';
 import { SectionCards } from '../components/home/SectionCards';
 import { CertificateCheck } from '../components/home/CertificateCheck';
 import { FaqAccordion } from '../components/home/FaqAccordion';
@@ -75,6 +76,7 @@ export default function HomePage() {
     <>
       <Hero stats={stats} latest={latest} />
       <SectionCards />
+      <FoldersSection />
       <Testimonials />
       <CertificateCheck />
       <InstagramBand />

@@ -15,7 +15,7 @@ export type FileResourceType = 'WorkSheet' | 'Presentation' | 'Test' | 'MethodGu
 export type LinkResourceType = 'Video' | 'ExternalLink';
 export type ResourceStatus = 'Pending' | 'Approved' | 'Rejected';
 export type TrainingFormat = 'Live' | 'Online' | 'Video' | 'Hybrid';
-export type ItemType = 'Resource' | 'Training' | 'Exam';
+export type ItemType = 'Resource' | 'Training' | 'Exam' | 'Folder';
 export type UserRole = 'Student' | 'Teacher' | 'Admin';
 export type AccountType = 'Student' | 'Teacher';
 export type EnrollmentStatus = 'InProgress' | 'Completed';
@@ -337,6 +337,59 @@ export interface LessonInput {
 export interface SaveLessonsRequest {
   mode: 'append' | 'replace';
   lessons: LessonInput[];
+}
+
+/* ---------- Müəllim qovluqları ---------- */
+
+export interface TeacherFolder {
+  id: string;
+  name: string;
+  subject: string;
+  description: string;
+  contents: string[];
+  price: number;
+  durationDays: number;
+  /** Heç almayıbsa null; keçmiş tarix — giriş bitib. */
+  myAccessUntil: string | null;
+  hasAccess: boolean;
+  /** Aşağıdakılar yalnız girişi aktiv olana gəlir. */
+  driveUrl: string | null;
+  groupUrl: string | null;
+  driveEmail: string | null;
+}
+
+export interface SaveFolderRequest {
+  name: string;
+  subject: string;
+  description: string;
+  contents: string[];
+  price: number;
+  durationDays: number;
+  driveUrl: string | null;
+  groupUrl: string | null;
+  isPublished: boolean;
+}
+
+export interface AdminFolder extends SaveFolderRequest {
+  id: string;
+  activeMembers: number;
+  inCarts: number;
+}
+
+export interface FolderMember {
+  membershipId: string;
+  userId: string;
+  fullName: string;
+  email: string | null;
+  driveEmail: string;
+  phone: string | null;
+  expiresAt: string;
+  isActive: boolean;
+}
+
+export interface FolderMembers {
+  members: FolderMember[];
+  inCarts: { userId: string; fullName: string; email: string | null; phone: string | null; addedAt: string }[];
 }
 
 /* ---------- Cart & orders ---------- */

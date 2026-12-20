@@ -60,10 +60,10 @@ export default function PrivacyPage() {
               uçotu üçün. Kart nömrəsi toplanmır.
             </li>
             <li>
-              <strong>Əlaqə nömrəsi:</strong> təlimə yazılanda istənilir və yalnız yazıldığınız
-              təlimlə bağlı əlaqə (vaxt, qoşulma, ödəniş) üçün istifadə olunur. Onu yalnız
+              <strong>Əlaqə nömrəsi:</strong> təlim və ya müəllim qovluğu alanda istənilir və yalnız həmin
+              alışla bağlı əlaqə (vaxt, qoşulma, ödəniş) üçün istifadə olunur. Onu yalnız
               administrator görür; reklam üçün istifadə edilmir və üçüncü tərəfə verilmir. Administrator
-              təlimi səbətinə əlavə edənlərin də adını və nömrəsini görür.
+              məhsulu səbətinə əlavə edənlərin də adını və nömrəsini görür.
             </li>
             <li>
               <strong>Müəllim təsdiqi:</strong> ödənişli material satmaq istəyən müəllimdən ad,

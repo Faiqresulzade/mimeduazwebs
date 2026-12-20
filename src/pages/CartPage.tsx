@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { paymentsApi } from '../api';
 import { useAuth } from '../hooks/useAuth';
+import { needsPhoneFor } from '../hooks/useAddToCart';
 import { useCart } from '../hooks/useCart';
 import { useToast } from '../hooks/useToast';
 import { apiErrorMessage } from '../hooks/useApiError';
@@ -50,7 +51,7 @@ export default function CartPage() {
   const isFree = total <= 0;
   const paymentsEnabled = config?.enabled ?? false;
   // Nömrə qaydasından əvvəl səbətə atılan təlimlər üçün.
-  const needsPhone = !user?.phoneNumber && items.some((item) => item.itemType === 'Training');
+  const needsPhone = !user?.phoneNumber && items.some((item) => needsPhoneFor(item.itemType));
   const canSubmit = !needsPhone && (isFree || (paymentsEnabled && acceptTerms && acceptDigital));
 
   async function handleRemove(cartItemId: string) {

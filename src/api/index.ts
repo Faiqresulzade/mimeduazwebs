@@ -3,6 +3,7 @@ export { authApi } from './auth';
 export { resourcesApi } from './resources';
 export { trainingsApi } from './trainings';
 export { cartApi } from './cart';
+export { foldersApi } from './folders';
 export { ordersApi } from './orders';
 export { quizApi } from './quiz';
 export { certificatesApi, certificateDocumentUrl } from './certificates';
