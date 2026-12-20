@@ -12,7 +12,7 @@ export function FolderCover({ folder }: { folder: TeacherFolder }) {
       <span>
         <span className="line-clamp-5 block font-heading text-2xl font-bold leading-tight">{folder.name}</span>
         <span className="mt-4 block space-y-1.5 text-[13px] text-white/85">
-          {folder.contents.slice(1, 5).map((line, index) => (
+          {folder.contents.slice(0, 4).map((line, index) => (
             <span key={index} className="block truncate">
               • {line}
             </span>
