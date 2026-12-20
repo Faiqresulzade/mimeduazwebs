@@ -13,13 +13,13 @@ interface HeroProps {
   latest: Training[] | null;
 }
 
-function trainingSlide(training: Training): PosterSlide {
+function trainingSlide(training: Training, index: number): PosterSlide {
   const countdown = trainingCountdown(training);
   return {
     id: training.id,
     to: `/telimler/${training.id}`,
     name: training.name,
-    poster: <PosterImage src={fileUrl(training.posterUrl ?? '')} name={training.name} />,
+    poster: <PosterImage src={fileUrl(training.posterUrl ?? '')} name={training.name} first={index === 0} />,
     meta: (
       <>
         {trainingDateLabel(training) ?? trainingDuration(training)}

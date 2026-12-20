@@ -24,12 +24,16 @@ interface Props {
 }
 
 /** Poster şəkli: karuselin 4:5 sahəsinə kəsilmədən yerləşir. */
-export function PosterImage({ src, name }: { src: string; name: string }) {
+export function PosterImage({ src, name, first = false }: { src: string; name: string; first?: boolean }) {
   return (
     <img
       src={src}
       alt={`${name} — poster`}
       draggable={false}
+      // İlk poster ekranda dərhal görünür — brauzer onu birinci yükləsin.
+      fetchPriority={first ? 'high' : 'auto'}
+      loading={first ? 'eager' : 'lazy'}
+      decoding="async"
       className="block aspect-[4/5] w-full rounded-xl object-contain"
     />
   );

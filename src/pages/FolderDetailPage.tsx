@@ -72,8 +72,8 @@ export default function FolderDetailPage() {
               </ul>
             </div>
           )}
-          {/* Qoşulma qaydası yalnız daxil olmuş müəllimə görünür. */}
-          {user && !folder.hasAccess && <JoinGuide folder={folder} />}
+          {/* Drive qaydası yalnız yoxlamadan keçmiş müəllimə görünür. */}
+          {folder.eligibility === 'Ok' && !folder.hasAccess && <JoinGuide folder={folder} />}
         </div>
 
         {/* Girişi olanda Gmail və Drive telefonda səhifənin əvvəlində dursun. */}
@@ -219,8 +219,6 @@ function AccessCard({ folder, onChange }: { folder: TeacherFolder; onChange: (fo
 }
 
 const joinSteps = [
-  ['Diplomunuzu göndərin', 'Qovluğun fənni ilə eyni ixtisas lazımdır. Sənədi yalnız administrator görür, sonra silinir.'],
-  ['Video zəngə cavab verin', 'WhatsApp-da bir neçə dəqiqəlik zəng: diplomun əslini göstərirsiniz. Bir dəfə olur.'],
   ['Ödəniş edin', 'Qovluğu səbətə əlavə edib kartla ödəyin.'],
   [
     'Gmail hesabınızı yazın',
@@ -234,7 +232,7 @@ const joinSteps = [
 function JoinGuide({ folder }: { folder: TeacherFolder }) {
   return (
     <div className="card">
-      <h2 className="font-heading text-lg font-bold text-brand-navy">Qovluğa necə qoşulmalı</h2>
+      <h2 className="font-heading text-lg font-bold text-brand-navy">İxtisasınız təsdiqlənib — qoşulma qaydası</h2>
       {folder.guideVideoUrl && <VideoEmbed url={folder.guideVideoUrl} title="Qovluğa qoşulma təlimatı" />}
       <ol className="mt-4 space-y-4">
         {joinSteps.map(([title, text], index) => (

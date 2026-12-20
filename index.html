@@ -15,6 +15,24 @@
     <meta property="og:image" content="https://mimedu.az/logo.png" />
     <meta property="og:description" content="mimedu.az — müəllimlər üçün təlim, resurs bankı və sertifikat platforması." />
 
+    <!-- Posterlər və məlumat backend-dən gəlir: bağlantı JS yüklənənə qədər açılsın. -->
+    <link rel="preconnect" href="%VITE_API_ORIGIN%" crossorigin />
+    <link rel="dns-prefetch" href="%VITE_API_ORIGIN%" />
+    <script>
+      // Ana səhifədə əvvəlki girişdən yadda qalan ilk poster saytın kodunu gözləmədən yüklənməyə başlayır.
+      try {
+        if (location.pathname === '/') {
+          var p = JSON.parse(localStorage.getItem('mimedu.home.posters') || '[]');
+          var first = p.filter(function (t) { return t && t.posterUrl; })[0];
+          if (first) {
+            var l = document.createElement('link');
+            l.rel = 'preload'; l.as = 'image'; l.href = '%VITE_API_ORIGIN%' + first.posterUrl;
+            l.setAttribute('fetchpriority', 'high');
+            document.head.appendChild(l);
+          }
+        }
+      } catch (e) {}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
