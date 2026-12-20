@@ -66,6 +66,10 @@ export default function PrivacyPage() {
               məhsulu səbətinə əlavə edənlərin də adını və nömrəsini görür.
             </li>
             <li>
+              <strong>Gmail hesabı:</strong> müəllim qovluğu alanda yazılır və yalnız Google Drive
+              qovluğuna giriş vermək üçün istifadə olunur.
+            </li>
+            <li>
               <strong>Müəllim təsdiqi:</strong> ödənişli material satmaq istəyən müəllimdən ad,
               soyad, fənn, məktəb və ixtisasını təsdiq edən sənəd (diplom, sertifikat və ya arayış)
               istənilir. Sənədə yalnız administrator baxır və o, qərardan sonra serverdən silinir;

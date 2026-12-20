@@ -8,6 +8,7 @@ import { ErrorNote } from '../components/ui/ErrorNote';
 import { Icon } from '../components/ui/Icon';
 import { Input } from '../components/ui/Input';
 import { Spinner } from '../components/ui/Spinner';
+import { VideoEmbed } from '../components/ui/VideoEmbed';
 import { whatsappLink } from '../data/social';
 import { useAddToCart } from '../hooks/useAddToCart';
 import { apiErrorMessage } from '../hooks/useApiError';
@@ -70,9 +71,11 @@ export default function FolderDetailPage() {
               </ul>
             </div>
           )}
+          <JoinGuide folder={folder} />
         </div>
 
-        <aside className="space-y-5 lg:sticky lg:top-24">
+        {/* Girişi olanda Gmail və Drive telefonda səhifənin əvvəlində dursun. */}
+        <aside className={`space-y-5 lg:sticky lg:top-24 ${folder.hasAccess ? 'order-first lg:order-none' : ''}`}>
           {folder.hasAccess && <AccessCard folder={folder} onChange={setFolder} />}
           <div className="card">
             {expired && (
@@ -109,8 +112,11 @@ export default function FolderDetailPage() {
 function AccessCard({ folder, onChange }: { folder: TeacherFolder; onChange: (folder: TeacherFolder) => void }) {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [editing, setEditing] = useState(false);
-  const [email, setEmail] = useState(folder.driveEmail ?? '');
+  const [editing, setEditing] = useState(folder.driveEmail === null);
+  // Qeydiyyat e-poçtu Gmail-dirsə hazır yazılır, müəllim yoxlayıb saxlayır.
+  const [email, setEmail] = useState(
+    folder.driveEmail ?? (user?.email?.toLowerCase().endsWith('@gmail.com') ? user.email : ''),
+  );
   const [saving, setSaving] = useState(false);
 
   // Köməkçi müəllimi ödəniş edənlərin siyahısı ilə tutuşdura bilsin deyə məlumat hazır yazılır.
@@ -127,7 +133,7 @@ function AccessCard({ folder, onChange }: { folder: TeacherFolder; onChange: (fo
     try {
       onChange(await foldersApi.setDriveEmail(folder.id, email.trim()));
       setEditing(false);
-      toast('Google hesabı saxlanıldı.');
+      toast('Gmail hesabınız saxlanıldı.');
     } catch (err) {
       toast(apiErrorMessage(err, 'Saxlanmadı.'));
     } finally {
@@ -137,43 +143,112 @@ function AccessCard({ folder, onChange }: { folder: TeacherFolder; onChange: (fo
 
   return (
     <div className="card">
-      <h2 className="font-heading text-lg font-bold text-brand-navy">Qovluq sizin üçün açıqdır</h2>
+      <h2 className="font-heading text-lg font-bold text-brand-navy">
+        {folder.driveEmail ? 'Qovluq sizin üçün açıqdır' : 'Son addım: Gmail hesabınız'}
+      </h2>
       <p className="mt-1 text-[13px] text-brand-muted">Giriş {formatDate(folder.myAccessUntil)} tarixinədək.</p>
-      <div className="mt-4 space-y-2">
-        {folder.driveUrl && (
-          <a href={folder.driveUrl} target="_blank" rel="noopener noreferrer" className={buttonClasses('primary', 'md', true)}>
-            Drive qovluğunu aç
-          </a>
-        )}
-        {folder.contactPhone && (
-          <a href={whatsappLink(folder.contactPhone, groupRequest)} target="_blank" rel="noopener noreferrer" className={buttonClasses('secondary', 'md', true)}>
-            WhatsApp qrupuna əlavə olun
-          </a>
-        )}
-      </div>
+
       {editing ? (
         <form onSubmit={save} className="mt-4 space-y-3">
+          <p className="rounded-xl bg-brand-chipBg p-3 text-[13px] leading-relaxed text-brand-ink">
+            Qovluq Google Drive-dadır və yalnız burada yazdığınız hesaba açılacaq. Saytda başqa e-poçtla
+            qeydiyyatdan keçmisinizsə, buraya telefonunuzda və ya kompüterinizdə{' '}
+            <strong>Google Drive-a daxil olduğunuz Gmail-i</strong> yazın.
+          </p>
           <Input
             name="driveEmail"
             type="email"
             required
-            label="Google hesabınız (Gmail)"
+            autoComplete="email"
+            label="Gmail hesabınız"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
+            placeholder="adiniz@gmail.com"
           />
-          <Button type="submit" size="sm" disabled={saving}>
-            {saving ? 'Saxlanılır…' : 'Saxla'}
+          <Button type="submit" fullWidth disabled={saving}>
+            {saving ? 'Saxlanılır…' : 'Gmail-i saxla'}
           </Button>
         </form>
       ) : (
-        <p className="mt-4 text-[13px] leading-relaxed text-brand-muted">
-          Drive girişi <strong className="break-all text-brand-navy">{folder.driveEmail}</strong> hesabına verilir.
-          Drive icazə istəsə, girişin əlavə olunmasını gözləyin.{' '}
-          <button type="button" className="font-semibold text-brand-blue" onClick={() => setEditing(true)}>
-            Gmail-i dəyiş
-          </button>
-        </p>
+        <>
+          <p className="mt-4 text-[13px] leading-relaxed text-brand-ink">
+            Drive-a bu hesabla daxil olun: <strong className="break-all text-brand-navy">{folder.driveEmail}</strong>{' '}
+            <button type="button" className="font-semibold text-brand-blue" onClick={() => setEditing(true)}>
+              Dəyiş
+            </button>
+          </p>
+          <div className="mt-4 space-y-2">
+            {folder.driveUrl && (
+              <a
+                href={folder.driveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonClasses('primary', 'md', true)}
+              >
+                Drive qovluğunu aç
+              </a>
+            )}
+            {folder.contactPhone && (
+              <a
+                href={whatsappLink(folder.contactPhone, groupRequest)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonClasses('secondary', 'md', true)}
+              >
+                WhatsApp qrupuna əlavə olun
+              </a>
+            )}
+          </div>
+          <p className="mt-3 text-[13px] leading-relaxed text-brand-muted">
+            Drive «Giriş lazımdır» yazsa, «Giriş istəyin» düyməsini basın — 1 iş günü ərzində təsdiqləyirik.
+          </p>
+        </>
       )}
+    </div>
+  );
+}
+
+const joinSteps = [
+  ['Ödəniş edin', 'Qovluğu səbətə əlavə edib kartla ödəyin.'],
+  [
+    'Gmail hesabınızı yazın',
+    'Ödənişdən sonra bu səhifədə Gmail üçün xana açılır. Google Drive-da işlətdiyiniz hesabı yazın: saytdakı e-poçtunuzdan fərqli ola bilər.',
+  ],
+  ['Drive qovluğunu açın', 'Drive-a həmin Gmail ilə daxil olun. Giriş 1 iş günü ərzində təsdiqlənir.'],
+  ['WhatsApp qrupuna yazılın', 'Düyməni basıb hazır mesajı göndərin, sizi qrupa əlavə edək.'],
+];
+
+/** Qoşulma qaydası — alışdan əvvəl də görünür ki, müəllim Gmail lazım olduğunu bilsin. */
+function JoinGuide({ folder }: { folder: TeacherFolder }) {
+  return (
+    <div className="card">
+      <h2 className="font-heading text-lg font-bold text-brand-navy">Qovluğa necə qoşulmalı</h2>
+      {folder.guideVideoUrl && <VideoEmbed url={folder.guideVideoUrl} title="Qovluğa qoşulma təlimatı" />}
+      <ol className="mt-4 space-y-4">
+        {joinSteps.map(([title, text], index) => (
+          <li key={title} className="flex gap-3">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-chipBg font-heading text-sm font-bold text-brand-blue">
+              {index + 1}
+            </span>
+            <div className="min-w-0 text-sm leading-relaxed">
+              <p className="font-heading font-semibold text-brand-navy">{title}</p>
+              <p className="text-brand-muted">{text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-4 text-[13px] text-brand-muted">
+        Gmail hesabınız yoxdursa,{' '}
+        <a
+          href="https://accounts.google.com/signup"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold text-brand-blue"
+        >
+          pulsuz yaradın
+        </a>
+        .
+      </p>
     </div>
   );
 }

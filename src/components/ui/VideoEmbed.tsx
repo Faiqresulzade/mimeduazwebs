@@ -18,6 +18,9 @@ function toEmbedUrl(url: string): string | null {
         return id ? `https://www.youtube.com/embed/${id}` : null;
       }
       if (parsed.pathname.startsWith('/embed/')) return url;
+      if (parsed.pathname.startsWith('/shorts/')) {
+        return `https://www.youtube.com/embed/${parsed.pathname.split('/')[2]}`;
+      }
     }
 
     if (host === 'vimeo.com') {

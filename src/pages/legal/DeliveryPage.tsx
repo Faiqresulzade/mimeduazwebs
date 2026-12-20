@@ -57,7 +57,7 @@ export default function DeliveryPage() {
           <Link to="/panel/qovluqlarim" className={link}>
             Qovluqlarım
           </Link>{' '}
-          bölməsində açılır, Google hesabınıza isə 1 iş günü ərzində giriş icazəsi verilir. Ödəniş
+          bölməsində açılır. Orada yazdığınız Gmail hesabına 1 iş günü ərzində giriş icazəsi verilir. Ödəniş
           avtomatik təkrarlanmır: müddət bitəndə giriş bağlanır, istəsəniz yenidən alırsınız.
         </p>
       </LegalSection>

@@ -61,7 +61,7 @@ export function FolderMembersPanel({ folder, onChange }: { folder: AdminFolder; 
   }
 
   async function copyEmails() {
-    const emails = (data?.members ?? []).filter((m) => m.isActive).map((m) => m.driveEmail);
+    const emails = (data?.members ?? []).flatMap((m) => (m.isActive && m.driveEmail ? [m.driveEmail] : []));
     try {
       await navigator.clipboard.writeText(emails.join(', '));
       toast('E-poçtlar kopyalandı — Drive-da «Paylaş»a yapışdırın.');
@@ -101,7 +101,7 @@ export function FolderMembersPanel({ folder, onChange }: { folder: AdminFolder; 
         <>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
             <h4 className="font-heading text-[15px] font-semibold text-brand-navy">Üzvlər ({data.members.length})</h4>
-            {data.members.some((m) => m.isActive) && (
+            {data.members.some((m) => m.isActive && m.driveEmail) && (
               <Button size="sm" variant="secondary" onClick={copyEmails}>
                 Aktivlərin Gmail-ini kopyala
               </Button>
@@ -121,7 +121,8 @@ export function FolderMembersPanel({ folder, onChange }: { folder: AdminFolder; 
                       </StatusBadge>
                     </p>
                     <p className="mt-1 break-words text-xs text-brand-muted">
-                      <Phone value={m.phone} /> · Drive: {m.driveEmail}
+                      <Phone value={m.phone} /> ·{' '}
+                      {m.driveEmail ? `Gmail: ${m.driveEmail}` : 'Gmail-ini hələ yazmayıb'} · Saytda: {m.email ?? '—'}
                     </p>
                   </div>
                   <Button size="sm" variant="ghost" onClick={() => remove(m)}>

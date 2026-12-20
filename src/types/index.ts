@@ -352,9 +352,11 @@ export interface TeacherFolder {
   /** Heç almayıbsa null; keçmiş tarix — giriş bitib. */
   myAccessUntil: string | null;
   hasAccess: boolean;
+  guideVideoUrl: string | null;
   /** Aşağıdakılar yalnız girişi aktiv olana gəlir. */
   driveUrl: string | null;
   contactPhone: string | null;
+  /** null — Gmail hələ yazılmayıb. */
   driveEmail: string | null;
 }
 
@@ -367,6 +369,7 @@ export interface SaveFolderRequest {
   durationDays: number;
   driveUrl: string | null;
   contactPhone: string | null;
+  guideVideoUrl: string | null;
   isPublished: boolean;
 }
 
@@ -381,7 +384,7 @@ export interface FolderMember {
   userId: string;
   fullName: string;
   email: string | null;
-  driveEmail: string;
+  driveEmail: string | null;
   phone: string | null;
   expiresAt: string;
   isActive: boolean;

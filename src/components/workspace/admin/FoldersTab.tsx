@@ -122,6 +122,7 @@ function FolderForm({
   const [days, setDays] = useState(String(folder?.durationDays ?? 30));
   const [driveUrl, setDriveUrl] = useState(folder?.driveUrl ?? '');
   const [contactPhone, setContactPhone] = useState(folder?.contactPhone ?? '');
+  const [guideVideoUrl, setGuideVideoUrl] = useState(folder?.guideVideoUrl ?? '');
   const [isPublished, setIsPublished] = useState(folder?.isPublished ?? false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -138,6 +139,7 @@ function FolderForm({
       durationDays: Number(days) || 0,
       driveUrl: driveUrl.trim() || null,
       contactPhone: contactPhone.trim() || null,
+      guideVideoUrl: guideVideoUrl.trim() || null,
       isPublished,
     };
     setSaving(true);
@@ -212,6 +214,14 @@ function FolderForm({
         onChange={(e) => setContactPhone(e.target.value)}
         placeholder="050 123 45 67"
         hint="Ödəniş edən müəllimdə bu nömrəyə hazır mesaj açan düymə çıxır. Qrupun linki saytda paylaşılmır."
+      />
+      <Input
+        name="folder-video"
+        label="Video təlimat (istəyə bağlı)"
+        value={guideVideoUrl}
+        onChange={(e) => setGuideVideoUrl(e.target.value)}
+        placeholder="https://youtu.be/…"
+        hint="Qovluğa necə qoşulmağı göstərən YouTube videosu. Sonra da əlavə edə bilərsiniz."
       />
       <label className="flex min-h-[44px] items-center gap-3 text-sm font-medium text-brand-navy">
         <input
