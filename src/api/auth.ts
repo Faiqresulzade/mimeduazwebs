@@ -20,6 +20,11 @@ export const authApi = {
     return data;
   },
 
+  async updatePhone(phone: string) {
+    const { data } = await api.put<User>('/auth/me/phone', { phone });
+    return data;
+  },
+
   /** Google girişi qurulmayıbsa `clientId: null` — düymə göstərilmir. */
   async googleConfig() {
     const { data } = await api.get<{ clientId: string | null }>('/auth/google/config');

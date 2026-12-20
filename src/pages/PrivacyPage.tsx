@@ -60,6 +60,12 @@ export default function PrivacyPage() {
               uçotu üçün. Kart nömrəsi toplanmır.
             </li>
             <li>
+              <strong>Əlaqə nömrəsi:</strong> təlimə yazılanda istənilir və yalnız yazıldığınız
+              təlimlə bağlı əlaqə (vaxt, qoşulma, ödəniş) üçün istifadə olunur. Onu yalnız
+              administrator görür; reklam üçün istifadə edilmir və üçüncü tərəfə verilmir. Administrator
+              təlimi səbətinə əlavə edənlərin də adını və nömrəsini görür.
+            </li>
+            <li>
               <strong>Müəllim təsdiqi:</strong> ödənişli material satmaq istəyən müəllimdən ad,
               soyad, fənn, məktəb və ixtisasını təsdiq edən sənəd (diplom, sertifikat və ya arayış)
               istənilir. Sənədə yalnız administrator baxır və o, qərardan sonra serverdən silinir;
@@ -158,7 +164,7 @@ export default function PrivacyPage() {
             <Link to="/hesabi-sil" className="text-brand-blue underline">
               mimedu.az/hesabi-sil
             </Link>{' '}
-            səhifəsində. Silinmə zamanı ad, e-poçt, fənn, şifrə, Google bağlantısı və səbət
+            səhifəsində. Silinmə zamanı ad, e-poçt, telefon, fənn, şifrə, Google bağlantısı və səbət
             dərhal silinir və hesaba bir daha daxil olmaq mümkün olmur. Sifariş, ödəniş və verilmiş
             sertifikat qeydləri mühasibat və sertifikatın yoxlanması məqsədilə adsız şəkildə
             saxlanıla bilər. Müəllimin artıq satılmış materialları onları almış istifadəçilər

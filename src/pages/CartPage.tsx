@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { paymentsApi } from '../api';
+import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
 import { useToast } from '../hooks/useToast';
 import { apiErrorMessage } from '../hooks/useApiError';
@@ -9,6 +10,7 @@ import { CardBrands } from '../components/legal/CardBrands';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorNote } from '../components/ui/ErrorNote';
+import { PhoneForm } from '../components/ui/PhoneForm';
 import { Spinner } from '../components/ui/Spinner';
 import { formatPrice } from '../lib/format';
 import { buildClientInfo, submitPaymentForm } from '../lib/payment';
@@ -23,6 +25,7 @@ const link = 'text-brand-blue underline';
  */
 export default function CartPage() {
   const { items, total, loading, removeItem, checkout } = useCart();
+  const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -46,7 +49,9 @@ export default function CartPage() {
 
   const isFree = total <= 0;
   const paymentsEnabled = config?.enabled ?? false;
-  const canSubmit = isFree || (paymentsEnabled && acceptTerms && acceptDigital);
+  // Nömrə qaydasından əvvəl səbətə atılan təlimlər üçün.
+  const needsPhone = !user?.phoneNumber && items.some((item) => item.itemType === 'Training');
+  const canSubmit = !needsPhone && (isFree || (paymentsEnabled && acceptTerms && acceptDigital));
 
   async function handleRemove(cartItemId: string) {
     setRemovingId(cartItemId);
@@ -178,12 +183,18 @@ export default function CartPage() {
               </>
             )}
 
+            {needsPhone && (
+              <div className="rounded-xl bg-brand-chipBg p-4">
+                <PhoneForm submitLabel="Nömrəni saxla" onSaved={() => toast('Nömrəniz saxlanıldı.')} />
+              </div>
+            )}
+
             <ErrorNote message={error} />
 
             {!isFree && config && !paymentsEnabled ? (
               <p className="rounded-xl bg-paid-bg px-4 py-3 text-sm font-medium text-paid-text">
-                Kartla ödəniş tezliklə aktiv olacaq. Hazırda yalnız pulsuz məhsulları əldə etmək
-                mümkündür.
+                Kartla ödəniş tezliklə aktiv olacaq. Seçiminiz səbətdə qalır — ödəniş açılan kimi buradan
+                tamamlaya bilərsiniz.
               </p>
             ) : (
               <Button fullWidth onClick={handleCheckout} disabled={submitting || !config || !canSubmit}>

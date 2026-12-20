@@ -5,6 +5,7 @@ import App from './App';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { NotificationsProvider } from './context/NotificationsContext';
+import { PhonePromptProvider } from './context/PhonePromptContext';
 import { ToastProvider } from './context/ToastContext';
 import { ToastViewport } from './components/layout/Toast';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -19,7 +20,9 @@ createRoot(document.getElementById('root')!).render(
           <AuthProvider>
             <CartProvider>
               <NotificationsProvider>
-                <App />
+                <PhonePromptProvider>
+                  <App />
+                </PhonePromptProvider>
                 <ToastViewport />
               </NotificationsProvider>
             </CartProvider>

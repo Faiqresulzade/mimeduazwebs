@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { trainingsApi } from '../../../api';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import { useToast } from '../../../hooks/useToast';
-import { formatDateTime } from '../../../lib/format';
-import type { TrainingEnrollment } from '../../../types';
+import { formatDateTime, formatPhone } from '../../../lib/format';
+import type { TrainingCartInterest, TrainingEnrollment } from '../../../types';
 import { Button } from '../../ui/Button';
 import { ErrorNote } from '../../ui/ErrorNote';
 import { Spinner } from '../../ui/Spinner';
@@ -20,6 +20,7 @@ interface Props {
 export function TrainingEnrollmentsPanel({ trainingId, trainingName, onCountChange, onClose }: Props) {
   const { toast } = useToast();
   const [items, setItems] = useState<TrainingEnrollment[] | null>(null);
+  const [interested, setInterested] = useState<TrainingCartInterest[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -30,6 +31,10 @@ export function TrainingEnrollmentsPanel({ trainingId, trainingName, onCountChan
       .enrollments(trainingId)
       .then((data) => !cancelled && setItems(data))
       .catch((err) => !cancelled && setError(apiErrorMessage(err, 'Qeydiyyatlar yüklənmədi.')));
+    trainingsApi
+      .cartInterest(trainingId)
+      .then((data) => !cancelled && setInterested(data))
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -52,17 +57,29 @@ export function TrainingEnrollmentsPanel({ trainingId, trainingName, onCountChan
   }
 
   function downloadCsv() {
-    if (!items?.length) return;
+    if (!items || items.length + interested.length === 0) return;
     const esc = (value: string) => `"${value.replace(/"/g, '""')}"`;
     const rows = [
-      ['№', 'Ad Soyad', 'E-poçt', 'Yazılma tarixi', 'İrəliləyiş %', 'Tamamlayıb'],
+      ['№', 'Ad Soyad', 'Telefon', 'E-poçt', 'Tarix', 'Vəziyyət', 'İrəliləyiş %', 'Tamamlayıb'],
       ...items.map((item, index) => [
         String(index + 1),
         item.fullName || '—',
+        item.phone ? formatPhone(item.phone) : '',
         item.email ?? '',
         formatDateTime(item.enrolledAt),
+        'Yazılıb',
         String(item.progressPercent),
         item.completed ? 'Bəli' : 'Xeyr',
+      ]),
+      ...interested.map((item, index) => [
+        String(items.length + index + 1),
+        item.fullName || '—',
+        item.phone ? formatPhone(item.phone) : '',
+        item.email ?? '',
+        formatDateTime(item.addedAt),
+        'Səbətdə, ödəniş etməyib',
+        '',
+        '',
       ]),
     ];
     // Excel Azərbaycan hərflərini düzgün açsın deyə BOM və ";" ayırıcı.
@@ -84,7 +101,7 @@ export function TrainingEnrollmentsPanel({ trainingId, trainingName, onCountChan
           Qeydiyyatlar{items ? ` (${items.length})` : ''}
         </h4>
         <div className="flex flex-wrap gap-2">
-          {items && items.length > 0 && (
+          {items && items.length + interested.length > 0 && (
             <Button size="sm" variant="secondary" onClick={downloadCsv}>
               Excel-ə yüklə
             </Button>
@@ -113,7 +130,8 @@ export function TrainingEnrollmentsPanel({ trainingId, trainingName, onCountChan
                     {index + 1}. {item.fullName || 'Adsız istifadəçi'}
                   </p>
                   <p className="text-xs text-brand-muted">
-                    {item.email ?? 'e-poçt yoxdur'} · {formatDateTime(item.enrolledAt)} ·{' '}
+                    <PhoneLink phone={item.phone} /> · {item.email ?? 'e-poçt yoxdur'} ·{' '}
+                    {formatDateTime(item.enrolledAt)} ·{' '}
                     {item.completed ? 'tamamlayıb' : `${item.progressPercent}%`}
                   </p>
                 </div>
@@ -147,6 +165,37 @@ export function TrainingEnrollmentsPanel({ trainingId, trainingName, onCountChan
           ))}
         </ul>
       )}
+
+      {interested.length > 0 && (
+        <div className="mt-5">
+          <h4 className="font-heading text-[15px] font-semibold text-brand-navy">
+            Səbətində olanlar ({interested.length})
+          </h4>
+          <p className="mt-1 text-xs text-brand-muted">Təlimi seçiblər, amma ödənişi hələ etməyiblər.</p>
+          <ul className="mt-3 divide-y divide-brand-borderLight rounded-xl border border-brand-borderLight">
+            {interested.map((item, index) => (
+              <li key={item.userId} className="px-3 py-2.5 text-sm">
+                <p className="font-medium text-brand-navy">
+                  {index + 1}. {item.fullName || 'Adsız istifadəçi'}
+                </p>
+                <p className="break-words text-xs text-brand-muted">
+                  <PhoneLink phone={item.phone} /> · {item.email ?? 'e-poçt yoxdur'} · {formatDateTime(item.addedAt)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
+  );
+}
+
+function PhoneLink({ phone }: { phone?: string | null }) {
+  return phone ? (
+    <a href={`tel:${phone}`} className="font-semibold text-brand-blue">
+      {formatPhone(phone)}
+    </a>
+  ) : (
+    <>nömrə yoxdur</>
   );
 }

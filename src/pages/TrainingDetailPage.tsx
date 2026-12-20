@@ -164,7 +164,7 @@ export default function TrainingDetailPage() {
                 {soldOut ? 'Yer qalmayıb' : 'Səbətə əlavə et'}
               </Button>
               <p className="mt-3 text-xs leading-relaxed text-brand-faint">
-                Ödəniş demo rejimdədir — kart məlumatı saxlanılmır.
+                Ödəniş bankın təhlükəsiz səhifəsində kartla aparılır. Yazılmaq üçün əlaqə nömrəsi istənilir.
               </p>
             </>
           )}

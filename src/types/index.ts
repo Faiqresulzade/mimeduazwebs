@@ -31,6 +31,8 @@ export interface User {
   /** Yalnız Teacher/Admin resurs yükləyə bilir — şagird `POST /resources`-dan 403 alır. */
   canPublishResources: boolean;
   createdAt: string;
+  /** +994... formatında. null — hələ yazılmayıb. */
+  phoneNumber?: string | null;
 }
 
 export interface AuthResponse {
@@ -1124,4 +1126,14 @@ export interface TrainingEnrollment {
   enrolledAt: string;
   progressPercent: number;
   completed: boolean;
+  phone?: string | null;
+}
+
+/** Təlimi səbətə atıb hələ ödəniş etməyən istifadəçi (Admin). */
+export interface TrainingCartInterest {
+  userId: string;
+  fullName: string;
+  email: string | null;
+  phone: string | null;
+  addedAt: string;
 }

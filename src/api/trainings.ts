@@ -7,6 +7,7 @@ import type {
   SaveLessonsRequest,
   Training,
   TrainingDetail,
+  TrainingCartInterest,
   TrainingEnrollment,
   TrainingLessons,
   UpdateTrainingRequest,
@@ -92,6 +93,12 @@ export const trainingsApi = {
   /** Təlimə yazılanlar. Yalnız Admin. */
   async enrollments(id: string) {
     const { data } = await api.get<TrainingEnrollment[]>(`/trainings/${id}/enrollments`);
+    return data;
+  },
+
+  /** Səbətə atıb hələ almayanlar. Yalnız Admin. */
+  async cartInterest(id: string) {
+    const { data } = await api.get<TrainingCartInterest[]>(`/trainings/${id}/cart-interest`);
     return data;
   },
 

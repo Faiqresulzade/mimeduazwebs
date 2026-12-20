@@ -15,6 +15,12 @@ export function formatPrice(value: number): string {
   return `${text} ₼`;
 }
 
+/** "+994501234567" → "+994 50 123 45 67" (Excel də boşluqlu nömrəni rəqəmə çevirmir). */
+export function formatPhone(phone: string): string {
+  const match = /^\+994(\d{2})(\d{3})(\d{2})(\d{2})$/.exec(phone);
+  return match ? `+994 ${match.slice(1).join(' ')}` : phone.replace(/^(\+\d{2,3})(\d+)$/, '$1 $2');
+}
+
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '—';
   const date = new Date(iso);

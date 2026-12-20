@@ -44,6 +44,7 @@ export interface AuthContextValue {
     acceptTerms?: boolean,
   ) => Promise<GoogleLoginResult>;
   becomeAuthor: (payload?: BecomeAuthorRequest) => Promise<User>;
+  updatePhone: (phone: string) => Promise<void>;
   logout: () => Promise<void>;
   /** Hesabı serverdə silir və sessiyanı bağlayır. Xəta olarsa atır (sessiya qalır). */
   deleteAccount: () => Promise<void>;
@@ -137,6 +138,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return auth.user;
   }, []);
 
+  const updatePhone = useCallback(async (phone: string) => {
+    setUser(await authApi.updatePhone(phone));
+  }, []);
+
   const logout = useCallback(async () => {
     const refreshToken = getRefreshToken();
     if (refreshToken) {
@@ -170,10 +175,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       register,
       loginWithGoogle,
       becomeAuthor,
+      updatePhone,
       logout,
       deleteAccount,
     };
-  }, [user, loading, login, register, loginWithGoogle, becomeAuthor, logout, deleteAccount]);
+  }, [user, loading, login, register, loginWithGoogle, becomeAuthor, updatePhone, logout, deleteAccount]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -7,6 +7,7 @@ import { StatusBadge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Icon } from '../components/ui/Icon';
 import { MenuList, type MenuItem } from '../components/ui/MenuList';
+import { formatPhone } from '../lib/format';
 import type { UserRole } from '../types';
 import { LEGAL_LINKS } from '../data/legal';
 
@@ -63,6 +64,7 @@ export default function ProfilePage() {
                   {user.fullName}
                 </h1>
                 <p className="truncate text-[13px] text-brand-muted">{user.email}</p>
+                {user.phoneNumber && <p className="text-[13px] text-brand-muted">{formatPhone(user.phoneNumber)}</p>}
                 {user.subject && <p className="text-[13px] text-brand-muted">{user.subject}</p>}
                 <div className="flex flex-wrap gap-2 pt-1">
                   {user.roles.map((role) => (
