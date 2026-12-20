@@ -10,7 +10,7 @@ import type { BlogPost, PlatformStats, Training } from '../types';
 export default function HomePage() {
   const [stats, setStats] = useState<PlatformStats | null>(null);
   const [posts, setPosts] = useState<BlogPost[]>([]);
-  const [latest, setLatest] = useState<Training | null>(null);
+  const [latest, setLatest] = useState<Training[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -28,7 +28,7 @@ export default function HomePage() {
 
     load();
 
-    // Ən yeni aktiv təlim (posteri olan) ilk ekranda görünür; arxivdəkilər göstərilmir.
+    // Posteri olan aktiv təlimlər (ən çoxu 5) ilk ekranda növbə ilə görünür; arxivdəkilər göstərilmir.
     trainingsApi
       .list()
       .then((data) => {
@@ -36,7 +36,7 @@ export default function HomePage() {
         const active = data
           .filter((item) => !item.isArchived && item.posterUrl)
           .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-        setLatest(active[0] ?? null);
+        setLatest(active.slice(0, 5));
       })
       .catch(() => undefined);
 
