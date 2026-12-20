@@ -983,6 +983,9 @@ export interface PlatformStats {
   trainingCount: number;
   teacherCount: number;
   totalDownloads: number;
+  /** Köhnə backend versiyasında olmaya bilər. */
+  certificateCount?: number;
+  folderCount?: number;
 }
 
 /* ---------- KSQ cavab kartı yoxlaması ---------- */
