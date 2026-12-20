@@ -13,6 +13,7 @@ import { Spinner } from '../../ui/Spinner';
 import { formatNumber, formatPrice } from '../../../lib/format';
 import type { Training, TrainingFormat } from '../../../types';
 import { NewTrainingForm, POSTER_ACCEPT, POSTER_MAX_MB, TRAINING_FORMATS } from './NewTrainingForm';
+import { DurationFields } from './DurationFields';
 import { SyllabusEditor, syllabusLines } from './SyllabusEditor';
 import { TrainingEnrollmentsPanel } from './TrainingEnrollmentsPanel';
 
@@ -131,6 +132,10 @@ export default function AdminTrainingsTab() {
 
     if (edit.name.trim().length < 5) {
       setEditError('Təlimin adı ən azı 5 simvol olsun.');
+      return;
+    }
+    if (!edit.metaLabel || !edit.durationHours) {
+      setEditError('Təlimin neçə gün və gündə neçə saat olduğunu yazın.');
       return;
     }
     if (edit.format === 'Live' && edit.seatLimit.trim() === '') {
@@ -349,13 +354,15 @@ export default function AdminTrainingsTab() {
                   </Select>
 
                   <Input
-                    name={`metaLabel-${training.id}`}
-                    label="Meta etiket"
-                    value={edit.metaLabel}
+                    name={`price-${training.id}`}
+                    type="number"
+                    min={0}
+                    step={0.5}
+                    label="Qiymət (₼)"
+                    value={edit.price}
                     onChange={(event) =>
-                      setEdit({ ...edit, metaLabel: event.target.value })
+                      setEdit({ ...edit, price: Number(event.target.value) })
                     }
-                    placeholder="2 gün · 8 saat"
                   />
                 </div>
 
@@ -377,28 +384,16 @@ export default function AdminTrainingsTab() {
                   />
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <Input
-                    name={`price-${training.id}`}
-                    type="number"
-                    min={0}
-                    step={0.5}
-                    label="Qiymət (₼)"
-                    value={edit.price}
-                    onChange={(event) =>
-                      setEdit({ ...edit, price: Number(event.target.value) })
-                    }
-                  />
-                  <Input
-                    name={`hours-${training.id}`}
-                    type="number"
-                    min={1}
-                    label="Saat"
-                    value={edit.durationHours}
-                    onChange={(event) =>
-                      setEdit({ ...edit, durationHours: Number(event.target.value) })
-                    }
-                  />
+                <DurationFields
+                  name={training.id}
+                  metaLabel={edit.metaLabel}
+                  durationHours={edit.durationHours}
+                  startDate={edit.startDate}
+                  endDate={edit.endDate}
+                  onChange={(value) => setEdit((current) => (current ? { ...current, ...value } : current))}
+                />
+
+                <div className="grid gap-3 sm:grid-cols-2">
                   <Input
                     name={`seatLimit-${training.id}`}
                     type="number"

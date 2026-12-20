@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { fileUrl } from '../../api/client';
 import { formatPrice } from '../../lib/format';
 import { trainingCountdown, trainingDateLabel } from '../../lib/trainingDates';
+import { trainingDuration } from '../../lib/trainingDuration';
 import type { Training } from '../../types';
 
 /** Poster neçə millisaniyədən bir dəyişsin. */
@@ -132,7 +133,7 @@ export function PosterCarousel({ trainings }: Props) {
                   {training.name}
                 </span>
                 <span className="mt-0.5 block text-[13px] text-brand-muted">
-                  {trainingDateLabel(training) ?? training.metaLabel}
+                  {trainingDateLabel(training) ?? trainingDuration(training)}
                   {trainingCountdown(training) && (
                     <strong className="font-semibold text-brand-blue"> · {trainingCountdown(training)}</strong>
                   )}

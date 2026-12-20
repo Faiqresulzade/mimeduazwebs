@@ -6,6 +6,7 @@ import { Button } from '../../ui/Button';
 import { ErrorNote } from '../../ui/ErrorNote';
 import { Input } from '../../ui/Input';
 import { Textarea } from '../../ui/Textarea';
+import { DurationFields } from './DurationFields';
 import { Select } from '../../ui/Select';
 import type { Training, TrainingFormat } from '../../../types';
 import { SyllabusEditor, syllabusLines } from './SyllabusEditor';
@@ -25,7 +26,7 @@ const EMPTY = {
   format: 'Online' as TrainingFormat,
   description: '',
   price: '0',
-  durationHours: '1',
+  durationHours: 0,
   metaLabel: '',
   seatLimit: '',
   startDate: '',
@@ -43,6 +44,7 @@ export function NewTrainingForm({
 }) {
   const { toast } = useToast();
   const [form, setForm] = useState(EMPTY);
+  const [formKey, setFormKey] = useState(0);
   const [poster, setPoster] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -70,7 +72,7 @@ export function NewTrainingForm({
 
     if (form.name.trim().length < 5) return setError('Təlimin adı ən azı 5 simvol olsun.');
     if (!form.description.trim()) return setError('Təsvir yazın.');
-    if (!form.metaLabel.trim()) return setError('Meta etiket yazın (məs. «2 gün · 8 saat»).');
+    if (!form.metaLabel || !form.durationHours) return setError('Təlimin neçə gün və gündə neçə saat olduğunu yazın.');
     if (form.format === 'Live' && form.seatLimit.trim() === '') {
       return setError('Canlı təlim üçün yer sayı məcburidir.');
     }
@@ -86,7 +88,7 @@ export function NewTrainingForm({
         format: form.format,
         description: form.description.trim(),
         price: Number(form.price) || 0,
-        durationHours: Number(form.durationHours) || 1,
+        durationHours: form.durationHours,
         metaLabel: form.metaLabel.trim(),
         seatLimit: form.seatLimit.trim() === '' ? null : Number(form.seatLimit),
         startDate: form.startDate || null,
@@ -106,6 +108,7 @@ export function NewTrainingForm({
       toast('Təlim yaradıldı.');
       onCreated(created);
       setForm(EMPTY);
+      setFormKey((current) => current + 1);
       setPoster(null);
     } catch (err) {
       setError(apiErrorMessage(err, 'Təlim yaradılmadı.'));
@@ -135,13 +138,7 @@ export function NewTrainingForm({
             </option>
           ))}
         </Select>
-        <Input
-          name="new-meta"
-          label="Meta etiket"
-          value={form.metaLabel}
-          onChange={set('metaLabel')}
-          placeholder="2 gün · 8 saat"
-        />
+        <Input name="new-price" type="number" min={0} step={0.5} label="Qiymət (₼)" value={form.price} onChange={set('price')} />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -149,9 +146,17 @@ export function NewTrainingForm({
         <Input name="new-end" type="date" label="Bitmə tarixi" min={form.startDate || undefined} value={form.endDate} onChange={set('endDate')} hint="Bir günlük təlimdə boş qala bilər." />
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Input name="new-price" type="number" min={0} step={0.5} label="Qiymət (₼)" value={form.price} onChange={set('price')} />
-        <Input name="new-hours" type="number" min={1} label="Saat" value={form.durationHours} onChange={set('durationHours')} />
+      <DurationFields
+        key={formKey}
+        name="new"
+        metaLabel={form.metaLabel}
+        durationHours={form.durationHours}
+        startDate={form.startDate}
+        endDate={form.endDate}
+        onChange={(value) => setForm((current) => ({ ...current, ...value }))}
+      />
+
+      <div className="grid gap-3 sm:grid-cols-2">
         <Input
           name="new-seats"
           type="number"
@@ -195,7 +200,7 @@ export function NewTrainingForm({
           description: form.description,
           format: form.format,
           metaLabel: form.metaLabel,
-          durationHours: Number(form.durationHours) || undefined,
+          durationHours: form.durationHours || undefined,
           poster,
         })}
         // Poster seçiləndə proqram boşdursa avtomatik yaradılır.

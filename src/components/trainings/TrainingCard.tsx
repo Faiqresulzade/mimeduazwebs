@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { trainingDuration } from '../../lib/trainingDuration';
 import type { Training } from '../../types';
 import { formatPrice } from '../../lib/format';
 import { isTrainingOver, trainingCountdown, trainingDateLabel } from '../../lib/trainingDates';
@@ -29,7 +30,7 @@ export function TrainingCard({ training, onAddToCart, adding }: TrainingCardProp
       )}
       <div className="flex items-center justify-between gap-3">
         <FormatBadge format={training.format} />
-        <span className="text-xs font-medium text-brand-faint">{training.metaLabel}</span>
+        <span className="text-xs font-medium text-brand-faint">{trainingDuration(training)}</span>
       </div>
 
       <h3 className="mt-2 font-heading text-lg font-semibold leading-snug text-brand-navy lg:mt-4">

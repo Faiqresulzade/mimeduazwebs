@@ -10,6 +10,7 @@ import { Spinner } from '../components/ui/Spinner';
 import { formatPrice } from '../lib/format';
 import { trainingCountdown, trainingDateLabel } from '../lib/trainingDates';
 import { fileUrl } from '../api/client';
+import { trainingDuration } from '../lib/trainingDuration';
 import { restoreLines } from '../lib/multiline';
 import type { TrainingDetail } from '../types';
 
@@ -115,18 +116,16 @@ export default function TrainingDetailPage() {
             )}
             <div className="flex justify-between gap-3">
               <dt className="text-brand-muted">Müddət</dt>
-              <dd className="font-medium text-brand-ink">{training.metaLabel}</dd>
+              <dd className="font-medium text-brand-ink">{trainingDuration(training)}</dd>
             </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-brand-muted">Saat</dt>
-              <dd className="font-medium text-brand-ink">{training.durationHours} saat</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-brand-muted">Dərs sayı</dt>
-              <dd className="font-medium text-brand-ink">
-                {training.lessonCount} dərs
-              </dd>
-            </div>
+            {training.lessonCount > 0 && (
+              <div className="flex justify-between gap-3">
+                <dt className="text-brand-muted">Dərs sayı</dt>
+                <dd className="font-medium text-brand-ink">
+                  {training.lessonCount} dərs
+                </dd>
+              </div>
+            )}
             <div className="flex justify-between gap-3">
               <dt className="text-brand-muted">Yer sayı</dt>
               <dd className="font-medium text-brand-ink">

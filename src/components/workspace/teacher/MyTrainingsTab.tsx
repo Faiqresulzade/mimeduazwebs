@@ -9,6 +9,7 @@ import { ErrorNote } from '../../ui/ErrorNote';
 import { ProgressBar } from '../../ui/ProgressBar';
 import { Spinner } from '../../ui/Spinner';
 import { formatPrice } from '../../../lib/format';
+import { trainingDuration } from '../../../lib/trainingDuration';
 import type { MyTraining, Training } from '../../../types';
 
 export default function MyTrainingsTab() {
@@ -58,7 +59,7 @@ export default function MyTrainingsTab() {
                       {training.name}
                     </Link>
                   </h3>
-                  <p className="mt-1 text-sm text-brand-muted">{training.metaLabel}</p>
+                  <p className="mt-1 text-sm text-brand-muted">{trainingDuration(training)}</p>
                 </div>
 
                 <StatusBadge
