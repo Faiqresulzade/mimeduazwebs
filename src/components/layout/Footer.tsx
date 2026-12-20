@@ -12,6 +12,8 @@ import {
   SELLER_VOEN,
   SUPPORT_EMAIL,
 } from '../../data/legal';
+import { INSTAGRAM_HANDLE, INSTAGRAM_URL, WHATSAPP_URL } from '../../data/social';
+import { CameraIcon, ChatIcon } from '../ui/SocialIcons';
 
 export function Footer() {
   const goToSection = useSectionLink();
@@ -29,6 +31,18 @@ export function Footer() {
             Müəllimlər üçün təlim, resurs bankı və koda görə yoxlanılan sertifikat
             platforması.
           </p>
+          <ul className="mt-4 space-y-2 text-sm">
+            <li>
+              <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-brand-slate hover:text-brand-blue">
+                <CameraIcon size={18} /> Instagram: @{INSTAGRAM_HANDLE}
+              </a>
+            </li>
+            <li>
+              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-brand-slate hover:text-brand-blue">
+                <ChatIcon size={18} /> WhatsApp
+              </a>
+            </li>
+          </ul>
         </div>
 
         <nav aria-label="Platform">

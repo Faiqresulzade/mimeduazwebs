@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fileUrl } from '../../api/client';
 import { formatPrice } from '../../lib/format';
+import { trainingCountdown, trainingDateLabel } from '../../lib/trainingDates';
 import type { Training } from '../../types';
 
 /** Poster neçə millisaniyədən bir dəyişsin. */
@@ -112,17 +113,21 @@ export function PosterCarousel({ trainings }: Props) {
                 draggable={false}
                 className="block aspect-[4/5] w-full rounded-xl object-contain"
               />
-              <span className="mt-3 flex items-center justify-between gap-3 px-1">
-                <span className="min-w-0">
-                  <span className="block text-xs font-bold uppercase tracking-[.08em] text-brand-blue">
-                    Yeni təlim
-                  </span>
-                  <span className="block truncate font-heading text-[15px] font-semibold leading-snug text-brand-navy">
-                    {training.name}
-                  </span>
+              <span className="mt-3 block px-1">
+                <span className="block truncate font-heading text-[15px] font-semibold leading-snug text-brand-navy">
+                  {training.name}
                 </span>
-                <span className="shrink-0 font-heading text-lg font-bold text-brand-navy">
-                  {formatPrice(training.price)}
+                <span className="mt-0.5 block text-[13px] text-brand-muted">
+                  {trainingDateLabel(training) ?? training.metaLabel}
+                  {trainingCountdown(training) && (
+                    <strong className="font-semibold text-brand-blue"> · {trainingCountdown(training)}</strong>
+                  )}
+                </span>
+                <span className="mt-3 flex items-center justify-between gap-3">
+                  <span className="font-heading text-xl font-bold text-brand-navy">{formatPrice(training.price)}</span>
+                  <span className="inline-flex h-10 items-center rounded-pill bg-brand-blue px-6 text-sm font-semibold text-white">
+                    Yazıl
+                  </span>
                 </span>
               </span>
             </Link>

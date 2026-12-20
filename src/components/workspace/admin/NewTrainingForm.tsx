@@ -27,6 +27,8 @@ const EMPTY = {
   durationHours: '1',
   metaLabel: '',
   seatLimit: '',
+  startDate: '',
+  endDate: '',
   syllabus: '',
 };
 
@@ -72,6 +74,10 @@ export function NewTrainingForm({
       return setError('Canlı təlim üçün yer sayı məcburidir.');
     }
 
+    if (form.endDate && (!form.startDate || form.endDate < form.startDate)) {
+      return setError('Bitmə tarixi başlama tarixindən əvvəl ola bilməz.');
+    }
+
     setSaving(true);
     try {
       let created = await trainingsApi.create({
@@ -82,6 +88,8 @@ export function NewTrainingForm({
         durationHours: Number(form.durationHours) || 1,
         metaLabel: form.metaLabel.trim(),
         seatLimit: form.seatLimit.trim() === '' ? null : Number(form.seatLimit),
+        startDate: form.startDate || null,
+        endDate: form.endDate || null,
         syllabus: syllabusLines(form.syllabus),
       });
 
@@ -127,6 +135,11 @@ export function NewTrainingForm({
           onChange={set('metaLabel')}
           placeholder="2 gün · 8 saat"
         />
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Input name="new-start" type="date" label="Başlama tarixi" value={form.startDate} onChange={set('startDate')} hint="Ana səhifədə «neçə gün qalıb» buna görə yazılır." />
+        <Input name="new-end" type="date" label="Bitmə tarixi" min={form.startDate || undefined} value={form.endDate} onChange={set('endDate')} hint="Bir günlük təlimdə boş qala bilər." />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">

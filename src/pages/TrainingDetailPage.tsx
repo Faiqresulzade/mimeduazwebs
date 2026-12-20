@@ -8,6 +8,7 @@ import { Button } from '../components/ui/Button';
 import { ErrorNote } from '../components/ui/ErrorNote';
 import { Spinner } from '../components/ui/Spinner';
 import { formatPrice } from '../lib/format';
+import { trainingCountdown, trainingDateLabel } from '../lib/trainingDates';
 import { fileUrl } from '../api/client';
 import type { TrainingDetail } from '../types';
 
@@ -100,6 +101,17 @@ export default function TrainingDetailPage() {
           </p>
 
           <dl className="mt-5 space-y-3 border-t border-brand-borderLight pt-5 text-sm">
+            {trainingDateLabel(training) && (
+              <div className="flex justify-between gap-3">
+                <dt className="text-brand-muted">Tarix</dt>
+                <dd className="text-right font-medium text-brand-ink">
+                  {trainingDateLabel(training)}
+                  {trainingCountdown(training) && (
+                    <span className="block text-xs font-semibold text-brand-blue">{trainingCountdown(training)}</span>
+                  )}
+                </dd>
+              </div>
+            )}
             <div className="flex justify-between gap-3">
               <dt className="text-brand-muted">Müddət</dt>
               <dd className="font-medium text-brand-ink">{training.metaLabel}</dd>

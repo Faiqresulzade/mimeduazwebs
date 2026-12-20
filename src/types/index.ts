@@ -177,6 +177,9 @@ export interface Training {
   posterUrl: string | null;
   /** Arxivdədir (keçirilib) — kataloqda göstərilmir, alınmır. Köhnə backend göndərmirsə undefined. */
   isArchived?: boolean;
+  /** Təlimin günləri (yyyy-MM-dd). Göstərilməyibsə null/undefined. */
+  startDate?: string | null;
+  endDate?: string | null;
 }
 
 export interface SyllabusItem {
@@ -199,6 +202,8 @@ export interface CreateTrainingRequest {
   durationHours: number;
   metaLabel: string;
   seatLimit: number | null;
+  startDate: string | null;
+  endDate: string | null;
   syllabus: string[];
   lessons?: LessonInput[];
 }
@@ -212,6 +217,8 @@ export interface UpdateTrainingRequest {
   metaLabel: string;
   /** Mövcud qeydiyyat sayından aşağı ola bilməz (400). */
   seatLimit: number | null;
+  startDate: string | null;
+  endDate: string | null;
   /** Göndərilsə tam əvəz olunur, `null` buraxılsa toxunulmur. */
   syllabus: string[] | null;
 }

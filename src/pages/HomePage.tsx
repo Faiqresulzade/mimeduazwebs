@@ -5,6 +5,9 @@ import { SectionCards } from '../components/home/SectionCards';
 import { CertificateCheck } from '../components/home/CertificateCheck';
 import { FaqAccordion } from '../components/home/FaqAccordion';
 import { BlogSection } from '../components/home/BlogSection';
+import { Testimonials } from '../components/home/Testimonials';
+import { InstagramBand } from '../components/home/InstagramBand';
+import { isTrainingOver } from '../lib/trainingDates';
 import type { BlogPost, PlatformStats, Training } from '../types';
 
 export default function HomePage() {
@@ -34,7 +37,7 @@ export default function HomePage() {
       .then((data) => {
         if (cancelled) return;
         const active = data
-          .filter((item) => !item.isArchived && item.posterUrl)
+          .filter((item) => !item.isArchived && item.posterUrl && !isTrainingOver(item))
           .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
         setLatest(active.slice(0, 5));
       })
@@ -49,7 +52,9 @@ export default function HomePage() {
     <>
       <Hero stats={stats} latest={latest} />
       <SectionCards />
+      <Testimonials />
       <CertificateCheck />
+      <InstagramBand />
       <FaqAccordion />
       <BlogSection posts={posts} />
     </>

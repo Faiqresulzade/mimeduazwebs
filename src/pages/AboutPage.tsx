@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import { aboutSteps } from '../data/static';
+import { Testimonials } from '../components/home/Testimonials';
+import { InstagramBand } from '../components/home/InstagramBand';
 import { Button } from '../components/ui/Button';
 import { SellerDetails } from '../components/legal/LegalLayout';
 import { CardBrands } from '../components/legal/CardBrands';
@@ -44,6 +46,9 @@ export default function AboutPage() {
           ))}
         </ol>
       </section>
+
+      <Testimonials className="mt-12" />
+      <InstagramBand className="mt-8" />
 
       <section id="odenis" className="card mt-12 scroll-mt-24">
         <h2 className="font-heading text-xl font-bold text-brand-navy">Ödənişi kim edir?</h2>

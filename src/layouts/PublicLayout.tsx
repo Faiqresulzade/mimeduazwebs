@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { AppShell } from './AppShell';
+import { WhatsAppButton } from '../components/layout/WhatsAppButton';
 import { scrollToHash } from '../hooks/useSectionLink';
 
 export function PublicLayout() {
@@ -17,6 +18,7 @@ export function PublicLayout() {
   return (
     <AppShell>
       <Outlet />
+      <WhatsAppButton />
     </AppShell>
   );
 }

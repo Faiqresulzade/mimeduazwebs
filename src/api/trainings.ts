@@ -1,4 +1,5 @@
 import { api } from './client';
+import { compressPoster } from '../lib/posterImage';
 import type {
   CreateTrainingRequest,
   LessonProgress,
@@ -60,7 +61,7 @@ export const trainingsApi = {
   /** Poster şəkli (jpg, png, webp; maks. 5 MB). Köhnə poster əvəz olunur. */
   async uploadPoster(id: string, file: File) {
     const form = new FormData();
-    form.append('file', file);
+    form.append('file', await compressPoster(file));
     const { data } = await api.post<TrainingDetail>(`/trainings/${id}/poster`, form, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });

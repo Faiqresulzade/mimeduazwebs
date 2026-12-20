@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { Training } from '../../types';
 import { formatPrice } from '../../lib/format';
+import { isTrainingOver, trainingCountdown, trainingDateLabel } from '../../lib/trainingDates';
 import { fileUrl } from '../../api/client';
 import { FormatBadge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -41,7 +42,14 @@ export function TrainingCard({ training, onAddToCart, adding }: TrainingCardProp
         {training.description}
       </p>
 
-      <p className="mt-2 text-[13px] text-brand-slate lg:mt-4 lg:text-sm">
+      {trainingDateLabel(training) && (
+        <p className="mt-2 text-[13px] font-semibold text-brand-navy lg:mt-4 lg:text-sm">
+          {trainingDateLabel(training)}
+          {trainingCountdown(training) && <span className="text-brand-blue"> · {trainingCountdown(training)}</span>}
+          {isTrainingOver(training) && <span className="font-medium text-brand-muted"> · keçirilib</span>}
+        </p>
+      )}
+      <p className="mt-2 text-[13px] text-brand-slate lg:text-sm">
         {training.seatLimit === null ? (
           <span>Yer sayı limitsiz</span>
         ) : (

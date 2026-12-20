@@ -22,6 +22,8 @@ interface EditState {
   durationHours: number;
   metaLabel: string;
   seatLimit: string;
+  startDate: string;
+  endDate: string;
   /** Proqram, hər sətir bir maddə. Serverdən yüklənənə qədər null — onda saxlananda toxunulmur. */
   syllabus: string | null;
   /** Yeni yüklənmiş poster — proqram ona görə avtomatik təklif olunur. */
@@ -92,6 +94,8 @@ export default function AdminTrainingsTab() {
       durationHours: training.durationHours,
       metaLabel: training.metaLabel,
       seatLimit: training.seatLimit === null ? '' : String(training.seatLimit),
+      startDate: training.startDate ?? '',
+      endDate: training.endDate ?? '',
       syllabus: null,
       posterFile,
       autoKey: null,
@@ -132,6 +136,11 @@ export default function AdminTrainingsTab() {
       return;
     }
 
+    if (edit.endDate && (!edit.startDate || edit.endDate < edit.startDate)) {
+      setEditError('Bitmə tarixi başlama tarixindən əvvəl ola bilməz.');
+      return;
+    }
+
     setBusyId(trainingId);
     try {
       const updated = await trainingsApi.update(trainingId, {
@@ -142,6 +151,8 @@ export default function AdminTrainingsTab() {
         durationHours: edit.durationHours,
         metaLabel: edit.metaLabel.trim(),
         seatLimit: edit.seatLimit.trim() === '' ? null : Number(edit.seatLimit),
+        startDate: edit.startDate || null,
+        endDate: edit.endDate || null,
         // null (hələ yüklənməyib) → proqrama toxunulmur; boş siyahı → proqram silinir.
         syllabus: edit.syllabus === null ? null : syllabusLines(edit.syllabus),
       });
@@ -343,6 +354,24 @@ export default function AdminTrainingsTab() {
                       setEdit({ ...edit, metaLabel: event.target.value })
                     }
                     placeholder="2 gün · 8 saat"
+                  />
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Input
+                    name={`start-${training.id}`}
+                    type="date"
+                    label="Başlama tarixi"
+                    value={edit.startDate}
+                    onChange={(event) => setEdit({ ...edit, startDate: event.target.value })}
+                  />
+                  <Input
+                    name={`end-${training.id}`}
+                    type="date"
+                    label="Bitmə tarixi"
+                    min={edit.startDate || undefined}
+                    value={edit.endDate}
+                    onChange={(event) => setEdit({ ...edit, endDate: event.target.value })}
                   />
                 </div>
 
