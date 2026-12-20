@@ -3,13 +3,16 @@ import { Link } from 'react-router-dom';
 import { adminApi, fileUrl } from '../../../api';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import { useToast } from '../../../hooks/useToast';
+import { useAuth } from '../../../hooks/useAuth';
+import { SellerCheck, useSellerStatuses } from './SellerCheck';
 import { PriceBadge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorNote } from '../../ui/ErrorNote';
 import { Input } from '../../ui/Input';
 import { Spinner } from '../../ui/Spinner';
-import { resourceTypeLabel } from '../../../lib/format';
+import { formatPrice, resourceTypeLabel } from '../../../lib/format';
+import { RESOURCE_PRICE_MAX } from '../../../lib/constants';
 import type { ResourceDetail } from '../../../types';
 
 const MISSING_REASON =
@@ -17,6 +20,12 @@ const MISSING_REASON =
 
 export default function ModerationTab() {
   const { toast } = useToast();
+  const { user } = useAuth();
+  const { statuses, update } = useSellerStatuses();
+
+  /** Təsdiqsiz müəllimin ödənişli materialı satışa çıxmır (server də bağlayır). */
+  const blocked = (item: ResourceDetail) =>
+    item.isPaid && item.authorVerified === false && item.authorId !== user?.id;
   const [pending, setPending] = useState<ResourceDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -201,11 +210,22 @@ export default function ModerationTab() {
                   </div>
                 ) : null}
 
+                {item.isPaid && item.price > RESOURCE_PRICE_MAX[item.type] && (
+                  <p className="mt-3 text-[13px] text-brand-muted">
+                    Qiymət indiki limitdən yuxarıdır ({resourceTypeLabel(item.type)} üçün ən çoxu{' '}
+                    {formatPrice(RESOURCE_PRICE_MAX[item.type])}) — material limitdən əvvəl yüklənib.
+                  </p>
+                )}
+
+                {blocked(item) && !missing.has(item.id) && (
+                  <SellerCheck authorId={item.authorId} status={statuses[item.authorId]} onRequested={update} />
+                )}
+
                 {rejectingId === item.id ? (
                   <div className="mt-4 rounded-xl bg-danger-bg p-4">
                     <Input
                       name={`reason-${item.id}`}
-                      label="Rədd səbəbi (istəyə bağlı)"
+                      label="Rədd səbəbi (müəllimə bildiriş gedəcək)"
                       value={reason}
                       onChange={(event) => setReason(event.target.value)}
                       placeholder="Material kurikuluma uyğun deyil."
@@ -235,7 +255,7 @@ export default function ModerationTab() {
                   <div className="mt-4 flex flex-wrap gap-2 border-t border-brand-borderLight pt-4">
                     <Button
                       size="sm"
-                      disabled={busyId === item.id || missing.has(item.id)}
+                      disabled={busyId === item.id || missing.has(item.id) || blocked(item)}
                       onClick={() => approve(item.id)}
                     >
                       Təsdiqlə

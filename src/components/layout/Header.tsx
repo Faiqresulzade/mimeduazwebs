@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useCart } from '../../hooks/useCart';
 import { useToast } from '../../hooks/useToast';
+import { NotificationBell } from './NotificationBell';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
 
@@ -52,7 +53,7 @@ export function Header() {
   }
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `rounded-pill px-3 py-2 text-sm font-medium transition ${
+    `whitespace-nowrap rounded-pill px-2.5 py-2 text-sm font-medium transition ${
       isActive
         ? 'bg-brand-chipBg text-brand-blue'
         : 'text-brand-slate hover:bg-brand-hoverBg hover:text-brand-blue'
@@ -80,6 +81,7 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <NotificationBell />
           {isAuthenticated && (
             <Link
               to="/sebet"
@@ -104,12 +106,10 @@ export function Header() {
                 onClick={() => setMenuOpen((open) => !open)}
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
+                aria-label={`Hesab menyusu: ${user?.fullName ?? ''}`}
                 className="flex items-center gap-2 rounded-pill border border-brand-border px-1.5 py-1.5 transition hover:border-[#bddae5] hover:bg-brand-hoverBg"
               >
                 <Avatar name={user?.fullName} size="sm" />
-                <span className="hidden max-w-[120px] truncate pr-2 text-sm font-medium text-brand-slate sm:block">
-                  {user?.fullName}
-                </span>
               </button>
 
               {menuOpen && (
@@ -117,6 +117,9 @@ export function Header() {
                   role="menu"
                   className="absolute right-0 top-[calc(100%+8px)] w-56 overflow-hidden rounded-2xl border border-brand-border bg-white py-2 shadow-card"
                 >
+                  <p className="truncate border-b border-brand-borderLight px-4 pb-2.5 pt-1 font-heading text-sm font-semibold text-brand-navy">
+                    {user?.fullName}
+                  </p>
                   <Link
                     role="menuitem"
                     to={panelPath}

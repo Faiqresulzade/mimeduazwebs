@@ -1,6 +1,7 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useCart } from '../../hooks/useCart';
 import { resolveRouteMeta } from '../../lib/routeMeta';
+import { NotificationBell } from './NotificationBell';
 import { Icon } from '../ui/Icon';
 
 /**
@@ -41,6 +42,8 @@ export function MobileAppBar() {
         <h1 className="min-w-0 flex-1 truncate font-heading text-lg font-bold text-brand-navy">
           {meta.title}
         </h1>
+
+        {pathname !== '/bildirisler' && <NotificationBell />}
 
         {pathname !== '/sebet' && (
           <Link

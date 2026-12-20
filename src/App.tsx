@@ -54,6 +54,7 @@ const ModerationTab = lazy(() => import('./components/workspace/admin/Moderation
 const AdminTrainingsTab = lazy(
   () => import('./components/workspace/admin/AdminTrainingsTab'),
 );
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
 const VerificationsTab = lazy(() => import('./components/workspace/admin/VerificationsTab'));
 const VerificationTab = lazy(() => import('./components/workspace/teacher/VerificationTab'));
 const UsersTab = lazy(() => import('./components/workspace/admin/UsersTab'));
@@ -104,6 +105,7 @@ export default function App() {
           {/* Yalnız login */}
           <Route element={<ProtectedRoute />}>
             <Route path="sebet" element={<CartPage />} />
+            <Route path="bildirisler" element={<NotificationsPage />} />
             <Route path="sifarisler" element={<OrdersPage />} />
             {/* Bank BACKREF-dən sonra: status backend-dən oxunur. */}
             <Route path="odenis/ugurlu" element={<PaymentResultPage />} />

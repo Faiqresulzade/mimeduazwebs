@@ -161,6 +161,26 @@ export interface AuthorProfile {
   isVerified?: boolean;
 }
 
+/* ---------- Bildirişlər ---------- */
+
+export interface UserNotification {
+  id: string;
+  kind: string;
+  title: string;
+  body: string;
+  /** Saytdaxili ünvan. */
+  link: string | null;
+  createdAt: string;
+  isRead: boolean;
+}
+
+export interface SellerStatus {
+  userId: string;
+  requestedAt: string | null;
+  seenAt: string | null;
+  verification: TeacherVerificationStatus | null;
+}
+
 /* ---------- Müəllim təsdiqi ---------- */
 
 export type TeacherVerificationStatus = 'Pending' | 'Approved' | 'Rejected';
@@ -573,6 +593,7 @@ export interface ExamDetail extends Exam {
   sections: ExamSectionSummary[];
   /** Doludursa istifadəçi sınağa başlayıb — statusa görə "Davam et"/"Nəticəyə bax". */
   myAttempt: ExamAttemptSummary | null;
+  authorVerified?: boolean;
 }
 
 export interface ExamQuestionInput {

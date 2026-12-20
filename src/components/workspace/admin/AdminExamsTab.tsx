@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { adminApi } from '../../../api';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import { useToast } from '../../../hooks/useToast';
+import { useAuth } from '../../../hooks/useAuth';
+import { SellerCheck, useSellerStatuses } from './SellerCheck';
 import { PriceBadge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/EmptyState';
@@ -13,6 +15,10 @@ import type { ExamDetail } from '../../../types';
 
 export default function AdminExamsTab() {
   const { toast } = useToast();
+  const { user } = useAuth();
+  const { statuses, update } = useSellerStatuses();
+  const blocked = (exam: ExamDetail) =>
+    exam.isPaid && exam.authorVerified === false && exam.authorId !== user?.id;
   const [pending, setPending] = useState<ExamDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -112,11 +118,15 @@ export default function AdminExamsTab() {
                   <PriceBadge isPaid={exam.isPaid} price={exam.price} />
                 </div>
 
+                {blocked(exam) && (
+                  <SellerCheck authorId={exam.authorId} status={statuses[exam.authorId]} onRequested={update} />
+                )}
+
                 {rejectingId === exam.id ? (
                   <div className="mt-4 rounded-xl bg-danger-bg p-4">
                     <Input
                       name={`exam-reason-${exam.id}`}
-                      label="Rədd səbəbi (istəyə bağlı)"
+                      label="Rədd səbəbi (müəllimə bildiriş gedəcək)"
                       value={reason}
                       onChange={(event) => setReason(event.target.value)}
                       placeholder="Suallar kurikuluma uyğun deyil."
@@ -146,7 +156,7 @@ export default function AdminExamsTab() {
                   <div className="mt-4 flex flex-wrap gap-2 border-t border-brand-borderLight pt-4">
                     <Button
                       size="sm"
-                      disabled={busyId === exam.id}
+                      disabled={busyId === exam.id || blocked(exam)}
                       onClick={() => approve(exam.id)}
                     >
                       Təsdiqlə

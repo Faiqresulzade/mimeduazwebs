@@ -77,6 +77,7 @@ export default function ProfilePage() {
             <MenuList
               title="Hesabım"
               items={[
+                { key: 'notifications', label: 'Bildirişlər', icon: 'bell-outline', to: '/bildirisler' },
                 {
                   key: 'myTrainings',
                   label: 'Təlimlərim',

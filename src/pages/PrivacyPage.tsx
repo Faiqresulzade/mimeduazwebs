@@ -45,7 +45,7 @@ export default function PrivacyPage() {
             <li>
               <strong>Platformadakı fəaliyyət:</strong> səbət, sifarişlər, təlimlərə yazılma və
               dərs irəliləyişi, sınaq və test nəticələri, verilən sertifikatlar, müəllimlərin
-              yüklədiyi materiallar.
+              yüklədiyi materiallar, sizə göndərilən bildirişlər və onların oxunub-oxunmadığı.
             </li>
             <li>
               <strong>Ödəniş məlumatları:</strong> kart məlumatları (tam nömrə, bitmə tarixi,

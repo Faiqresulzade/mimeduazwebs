@@ -38,6 +38,7 @@ const routes: [pattern: string, meta: RouteMeta][] = [
   ['/sertifikat-yoxla/:code', { title: 'Sertifikat yoxlama', back: to('/profil') }],
   ['/giris', { title: 'Giriş', back: to('/profil') }],
   ['/sebet', { title: 'Səbət', back: to('/profil') }],
+  ['/bildirisler', { title: 'Bildirişlər', back: to('/profil') }],
   ['/sifarisler', { title: 'Sifarişlərim', back: to('/profil') }],
   ['/odenis/ugurlu', { title: 'Ödəniş', back: to('/sifarisler') }],
   ['/odenis/ugursuz', { title: 'Ödəniş', back: to('/sebet') }],

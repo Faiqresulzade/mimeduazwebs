@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { adminApi } from '../../../api';
+import { adminApi, notificationsApi } from '../../../api';
 import { apiErrorMessage } from '../../../hooks/useApiError';
+import { useToast } from '../../../hooks/useToast';
+import { Button } from '../../ui/Button';
+import { Input } from '../../ui/Input';
 import { Avatar } from '../../ui/Avatar';
 import { StatusBadge } from '../../ui/Badge';
 import { EmptyState } from '../../ui/EmptyState';
@@ -10,7 +13,22 @@ import { Spinner } from '../../ui/Spinner';
 import { formatNumber } from '../../../lib/format';
 import type { AdminUser } from '../../../types';
 
+/** "Əliyeva" → "eliyeva" — Azərbaycan hərfləri olmadan yazılan axtarış da tapsın. */
+const plain = (text: string) =>
+  text
+    .toLocaleLowerCase('az')
+    .replace(/[əıöüğşç]/g, (c) => ({ ə: 'e', ı: 'i', ö: 'o', ü: 'u', ğ: 'g', ş: 's', ç: 'c' })[c] ?? c)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    // Latın "I" ilə yazılmış adlar və e-poçt üçün.
+    .replace(/ı/g, 'i');
+
 export default function UsersTab() {
+  const { toast } = useToast();
+  const [query, setQuery] = useState('');
+  const [writingTo, setWritingTo] = useState<string | null>(null);
+  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -27,6 +45,28 @@ export default function UsersTab() {
     };
   }, []);
 
+  async function send(id: string) {
+    setSending(true);
+    try {
+      await notificationsApi.sendMessage(id, text.trim());
+      toast('Mesaj göndərildi.');
+      setWritingTo(null);
+      setText('');
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Mesaj göndərilmədi.'));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  const shown = words.length
+    ? users.filter((user) => {
+        const haystack = plain(`${user.fullName} ${user.email}`);
+        return words.every((word) => haystack.includes(word));
+      })
+    : users;
+
   if (loading) return <Spinner />;
   if (error) return <ErrorNote message={error} />;
 
@@ -37,12 +77,23 @@ export default function UsersTab() {
         Platformada qeydiyyatdan keçmiş {users.length} istifadəçi.
       </p>
 
+      <div className="mt-4 max-w-md">
+        <Input
+          name="userSearch"
+          type="search"
+          label="Axtarış"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Ad, soyad və ya e-poçt"
+        />
+      </div>
+
       <div className="mt-5">
-        {users.length === 0 ? (
+        {shown.length === 0 ? (
           <EmptyState title="İstifadəçi tapılmadı" />
         ) : (
           <ul className="card !p-0">
-            {users.map((user) => (
+            {shown.map((user) => (
               <li
                 key={user.id}
                 className="flex flex-wrap items-center gap-4 border-b border-brand-borderLight px-5 py-4 last:border-b-0"
@@ -67,6 +118,41 @@ export default function UsersTab() {
                 <StatusBadge tone={user.roles.includes('Admin') ? 'info' : 'neutral'}>
                   {user.roles.includes('Admin') ? 'Administrator' : 'Müəllif'}
                 </StatusBadge>
+
+                {writingTo === user.id ? (
+                  <div className="basis-full rounded-xl bg-brand-chipBg p-4">
+                    <label htmlFor={`message-${user.id}`} className="block font-heading text-[13px] font-semibold text-brand-slate">
+                      Mesaj: {user.fullName}
+                    </label>
+                    <textarea
+                      id={`message-${user.id}`}
+                      rows={4}
+                      maxLength={1000}
+                      value={text}
+                      onChange={(event) => setText(event.target.value)}
+                      className="mt-1.5 w-full rounded-xl border border-brand-border bg-white px-4 py-3 text-base text-brand-ink lg:text-sm"
+                    />
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Button size="sm" disabled={sending || !text.trim()} onClick={() => send(user.id)}>
+                        {sending ? 'Göndərilir…' : 'Göndər'}
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setWritingTo(null)}>
+                        İmtina
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setWritingTo(user.id);
+                      setText('');
+                    }}
+                  >
+                    Mesaj yaz
+                  </Button>
+                )}
               </li>
             ))}
           </ul>
