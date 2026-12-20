@@ -72,7 +72,8 @@ export default function FolderDetailPage() {
               </ul>
             </div>
           )}
-          <JoinGuide folder={folder} />
+          {/* Qoşulma qaydası yalnız daxil olmuş müəllimə görünür. */}
+          {user && !folder.hasAccess && <JoinGuide folder={folder} />}
         </div>
 
         {/* Girişi olanda Gmail və Drive telefonda səhifənin əvvəlində dursun. */}

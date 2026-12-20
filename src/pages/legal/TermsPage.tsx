@@ -43,7 +43,7 @@ export default function TermsPage() {
           </li>
           <li>
             <strong>Müəllim qovluqları:</strong> fənn üzrə hazır materialların Google Drive qovluğuna
-            müddətli giriş. Yalnız ixtisası yoxlanılmış (diplom və video zəng) müvafiq fənn müəllimləri
+            müddətli giriş. Yalnız ixtisası yoxlanılmış müvafiq fənn müəllimləri
             üçündür; saxta sənəd aşkar olunsa, giriş bağlanır.
           </li>
           <li>

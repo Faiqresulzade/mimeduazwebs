@@ -12,7 +12,7 @@ const CACHE_KEY = 'mimedu.home.folders';
 
 const benefits = [
   'Materialları öz dərsinizə uyğun redaktə edirsiniz',
-  'Hamısı bir Google Drive qovluğunda',
+  'Hamısı bir qovluqda, istənilən cihazdan',
   'Kartdan avtomatik pul çıxılmır',
 ];
 

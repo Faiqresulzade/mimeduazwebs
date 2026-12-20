@@ -24,7 +24,9 @@ export function FolderGate({ folder }: { folder: TeacherFolder }) {
   );
 
   let title = `Yalnız ${folder.subject} müəllimləri üçün`;
-  let text = 'Qoşulmazdan əvvəl diplomunuzu yoxlayırıq və qısa video zəng edirik. Bu, bir dəfə olur. Ödəniş yalnız yoxlamadan sonra açılır.';
+  let text = folder.eligibility === null
+    ? 'Qovluq yalnız ixtisası təsdiqlənmiş müəllimlər üçündür. Daxil olandan sonra qoşulma qaydası sizə göstəriləcək.'
+    : 'Qoşulmazdan əvvəl ixtisasınızı bir dəfə yoxlayırıq. Ödəniş yalnız yoxlamadan sonra açılır.';
   let action;
 
   switch (folder.eligibility) {

@@ -27,8 +27,8 @@ export default function FoldersPage() {
       <header className="max-w-2xl">
         <h1 className="hidden font-heading text-3xl font-bold text-brand-navy lg:block">Müəllim qovluqları</h1>
         <p className="text-sm leading-relaxed text-brand-muted lg:mt-3">
-          Fənn üzrə hazır, redaktə edilə bilən materiallar bir Google Drive qovluğunda. Ödəniş bir dəfəlikdir:
-          kartdan avtomatik pul çıxılmır. Qovluqlar yalnız diplomu yoxlanılmış müvafiq fənn müəllimləri üçündür.
+          Fənn üzrə hazır, redaktə edilə bilən materiallar bir yerdə. Ödəniş bir dəfəlikdir:
+          kartdan avtomatik pul çıxılmır. Qovluqlar yalnız ixtisası təsdiqlənmiş müəllimlər üçündür.
         </p>
       </header>
       <div className="mt-5 lg:mt-8">
