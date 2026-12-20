@@ -5,8 +5,8 @@ export default {
     extend: {
       colors: {
         brand: {
-          blue: '#116080',
-          blueDark: '#0c4560',
+          blue: '#0a5060',
+          blueDark: '#073a47',
           navy: '#0d2b45',
           navyDeep: '#0a3556',
           ink: '#26445a',
@@ -21,7 +21,7 @@ export default {
           hoverBg: '#edf5f8',
         },
         live: { bg: '#e7f5f2', text: '#0e7c6b' },
-        online: { bg: '#e6f2f7', text: '#0c4560' },
+        online: { bg: '#e6f2f7', text: '#073a47' },
         video: { bg: '#f0edfd', text: '#4b3fa8' },
         paid: { bg: '#fdf0e7', text: '#a1532a' },
         free: { bg: '#e7f5f2', text: '#0e7c6b' },
