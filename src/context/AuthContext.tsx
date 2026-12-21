@@ -16,6 +16,7 @@ import {
 import type {
   AccountType,
   BecomeAuthorRequest,
+  ChangePasswordRequest,
   LoginRequest,
   RegisterRequest,
   User,
@@ -45,6 +46,8 @@ export interface AuthContextValue {
   ) => Promise<GoogleLoginResult>;
   becomeAuthor: (payload?: BecomeAuthorRequest) => Promise<User>;
   updatePhone: (phone: string) => Promise<void>;
+  /** Şifrəni dəyişir; digər cihazlardakı sessiyalar bağlanır, bu cihazda giriş qalır. */
+  changePassword: (payload: ChangePasswordRequest) => Promise<void>;
   logout: () => Promise<void>;
   /** Hesabı serverdə silir və sessiyanı bağlayır. Xəta olarsa atır (sessiya qalır). */
   deleteAccount: () => Promise<void>;
@@ -142,6 +145,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(await authApi.updatePhone(phone));
   }, []);
 
+  const changePassword = useCallback(async (payload: ChangePasswordRequest) => {
+    const auth = await authApi.changePassword(payload);
+    setTokens(auth.accessToken, auth.refreshToken);
+    setUser(auth.user);
+  }, []);
+
   const logout = useCallback(async () => {
     const refreshToken = getRefreshToken();
     if (refreshToken) {
@@ -176,10 +185,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loginWithGoogle,
       becomeAuthor,
       updatePhone,
+      changePassword,
       logout,
       deleteAccount,
     };
-  }, [user, loading, login, register, loginWithGoogle, becomeAuthor, updatePhone, logout, deleteAccount]);
+  }, [user, loading, login, register, loginWithGoogle, becomeAuthor, updatePhone, changePassword, logout, deleteAccount]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

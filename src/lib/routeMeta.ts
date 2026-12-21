@@ -41,6 +41,7 @@ const routes: [pattern: string, meta: RouteMeta][] = [
   ['/giris', { title: 'Giriş', back: to('/profil') }],
   ['/sebet', { title: 'Səbət', back: to('/profil') }],
   ['/bildirisler', { title: 'Bildirişlər', back: to('/profil') }],
+  ['/sifre', { title: 'Şifrəni dəyiş', back: to('/profil') }],
   ['/sifarisler', { title: 'Sifarişlərim', back: to('/profil') }],
   ['/odenis/ugurlu', { title: 'Ödəniş', back: to('/sifarisler') }],
   ['/odenis/ugursuz', { title: 'Ödəniş', back: to('/sebet') }],
@@ -95,6 +96,6 @@ export function sectionOf(pathname: string, meta: RouteMeta): TabKey {
   if (pathname.startsWith('/telimler')) return 'trainings';
   if (pathname.startsWith('/qovluqlar')) return 'folders';
   if (/^\/(resurslar|muellif|imtahan)/.test(pathname)) return 'resources';
-  if (/^\/(panel|admin|profil|sebet|bildirisler|sifarisler|giris|odenis)/.test(pathname)) return 'profile';
+  if (/^\/(panel|admin|profil|sebet|bildirisler|sifre|sifarisler|giris|odenis)/.test(pathname)) return 'profile';
   return 'home';
 }

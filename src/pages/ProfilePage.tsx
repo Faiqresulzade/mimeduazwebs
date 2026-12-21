@@ -103,6 +103,7 @@ export default function ProfilePage() {
                   icon: 'certificate',
                   to: '/panel/sertifikatlarim',
                 },
+                { key: 'password', label: 'Şifrəni dəyiş', icon: 'lock-outline', to: '/sifre' },
               ]}
             />
 

@@ -137,6 +137,13 @@ export function Header() {
                   >
                     Sifarişlərim
                   </Link>
+                  <Link
+                    role="menuitem"
+                    to="/sifre"
+                    className="block px-4 py-2.5 text-sm text-brand-slate hover:bg-brand-hoverBg"
+                  >
+                    Şifrəni dəyiş
+                  </Link>
                   <button
                     role="menuitem"
                     type="button"

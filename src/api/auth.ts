@@ -2,6 +2,7 @@ import { api } from './client';
 import type {
   AuthResponse,
   BecomeAuthorRequest,
+  ChangePasswordRequest,
   GoogleLoginRequest,
   GoogleLoginResponse,
   LoginRequest,
@@ -43,6 +44,12 @@ export const authApi = {
 
   async logout(refreshToken: string) {
     await api.post('/auth/logout', { refreshToken });
+  },
+
+  /** Bütün köhnə sessiyaları bağlayır — qayıdan yeni token-lər mütləq saxlanmalıdır. */
+  async changePassword(payload: ChangePasswordRequest) {
+    const { data } = await api.post<AuthResponse>('/auth/change-password', payload);
+    return data;
   },
 
   /** Hesabı həmişəlik silir (şəxsi data silinir, giriş bağlanır). Geri qaytarılmır. */
