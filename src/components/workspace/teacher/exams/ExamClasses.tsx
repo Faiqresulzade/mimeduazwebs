@@ -14,13 +14,15 @@ interface Props {
   examId: string;
   examName: string;
   classes: ExamClass[];
+  /** Yeni sinif əlavə etmək olar. */
+  canAdd: boolean;
   onChange: (classes: ExamClass[]) => void;
   /** Nəticələr də silindiyi üçün siyahı yenidən alınır. */
   onRemoved: () => void;
 }
 
 /** Sınağı sinfə vermək: kod, link, QR və açıq/bağlı vəziyyəti. */
-export function ExamClasses({ examId, examName, classes, onChange, onRemoved }: Props) {
+export function ExamClasses({ examId, examName, classes, canAdd, onChange, onRemoved }: Props) {
   const { toast } = useToast();
   const [name, setName] = useState('');
   const [showAnswers, setShowAnswers] = useState(false);
@@ -137,7 +139,7 @@ export function ExamClasses({ examId, examName, classes, onChange, onRemoved }: 
         </ul>
       )}
 
-      <form onSubmit={create} className="mt-4 space-y-3 border-t border-brand-borderLight pt-4">
+      {canAdd && <form onSubmit={create} className="mt-4 space-y-3 border-t border-brand-borderLight pt-4">
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-0 flex-1 basis-40">
             <Input
@@ -163,7 +165,7 @@ export function ExamClasses({ examId, examName, classes, onChange, onRemoved }: 
           Bitirən şagird düzgün cavabları görsün
         </label>
         <ErrorNote message={error} />
-      </form>
+      </form>}
 
       {board && <Board item={board} examName={examName} onClose={() => setBoard(null)} />}
     </div>

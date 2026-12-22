@@ -17,6 +17,7 @@ import type { Exam } from '../../../types';
 export default function ExamBuilderTab() {
   const { user, canPublishResources } = useAuth();
   const [exams, setExams] = useState<Exam[]>([]);
+  const [assigned, setAssigned] = useState<Exam[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,6 +29,10 @@ export default function ExamBuilderTab() {
       .then((data) => !cancelled && setExams(data))
       .catch((err) => !cancelled && setError(apiErrorMessage(err, 'Sınaqlar yüklənmədi.')))
       .finally(() => !cancelled && setLoading(false));
+    examsApi
+      .assigned()
+      .then((data) => !cancelled && setAssigned(data))
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -58,27 +63,48 @@ export default function ExamBuilderTab() {
             text="«Yeni sınaq» düyməsindən başlayın. Yalnız öz sinfiniz üçün olan sınaq moderasiya gözləmir."
           />
         ) : (
-          <ul className="card !p-0">
-            {exams.map((exam) => (
-              <li key={exam.id} className="border-b border-brand-borderLight last:border-b-0">
-                <Link
-                  to={`/panel/sinaqlarim/${exam.id}`}
-                  className="flex flex-wrap items-center gap-3 px-5 py-4 hover:bg-brand-hoverBg"
-                >
-                  <span className="min-w-0 flex-1 basis-48">
-                    <span className="block font-heading text-[15px] font-semibold text-brand-navy">{exam.name}</span>
-                    <span className="mt-0.5 block text-sm text-brand-muted">
-                      {exam.questionCount} sual · {exam.durationMinutes} dəq · {exam.attemptCount} nəfər işləyib
-                    </span>
-                  </span>
-                  {exam.isPaid && <PriceBadge isPaid price={exam.price} />}
-                  <ExamStatusBadge exam={exam} />
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <ExamList exams={exams} />
         )}
       </div>
+
+      <h2 className="mt-10 font-heading text-xl font-bold text-brand-navy">Sinfimə verdiyim hazır sınaqlar</h2>
+      <p className="mt-1.5 text-sm text-brand-muted">
+        Başqa müəllimin pulsuz sınağını da sinfinizə verə bilərsiniz.{' '}
+        <Link to="/sinaqlar?qiymet=pulsuz" className="font-semibold text-brand-blue">
+          Hazır sınaqlara bax
+        </Link>
+      </p>
+      {assigned.length > 0 && (
+        <div className="mt-5">
+          <ExamList exams={assigned} shared />
+        </div>
+      )}
     </section>
+  );
+}
+
+function ExamList({ exams, shared = false }: { exams: Exam[]; shared?: boolean }) {
+  return (
+    <ul className="card !p-0">
+      {exams.map((exam) => (
+        <li key={exam.id} className="border-b border-brand-borderLight last:border-b-0">
+          <Link
+            to={`/panel/sinaqlarim/${exam.id}`}
+            className="flex flex-wrap items-center gap-3 px-5 py-4 hover:bg-brand-hoverBg"
+          >
+            <span className="min-w-0 flex-1 basis-48">
+              <span className="block font-heading text-[15px] font-semibold text-brand-navy">{exam.name}</span>
+              <span className="mt-0.5 block text-sm text-brand-muted">
+                {shared && `${exam.authorName} · `}
+                {exam.questionCount} sual · {exam.durationMinutes} dəq · {exam.attemptCount}{' '}
+                {shared ? 'şagirdim işləyib' : 'nəfər işləyib'}
+              </span>
+            </span>
+            {!shared && exam.isPaid && <PriceBadge isPaid price={exam.price} />}
+            {!shared && <ExamStatusBadge exam={exam} />}
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

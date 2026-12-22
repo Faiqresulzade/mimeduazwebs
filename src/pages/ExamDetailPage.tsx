@@ -5,6 +5,7 @@ import { apiErrorMessage } from '../hooks/useApiError';
 import { useAddToCart } from '../hooks/useAddToCart';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
+import { AssignToClassButton } from '../components/exams/AssignToClassButton';
 import { Avatar } from '../components/ui/Avatar';
 import { PriceBadge, StatusBadge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -16,7 +17,7 @@ import type { ExamDetail } from '../types';
 export default function ExamDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isPupil } = useAuth();
   const { toast } = useToast();
   const { add, pendingId } = useAddToCart();
 
@@ -214,6 +215,17 @@ export default function ExamDetailPage() {
               )}
             </div>
           </div>
+
+          {!isPupil && !exam.isPaid && !exam.isPrivate && !exam.trainingId && exam.status === 'Approved' && (
+            <div className="card">
+              <h2 className="font-heading text-base font-bold text-brand-navy">Müəllimsiniz?</h2>
+              <p className="mt-1 mb-4 text-sm text-brand-muted">
+                Bu hazır sınağı öz sinfinizə verin. Şagirdlər kodla, hesab açmadan işləyir, nəticələrini yalnız siz
+                görürsünüz.
+              </p>
+              <AssignToClassButton exam={exam} />
+            </div>
+          )}
 
           <Link
             to={`/muellif/${exam.authorId}`}

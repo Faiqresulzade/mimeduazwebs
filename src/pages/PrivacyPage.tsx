@@ -50,8 +50,8 @@ export default function PrivacyPage() {
             </li>
             <li>
               <strong>Sinif kodu ilə sınaq:</strong> şagird hesab açmır, e-poçt və şifrə istənilmir.
-              Yalnız yazdığı ad, cavabları, nəticəsi və sınağın vaxtı saxlanılır. Bunları sinfin
-              müəllimi görür; müəllim istənilən vaxt həmişəlik silə bilər.
+              Yalnız yazdığı ad, cavabları, nəticəsi və sınağın vaxtı saxlanılır. Bunları yalnız
+              sinfin müəllimi görür (sınağı başqa müəllim hazırlayıbsa, o görmür); müəllim istənilən vaxt həmişəlik silə bilər.
             </li>
             <li>
               <strong>Ödəniş məlumatları:</strong> kart məlumatları (tam nömrə, bitmə tarixi,

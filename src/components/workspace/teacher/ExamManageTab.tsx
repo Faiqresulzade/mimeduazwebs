@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { examsApi } from '../../../api';
 import { fileUrl } from '../../../api/client';
 import { apiErrorMessage } from '../../../hooks/useApiError';
+import { useAuth } from '../../../hooks/useAuth';
 import { useToast } from '../../../hooks/useToast';
 import { buildExamXlsx, minutes, questionPercent, statusText } from '../../../lib/examExport';
 import { formatDate } from '../../../lib/format';
@@ -16,6 +17,7 @@ import { MathText } from '../../ui/MathText';
 import { ProgressBar } from '../../ui/ProgressBar';
 import { Spinner } from '../../ui/Spinner';
 import { StatCard } from '../../ui/StatCard';
+import { BecomeAuthorPrompt } from './BecomeAuthorPrompt';
 import { ExamClasses } from './exams/ExamClasses';
 import { ExamStatusBadge } from './exams/ExamStatusBadge';
 import { useFileDelivery } from './ksq/FileDelivery';
@@ -28,6 +30,7 @@ const REFRESH_MS = 20_000;
 export default function ExamManageTab() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
+  const { user, isAdmin, canPublishResources } = useAuth();
   const { toast } = useToast();
   const { deliver, panel } = useFileDelivery(toast);
 
@@ -41,6 +44,7 @@ export default function ExamManageTab() {
   const load = useCallback(async () => setResults(await examsApi.results(id)), [id]);
 
   useEffect(() => {
+    if (!canPublishResources) return;
     let cancelled = false;
     Promise.all([examsApi.get(id), examsApi.results(id)])
       .then(([examData, resultData]) => {
@@ -52,7 +56,7 @@ export default function ExamManageTab() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, canPublishResources]);
 
   // Dərsdə müəllim səhifəni açıq saxlayır — şagirdlər bitirdikcə siyahı özü yenilənir.
   const waiting = Boolean(results?.classes.some((item) => item.isOpen));
@@ -77,9 +81,14 @@ export default function ExamManageTab() {
     );
   }, [results, group, byName]);
 
+  if (!canPublishResources) return <BecomeAuthorPrompt />;
   if (error) return <ErrorNote message={error} />;
   if (!exam || !results) return <Spinner />;
 
+  // Başqasının hazır sınağı: yalnız öz sinfinə vermək və öz şagirdlərinin nəticəsi.
+  const mine = exam.authorId === user?.id;
+  const canEdit = mine || isAdmin;
+  const canAssign = canEdit ? exam.status !== 'Rejected' && !exam.trainingId : exam.status === 'Approved' && !exam.isPaid;
   const done = rows.filter((row) => row.status === 'Submitted');
   const average = done.length
     ? Math.round(done.reduce((sum, row) => sum + row.scorePercent, 0) / done.length)
@@ -135,9 +144,10 @@ export default function ExamManageTab() {
         </Link>
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <h2 className="font-heading text-xl font-bold text-brand-navy">{exam.name}</h2>
-          <ExamStatusBadge exam={exam} />
+          {canEdit && <ExamStatusBadge exam={exam} />}
         </div>
         <p className="mt-1 text-sm text-brand-muted">
+          {!mine && `Müəllif: ${exam.authorName} · `}
           {exam.questionCount} sual · {exam.durationMinutes} dəq · keçid balı {exam.passPercent}%
         </p>
         {exam.status === 'Rejected' && exam.rejectionReason && (
@@ -145,7 +155,7 @@ export default function ExamManageTab() {
             Rədd səbəbi: {exam.rejectionReason}
           </p>
         )}
-        <div className="mt-3 flex flex-wrap gap-2">
+        {canEdit && <div className="mt-3 flex flex-wrap gap-2">
           <Link to={`/panel/sinaqlarim/${id}/redakte`}>
             <Button size="sm" variant="secondary">
               Sınağı düzəlt
@@ -159,7 +169,15 @@ export default function ExamManageTab() {
           <Button size="sm" variant="danger" disabled={hasAccounts} onClick={removeExam}>
             Sil
           </Button>
-        </div>
+        </div>}
+        {!canEdit && (
+          <p className="mt-2 text-sm text-brand-muted">
+            Hazır sınaqdır, suallarını yalnız müəllifi dəyişə bilər. Şagirdlərinizin nəticəsini yalnız siz görürsünüz.{' '}
+            <Link to={`/sinaqlar/${id}`} className="font-semibold text-brand-blue">
+              Sınağın səhifəsi
+            </Link>
+          </p>
+        )}
         {hasAccounts && (
           <p className="mt-2 text-[13px] text-brand-faint">
             Saytdan hesabı ilə işləyənlər olduğu üçün sınaq silinmir.
@@ -167,10 +185,18 @@ export default function ExamManageTab() {
         )}
       </div>
 
-      {exam.status !== 'Rejected' && !exam.trainingId && (
+      {!canAssign && !canEdit && (
+        <p className="rounded-xl bg-brand-chipBg px-4 py-3 text-sm text-brand-slate">
+          {exam.isPaid
+            ? 'Müəllif bu sınağı ödənişli edib, yeni sinfə vermək olmur. Əvvəlki sinifləriniz və nəticələr qalır.'
+            : 'Müəllif sınağı dəyişib. Yenidən təsdiqlənənə qədər yeni şagird başlaya bilmir, nəticələr qalır.'}
+        </p>
+      )}
+      {(canAssign || results.classes.length > 0) && !exam.trainingId && exam.status !== 'Rejected' && (
         <ExamClasses
           examId={id}
           examName={exam.name}
+          canAdd={canAssign}
           classes={results.classes}
           onChange={(classes) => setResults({ ...results, classes })}
           onRemoved={() => {

@@ -4,6 +4,7 @@ import { formatNumber, formatPrice } from '../../lib/format';
 import { PriceBadge, StatusBadge } from '../ui/Badge';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
+import { AssignToClassButton } from './AssignToClassButton';
 
 interface ExamCardProps {
   exam: Exam;
@@ -44,9 +45,9 @@ export function ExamCard({ exam, busy = false, onAddToCart }: ExamCardProps) {
         {formatNumber(exam.attemptCount)} cəhd
       </p>
 
-      <div className="relative z-10 mt-3 border-t border-brand-borderLight pt-3 lg:mt-5 lg:pt-4">
+      <div className="relative z-10 mt-3 space-y-2 border-t border-brand-borderLight pt-3 lg:mt-5 lg:pt-4">
         {exam.canAccess ? (
-          <Link to={`/sinaqlar/${exam.id}`}>
+          <Link to={`/sinaqlar/${exam.id}`} className="block">
             <Button size="sm" fullWidth>
               Sınağa başla
             </Button>
@@ -56,6 +57,7 @@ export function ExamCard({ exam, busy = false, onAddToCart }: ExamCardProps) {
             Səbətə əlavə et · {formatPrice(exam.price)}
           </Button>
         )}
+        <AssignToClassButton exam={exam} size="sm" />
       </div>
     </article>
   );

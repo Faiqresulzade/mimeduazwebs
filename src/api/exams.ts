@@ -112,6 +112,12 @@ export const examsApi = {
     return data;
   },
 
+  /** Başqa müəllimlərin hazır sınaqları ki, öz sinfimə vermişəm. */
+  async assigned() {
+    const { data } = await api.get<Exam[]>('/exams/assigned');
+    return data;
+  },
+
   async purchased() {
     const { data } = await api.get<Exam[]>('/exams/purchased');
     return data;
