@@ -4,11 +4,14 @@ export interface QuestionContent {
   questionText: string;
   image: { path: string; url: string } | null;
   options: string[];
+  /** -1 — düzgün cavab hələ seçilməyib (fayldan oxunan sual). */
   correctOptionIndex: number;
 }
 
 export interface DraftQuestion extends QuestionContent {
   key: number;
+  /** Fayldan oxunan sualın şəkli əl ilə əlavə olunmalıdır. */
+  needsImage?: boolean;
 }
 
 export interface DraftSection {
@@ -78,6 +81,13 @@ export function draftFrom(content: ExamContent, copy: boolean): ExamDraft {
 
 export const countQuestions = (draft: ExamDraft) =>
   draft.sections.reduce((sum, section) => sum + section.questions.length, 0);
+
+/** Sınaqdakı sıra nömrələri: `test` şərtinə uyğun suallar. */
+export function questionNumbers(draft: ExamDraft, test: (question: DraftQuestion) => boolean): number[] {
+  return draft.sections
+    .flatMap((section) => section.questions)
+    .flatMap((question, index) => (test(question) ? [index + 1] : []));
+}
 
 export const toSections = (draft: ExamDraft): ExamSectionInput[] =>
   draft.sections

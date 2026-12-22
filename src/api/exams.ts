@@ -10,6 +10,7 @@ import type {
   ExamContent,
   ExamDetail,
   ExamImageUploadResult,
+  ExamImport,
   ExamQuery,
   ExamResult,
   ExamResults,
@@ -57,6 +58,15 @@ export const examsApi = {
   /** Suallar düzgün cavablarla (müəllif və admin). */
   async content(id: string) {
     const { data } = await api.get<ExamContent>(`/exams/${id}/content`);
+    return data;
+  },
+
+  /** Hazır testi AI ilə oxuyur (səhifə şəkilləri və ya Word mətni). Aylıq limitlidir. */
+  async aiImport(images: Blob[], text?: string) {
+    const form = new FormData();
+    images.forEach((image, index) => form.append('images', image, `sehife-${index + 1}.jpg`));
+    if (text) form.append('text', text);
+    const { data } = await api.post<ExamImport>('/exams/ai/import', form, { timeout: 200_000 });
     return data;
   },
 

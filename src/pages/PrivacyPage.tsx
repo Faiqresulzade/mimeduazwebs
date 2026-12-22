@@ -140,8 +140,9 @@ export default function PrivacyPage() {
               birbaşa onların səhifəsində daxil edirsiniz.
             </li>
             <li>
-              <strong>Süni intellekt xidməti:</strong> KSQ cavab kartı şəkli cavabların oxunması
-              üçün süni intellekt API-sinə (OpenRouter vasitəsilə) göndərilir; şəkil təlim məqsədilə istifadə edilmir və
+              <strong>Süni intellekt xidməti:</strong> KSQ cavab kartı şəkli cavabların oxunması,
+              müəllimin seçdiyi test faylı isə sualların sınağa köçürülməsi üçün süni intellekt API-sinə
+              (OpenRouter vasitəsilə) göndərilir; bunlar təlim məqsədilə istifadə edilmir və
               bizim tərəfimizdən saxlanılmır.
             </li>
           </ul>

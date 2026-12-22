@@ -1266,9 +1266,23 @@ export interface KsqAiStandardsResult {
   suallar?: { n: number; standart?: string | null }[];
 }
 
+/** `POST /exams/ai/import` — hazır testdən oxunan suallar; saxlanmır, müəllim yoxlayır. */
+export interface ExamImport {
+  questions: {
+    questionText: string;
+    options: string[];
+    /** null — sənəddə açar yoxdur, müəllim özü seçir. */
+    correctOptionIndex: number | null;
+    hasPicture: boolean;
+    pictureNo: number | null;
+  }[];
+  skippedOpen: number;
+  note: string;
+}
+
 /* ---------- AI limitləri və xərci ---------- */
 
-export type AiFeatureKey = 'card' | 'openGrade' | 'solve' | 'keyExtract' | 'criteria' | 'standards' | 'syllabus';
+export type AiFeatureKey = 'card' | 'openGrade' | 'solve' | 'keyExtract' | 'criteria' | 'standards' | 'syllabus' | 'examImport';
 
 export interface AiFeatureQuota {
   feature: AiFeatureKey;
@@ -1334,6 +1348,7 @@ export interface AiLimits {
   keyExtractPerMonth: number;
   criteriaPerMonth: number;
   standardsPerMonth: number;
+  examImportPerMonth: number;
   globalDailyRequests: number;
   /** Bütün sayt üzrə aylıq xərc həddi (USD). */
   monthlyBudgetUsd: number;

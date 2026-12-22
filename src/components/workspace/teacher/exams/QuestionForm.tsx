@@ -103,11 +103,9 @@ export function QuestionForm({ title, editing, onSave, onCancelEdit, onDirtyChan
         label="Sual"
         rows={3}
         maxLength={2000}
-        value={state.text}
-        onChange={(event) => setState((current) => ({ ...current, text: event.target.value }))}
-        {...tools.bind('question', (text) => setState((current) => ({ ...current, text })))}
+        {...tools.bind('question', state.text, (text) => setState((current) => ({ ...current, text })))}
         placeholder="Məs. H2O molekulunda neçə atom var?"
-        hint="H2O, CO2 kimi yazın — indeks özü düşəcək. Başqa yerdə rəqəmdən sonra x₂ və ya x² basın."
+        hint="H2O, CO2 kimi yazın — indeks özü düşəcək. Başqa yerdə x₂ və ya x² basın, rəqəmi yazın, sonra düyməni yenidən basın."
       />
 
       {state.image && (
@@ -161,9 +159,7 @@ export function QuestionForm({ title, editing, onSave, onCancelEdit, onDirtyChan
                   <Input
                     name={`option-${index}`}
                     aria-label={`Variant ${letter(index)}`}
-                    value={option}
-                    onChange={(event) => setOption(index, event.target.value)}
-                    {...tools.bind(`option-${index}`, (value) => setOption(index, value))}
+                    {...tools.bind(`option-${index}`, option, (value) => setOption(index, value))}
                   />
                 </div>
               </div>

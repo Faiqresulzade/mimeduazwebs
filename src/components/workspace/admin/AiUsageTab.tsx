@@ -25,6 +25,7 @@ const GRANT_FEATURES: { value: string; label: string; hint: string }[] = [
   { value: 'keyExtract', label: 'Açarı fayldan oxuma', hint: 'yalnız bu ay' },
   { value: 'criteria', label: 'Meyarı şəkildən oxuma', hint: 'yalnız bu ay' },
   { value: 'standards', label: 'Standartları oxuma', hint: 'yalnız bu ay' },
+  { value: 'examImport', label: 'Sınağı fayldan oxuma', hint: 'yalnız bu ay' },
 ];
 
 const SHORT: Record<string, string> = {
@@ -34,6 +35,7 @@ const SHORT: Record<string, string> = {
   keyExtract: 'Açar',
   criteria: 'Meyar',
   standards: 'Stand.',
+  examImport: 'Sınaq',
 };
 
 function usd(value: number) {

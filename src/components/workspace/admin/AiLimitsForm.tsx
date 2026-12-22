@@ -14,6 +14,7 @@ const FIELDS: { key: keyof AiLimits; label: string; hint: string }[] = [
   { key: 'keyExtractPerMonth', label: 'Açarı fayldan oxuma', hint: 'ayda, hər müəllimə' },
   { key: 'criteriaPerMonth', label: 'Meyarı şəkildən oxuma', hint: 'ayda, hər müəllimə' },
   { key: 'standardsPerMonth', label: 'Standartları oxuma', hint: 'ayda, hər müəllimə' },
+  { key: 'examImportPerMonth', label: 'Sınağı fayldan oxuma', hint: 'ayda, hər müəllimə' },
   { key: 'globalDailyRequests', label: 'Bütün sayt', hint: 'gündə, hamı birlikdə' },
 ];
 
