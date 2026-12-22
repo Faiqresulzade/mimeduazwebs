@@ -3,6 +3,7 @@ import { examsApi } from '../../../api';
 import { fileUrl } from '../../../api/client';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import type { ExamContent } from '../../../types';
+import { isOpen, KIND_LABELS } from '../../../lib/openAnswer';
 import { Button } from '../../ui/Button';
 import { ErrorNote } from '../../ui/ErrorNote';
 import { MathText } from '../../ui/MathText';
@@ -47,6 +48,11 @@ export function ExamQuestionsPreview({ examId }: { examId: string }) {
                   </p>
                   {question.imageUrl && (
                     <img src={fileUrl(question.imageUrl)} alt="" className="mt-2 max-h-48 rounded-lg" />
+                  )}
+                  {isOpen(question.kind) && (
+                    <p className="mt-1 font-semibold text-free-text">
+                      {KIND_LABELS[question.kind]}, düzgün cavab: {question.correctAnswer} ✓
+                    </p>
                   )}
                   <ul className="mt-1 space-y-0.5">
                     {question.options.map((option, optionIndex) => (

@@ -1,6 +1,7 @@
-import type { ExamContent, ExamSectionInput } from '../../../../types';
+import { answerError, isOpen } from '../../../../lib/openAnswer';
+import type { ExamContent, ExamSectionInput, OpenQuestionFields } from '../../../../types';
 
-export interface QuestionContent {
+export interface QuestionContent extends OpenQuestionFields {
   questionText: string;
   image: { path: string; url: string } | null;
   options: string[];
@@ -62,6 +63,7 @@ export function draftFrom(content: ExamContent, copy: boolean): ExamDraft {
       image: question.imagePath ? { path: question.imagePath, url: question.imageUrl ?? '' } : null,
       options: question.options,
       correctOptionIndex: question.correctOptionIndex,
+      ...openFields(question),
     })),
   }));
   return {
@@ -78,6 +80,15 @@ export function draftFrom(content: ExamContent, copy: boolean): ExamDraft {
     nextKey: key,
   };
 }
+
+export const openFields = ({ kind, correctAnswer, answerHint, orderMatters }: OpenQuestionFields): OpenQuestionFields =>
+  isOpen(kind) ? { kind, correctAnswer, answerHint: answerHint?.trim() || null, orderMatters: Boolean(orderMatters) } : {};
+
+/** Düzgün cavabı hələ yoxdur (fayldan oxunan sual). */
+export const isUnanswered = (question: QuestionContent) =>
+  isOpen(question.kind)
+    ? answerError(question.kind, question.correctAnswer ?? '') !== null
+    : question.correctOptionIndex < 0;
 
 export const countQuestions = (draft: ExamDraft) =>
   draft.sections.reduce((sum, section) => sum + section.questions.length, 0);
@@ -99,6 +110,7 @@ export const toSections = (draft: ExamDraft): ExamSectionInput[] =>
         imagePath: question.image?.path ?? null,
         options: question.options,
         correctOptionIndex: question.correctOptionIndex,
+        ...openFields(question),
       })),
     }));
 

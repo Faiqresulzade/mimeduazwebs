@@ -8,7 +8,7 @@ import { pdfToImages } from '../../../../lib/pdfImages';
 import type { AiQuota } from '../../../../types';
 import { Button } from '../../../ui/Button';
 import { ErrorNote } from '../../../ui/ErrorNote';
-import type { DraftQuestion } from './draft';
+import { isUnanswered, openFields, type DraftQuestion } from './draft';
 
 /** Serverdəki AiLimits:MaxExamImportImages ilə eyni. */
 export const MAX_PAGES = 8;
@@ -99,20 +99,21 @@ export function ExamImportCard({ onImport }: { onImport: (questions: Omit<DraftQ
           questionText: item.questionText,
           options: item.options,
           correctOptionIndex: item.correctOptionIndex ?? -1,
+          ...openFields(item),
           image,
           ...(item.hasPicture && !image ? { needsImage: true } : {}),
         });
       }
       onImport(questions);
 
-      const unanswered = questions.filter((item) => item.correctOptionIndex < 0).length;
+      const unanswered = questions.filter(isUnanswered).length;
       const noImage = questions.filter((item) => item.needsImage).length;
       setResult(
         [
           `${questions.length} sual aşağıdakı siyahıya əlavə olundu. AI səhv oxuya bilər, hər sualı yoxlayın.`,
-          unanswered > 0 && `${unanswered} sualda cavab açarı tapılmadı: düzgün variantın üstünə toxunun.`,
+          unanswered > 0 && `${unanswered} sualda cavab açarı tapılmadı: düzgün cavabı özünüz işarələyin və ya yazın.`,
           noImage > 0 && `${noImage} sualda şəkil çatmır: «Düzəlt» basıb əlavə edin.`,
-          data.skippedOpen > 0 && `${data.skippedOpen} açıq sual götürülmədi, sınaqda yalnız variantlı suallar olur.`,
+          data.skippedOpen > 0 && `${data.skippedOpen} sual götürülmədi: həllini yazmaq tələb olunur, sistem belə cavabı yoxlaya bilmir.`,
           data.note && `AI-ın qeydi: ${data.note}`,
         ].filter((line): line is string => Boolean(line)),
       );
@@ -128,7 +129,8 @@ export function ExamImportCard({ onImport }: { onImport: (questions: Omit<DraftQ
     <div className="card space-y-3">
       <h3 className="font-heading text-base font-bold text-brand-navy">Testiniz hazırdır?</h3>
       <p className="text-sm text-brand-muted">
-        Word, PDF və ya səhifələrin şəklini seçin. AI sualları oxuyub özü yerləşdirəcək, siz yalnız yoxlayacaqsınız.
+        Word, PDF və ya səhifələrin şəklini seçin. AI qapalı, məsələ, seçim və uyğunluq suallarını özü
+        yerləşdirəcək. Cavab açarı ayrı səhifədədirsə, onun şəklini də birlikdə seçin.
       </p>
       <input
         ref={input}

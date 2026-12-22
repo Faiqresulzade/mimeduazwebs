@@ -7,6 +7,7 @@ import { useAuth } from '../../../hooks/useAuth';
 import { useToast } from '../../../hooks/useToast';
 import { useSellerState } from '../../../hooks/useVerification';
 import { GRADES } from '../../../lib/constants';
+import { ANSWER_FORMAT, answerError, isOpen, KIND_LABELS } from '../../../lib/openAnswer';
 import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { ErrorNote } from '../../ui/ErrorNote';
@@ -21,6 +22,7 @@ import {
   countQuestions,
   draftFrom,
   emptyDraft,
+  isUnanswered,
   letter,
   loadDraft,
   questionNumbers,
@@ -203,7 +205,7 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
     }));
   }
 
-  function setCorrect(sectionId: number, questionId: number, correctOptionIndex: number) {
+  function patchQuestion(sectionId: number, questionId: number, patch: Partial<DraftQuestion>) {
     change((current) => ({
       ...current,
       sections: current.sections.map((item) =>
@@ -211,7 +213,7 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
           ? {
               ...item,
               questions: item.questions.map((question) =>
-                question.key === questionId ? { ...question, correctOptionIndex } : question,
+                question.key === questionId ? { ...question, ...patch } : question,
               ),
             }
           : item,
@@ -303,9 +305,9 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
       return setError('Yazdığınız sual hələ siyahıya düşməyib. «Sualı əlavə et» basın və ya formanı təmizləyin.');
 
     if (!locked) {
-      const unanswered = questionNumbers(draft, (question) => question.correctOptionIndex < 0);
+      const unanswered = questionNumbers(draft, isUnanswered);
       if (unanswered.length)
-        return setError(`Bu suallarda düzgün cavabı seçin (variantın üstünə toxunun): ${unanswered.join(', ')}.`);
+        return setError(`Bu suallarda düzgün cavabı işarələyin və ya yazın: ${unanswered.join(', ')}.`);
       const noImage = questionNumbers(draft, (question) => Boolean(question.needsImage));
       if (noImage.length && !window.confirm(`Bu suallarda şəkil çatmır: ${noImage.join(', ')}. Yenə də saxlanılsın?`)) return;
     }
@@ -619,8 +621,29 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
                                 Bu sualın şəkli var. «Düzəlt» basıb əlavə edin.
                               </p>
                             )}
-                            {question.correctOptionIndex < 0 && (
+                            {!isOpen(question.kind) && question.correctOptionIndex < 0 && (
                               <p className="mt-2 text-[13px] font-semibold text-paid-text">Düzgün cavabın üstünə toxunun:</p>
+                            )}
+                            {isOpen(question.kind) && (
+                              <div className="mt-2 max-w-sm">
+                                <Input
+                                  name={`answer-${question.key}`}
+                                  label={`${KIND_LABELS[question.kind]}: düzgün cavab${question.orderMatters ? ' (sırası vacibdir)' : ''}`}
+                                  autoComplete="off"
+                                  maxLength={200}
+                                  disabled={locked}
+                                  placeholder={`məs. ${ANSWER_FORMAT[question.kind]}`}
+                                  value={question.correctAnswer ?? ''}
+                                  onChange={(event) =>
+                                    patchQuestion(item.key, question.key, { correctAnswer: event.target.value })
+                                  }
+                                />
+                                {answerError(question.kind, question.correctAnswer ?? '') && (
+                                  <p className="mt-1 text-[13px] font-semibold text-paid-text">
+                                    {answerError(question.kind, question.correctAnswer ?? '')}
+                                  </p>
+                                )}
+                              </div>
                             )}
                             <ul className="mt-1">
                               {question.options.map((option, optionIndex) => (
@@ -629,7 +652,7 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
                                     type="button"
                                     disabled={locked}
                                     aria-pressed={optionIndex === question.correctOptionIndex}
-                                    onClick={() => setCorrect(item.key, question.key, optionIndex)}
+                                    onClick={() => patchQuestion(item.key, question.key, { correctOptionIndex: optionIndex })}
                                     className={`min-h-[36px] w-full rounded-lg px-2 py-1 text-left enabled:hover:bg-brand-hoverBg ${
                                       optionIndex === question.correctOptionIndex ? 'font-semibold text-free-text' : ''
                                     }`}

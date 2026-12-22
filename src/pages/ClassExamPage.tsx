@@ -10,7 +10,7 @@ import { Button } from '../components/ui/Button';
 import { ErrorNote } from '../components/ui/ErrorNote';
 import { Input } from '../components/ui/Input';
 import { Spinner } from '../components/ui/Spinner';
-import type { ClassAttempt, ClassExam } from '../types';
+import type { ClassAttempt, ClassExam, ExamAnswers } from '../types';
 
 const SAVE_DELAY_MS = 2_000;
 const RETRY_MS = 5_000;
@@ -223,7 +223,7 @@ function ClassExamRoom({ code }: { code: string }) {
 
 function Run({ attempt, onFinish }: { attempt: ClassAttempt; onFinish: (attempt: ClassAttempt) => void }) {
   const run = attempt.run!;
-  const [answers, setAnswers] = useState<Record<string, number>>(attempt.savedAnswers);
+  const [answers, setAnswers] = useState<ExamAnswers>({ ...attempt.savedAnswers, ...attempt.savedTexts });
   const [offline, setOffline] = useState(false);
   const [sending, setSending] = useState(false);
   const latest = useRef(answers);
@@ -279,9 +279,14 @@ function Run({ attempt, onFinish }: { attempt: ClassAttempt; onFinish: (attempt:
   }, [attempt.token, onFinish]);
 
   const remaining = useExamCountdown(run.remainingSeconds, submit);
-  const answered = Object.keys(answers).length;
+  const answered = Object.values(answers).filter((value) => value !== '').length;
   const urgent = remaining <= 60;
   let number = 0;
+
+  function setAnswer(questionId: string, value: number | string) {
+    pending.current = true;
+    setAnswers((current) => ({ ...current, [questionId]: value }));
+  }
 
   function finish() {
     const left = run.questionCount - answered;
@@ -330,11 +335,16 @@ function Run({ attempt, onFinish }: { attempt: ClassAttempt; onFinish: (attempt:
                   questionText={question.questionText}
                   imageUrl={question.imageUrl}
                   options={question.options}
-                  selectedIndex={answers[question.id] ?? null}
+                  selectedIndex={typeof answers[question.id] === 'number' ? Number(answers[question.id]) : null}
                   disabled={sending}
-                  onSelect={(index) => {
-                    pending.current = true;
-                    setAnswers((current) => ({ ...current, [question.id]: index }));
+                  onSelect={(index) => setAnswer(question.id, index)}
+                  open={{
+                    kind: question.kind,
+                    hint: question.answerHint,
+                    orderMatters: question.orderMatters,
+                    matchKeys: question.matchKeys,
+                    text: typeof answers[question.id] === 'string' ? String(answers[question.id]) : '',
+                    onChange: (text) => setAnswer(question.id, text),
                   }}
                 />
               ))}

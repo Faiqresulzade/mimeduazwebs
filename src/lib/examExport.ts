@@ -1,5 +1,6 @@
 import type { ExamResultRow, ExamResults } from '../types';
 import { formatDate } from './format';
+import { isOpen } from './openAnswer';
 import { grade } from './ksqAnalysis';
 import { colName, packDocx, packSheet, wp, wtable, type Cell } from './ksqExport';
 
@@ -35,7 +36,10 @@ export function buildExamXlsx(results: ExamResults, rows: ExamResultRow[], title
     { v: '', st: 7 },
     { v: 'Düzgün cavab', st: 7 },
     ...Array.from({ length: first - 2 }, () => ({ v: '', st: 6 })),
-    ...results.questions.map((question) => ({ v: LETTERS[question.correctOptionIndex] ?? '', st: 6 })),
+    ...results.questions.map((question) => ({
+      v: isOpen(question.kind) ? (question.correctAnswer ?? '') : (LETTERS[question.correctOptionIndex] ?? ''),
+      st: 6,
+    })),
   ]);
 
   rows.forEach((row, index) => {
@@ -50,7 +54,8 @@ export function buildExamXlsx(results: ExamResults, rows: ExamResultRow[], title
       { v: done ? minutes(row.elapsedSeconds) : '', st: 2 },
       ...results.questions.map((question, i) => {
         const picked = row.answers[i];
-        return { v: picked >= 0 ? (LETTERS[picked] ?? '') : '–', st: picked === question.correctOptionIndex ? 4 : 5 };
+        const given = isOpen(question.kind) ? row.texts?.[i] : LETTERS[picked];
+        return { v: picked >= 0 ? (given ?? '') : '–', st: picked === question.correctOptionIndex ? 4 : 5 };
       }),
     ]);
   });
@@ -59,7 +64,10 @@ export function buildExamXlsx(results: ExamResults, rows: ExamResultRow[], title
     { v: '', st: 7 },
     { v: 'Düz cavab verənlər (%)', st: 7 },
     ...Array.from({ length: first - 2 }, () => ({ v: '', st: 6 })),
-    ...results.questions.map((question, i) => ({ v: questionPercent(rows, i, question.correctOptionIndex) ?? '', st: 6 })),
+    ...results.questions.map((question, i) => ({
+      v: questionPercent(rows, i, question.correctOptionIndex) ?? '',
+      st: 6,
+    })),
   ]);
 
   const last = first + results.questions.length;
@@ -70,7 +78,10 @@ export function buildExamXlsx(results: ExamResults, rows: ExamResultRow[], title
       '<col min="1" max="1" width="4" customWidth="1"/>',
       '<col min="2" max="2" width="28" customWidth="1"/>',
       '<col min="3" max="7" width="9" customWidth="1"/>',
-      `<col min="8" max="${last}" width="5" customWidth="1"/>`,
+      ...results.questions.map(
+        (question, i) =>
+          `<col min="${first + 1 + i}" max="${first + 1 + i}" width="${isOpen(question.kind) ? 16 : 5}" customWidth="1"/>`,
+      ),
     ].join(''),
     xSplit: 2,
     ySplit: 2,
@@ -100,8 +111,14 @@ export function buildExamResultsDocx({ results, rows, sinif, teacher }: ExamDocI
     wp(results.examName, { b: true, sz: 24, center: true, after: 160 }),
     wtable(
       [
-        [{ t: `Sinif: ${sinif || '—'}`, b: true }, { t: `Tarix: ${formatDate(dates[0])}`, b: true }],
-        [{ t: `Müəllim: ${teacher}`, b: true }, { t: `Sual sayı: ${results.questionCount}`, b: true }],
+        [
+          { t: `Sinif: ${sinif || '—'}`, b: true },
+          { t: `Tarix: ${formatDate(dates[0])}`, b: true },
+        ],
+        [
+          { t: `Müəllim: ${teacher}`, b: true },
+          { t: `Sual sayı: ${results.questionCount}`, b: true },
+        ],
         [`Bitirən şagird: ${done.length}`, `Orta bal: ${done.length ? `${average}%` : '—'}`],
         [`Müvəffəqiyyət (3, 4, 5): ${share(3)}`, `Keyfiyyət (4 və 5): ${share(4)}`],
       ],

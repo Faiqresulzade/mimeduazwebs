@@ -24,6 +24,12 @@ export function ExamReview({ sections, pickLabel }: { sections: ExamResultSectio
                   selectedIndex={question.selectedIndex}
                   correctOptionIndex={question.correctOptionIndex}
                   pickLabel={pickLabel}
+                  open={{
+                    kind: question.kind,
+                    text: question.answerText ?? '',
+                    correctAnswer: question.correctAnswer,
+                    isCorrect: question.isCorrect,
+                  }}
                   disabled
                 />
               ))}

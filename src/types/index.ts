@@ -751,7 +751,20 @@ export interface ExamDetail extends Exam {
   authorVerified?: boolean;
 }
 
-export interface ExamQuestionInput {
+/** Sualın tipi (DİM formatı). Açıq tipləri də sistem yoxlayır. */
+export type ExamQuestionKind = 'Closed' | 'Number' | 'Choice' | 'Match';
+export type OpenQuestionKind = Exclude<ExamQuestionKind, 'Closed'>;
+
+export interface OpenQuestionFields {
+  kind?: ExamQuestionKind;
+  correctAnswer?: string | null;
+  /** Müəllimin yazdığı nümunə; boşdursa tipin hazır nümunəsi göstərilir. */
+  answerHint?: string | null;
+  /** Yalnız «Seçim»: ardıcıllıq vacibdir. */
+  orderMatters?: boolean;
+}
+
+export interface ExamQuestionInput extends OpenQuestionFields {
   questionText: string;
   /** `POST /exams/{id}/images` cavabındakı dəyər. Sual ya mətn, ya şəkil ehtiva etməlidir. */
   imagePath?: string | null;
@@ -801,6 +814,11 @@ export interface ExamRunQuestion {
   imageUrl: string | null;
   options: string[];
   // correctOptionIndex BURADA YOXDUR
+  kind?: ExamQuestionKind;
+  answerHint?: string | null;
+  orderMatters?: boolean;
+  /** Uyğunluqda sol bəndlər — hərəsi üçün bir xana. */
+  matchKeys?: string[] | null;
 }
 
 export interface ExamRunSection {
@@ -827,7 +845,12 @@ export interface ExamAnswer {
   questionId: string;
   /** Cavabsız sual üçün `null` — səhv sayılır. */
   selectedIndex: number | null;
+  /** Açıq sualın cavabı. */
+  answerText?: string | null;
 }
+
+/** Bir cəhdin cavabları: qapalıda variantın yeri, açıqda yazılan mətn. */
+export type ExamAnswers = Record<string, number | string>;
 
 export interface ExamResultQuestion {
   questionId: string;
@@ -838,6 +861,9 @@ export interface ExamResultQuestion {
   correctOptionIndex: number;
   selectedIndex: number | null;
   isCorrect: boolean;
+  kind?: ExamQuestionKind;
+  answerText?: string | null;
+  correctAnswer?: string | null;
 }
 
 export interface ExamResultSection {
@@ -870,7 +896,7 @@ export interface ExamResult {
 
 /* --- Müəllim: redaktə, siniflər, nəticələr --- */
 
-export interface ExamContentQuestion {
+export interface ExamContentQuestion extends OpenQuestionFields {
   questionText: string;
   imagePath: string | null;
   imageUrl: string | null;
@@ -928,8 +954,10 @@ export interface ExamResultRow {
   startedAt: string;
   submittedAt: string | null;
   elapsedSeconds: number;
-  /** Sualların sırası ilə; -1 — cavabsız. */
+  /** Sualların sırası ilə; -1 — cavabsız. Açıq sualda 0 — düz, 1 — səhv. */
   answers: number[];
+  /** Açıq suallarda yazılan cavab; açıq sual yoxdursa null. */
+  texts?: string[] | null;
 }
 
 export interface ExamResults {
@@ -938,7 +966,14 @@ export interface ExamResults {
   passPercent: number;
   questionCount: number;
   rows: ExamResultRow[];
-  questions: { subject: string; questionText: string; imageUrl: string | null; correctOptionIndex: number }[];
+  questions: {
+    subject: string;
+    questionText: string;
+    imageUrl: string | null;
+    correctOptionIndex: number;
+    kind?: ExamQuestionKind;
+    correctAnswer?: string | null;
+  }[];
   classes: ExamClass[];
 }
 
@@ -961,6 +996,7 @@ export interface ClassAttempt {
   className: string;
   run: ExamRun | null;
   savedAnswers: Record<string, number>;
+  savedTexts?: Record<string, string> | null;
   finish: {
     scorePercent: number;
     correctCount: number;
@@ -1310,6 +1346,9 @@ export interface ExamImport {
     correctOptionIndex: number | null;
     hasPicture: boolean;
     pictureNo: number | null;
+    kind?: ExamQuestionKind;
+    correctAnswer?: string | null;
+    orderMatters?: boolean;
   }[];
   skippedOpen: number;
   note: string;

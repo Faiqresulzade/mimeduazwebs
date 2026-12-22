@@ -5,6 +5,7 @@ import type {
   CreateExamRequest,
   Exam,
   ExamAnswer,
+  ExamAnswers,
   ExamAttemptSummary,
   ExamClass,
   ExamContent,
@@ -132,10 +133,8 @@ export const examsApi = {
     return data;
   },
 
-  async submit(attemptId: string, answers: ExamAnswer[]) {
-    const { data } = await api.post<ExamResult>(`/exams/attempts/${attemptId}/submit`, {
-      answers,
-    });
+  async submit(attemptId: string, answers: ExamAnswers) {
+    const { data } = await api.post<ExamResult>(`/exams/attempts/${attemptId}/submit`, answerPayload(answers));
     return data;
   },
 
@@ -150,8 +149,13 @@ export const examsApi = {
   },
 };
 
-const answerPayload = (answers: Record<string, number>) => ({
-  answers: Object.entries(answers).map(([questionId, selectedIndex]) => ({ questionId, selectedIndex })),
+const toAnswer = (questionId: string, value: number | string | undefined): ExamAnswer =>
+  typeof value === 'string'
+    ? { questionId, selectedIndex: null, answerText: value }
+    : { questionId, selectedIndex: value ?? null };
+
+const answerPayload = (answers: ExamAnswers) => ({
+  answers: Object.entries(answers).map(([questionId, value]) => toAnswer(questionId, value)),
 });
 
 /** Sinif kodu ilə sınaq: hesab lazım deyil, cəhdə yalnız gizli `token` ilə baxılır. */
@@ -172,11 +176,11 @@ export const classExamsApi = {
   },
 
   /** Aralıq saxlama — internet kəsilsə cavab itmir. */
-  async save(token: string, answers: Record<string, number>) {
+  async save(token: string, answers: ExamAnswers) {
     await api.put(`/class-exams/attempts/${token}/answers`, answerPayload(answers));
   },
 
-  async submit(token: string, answers: Record<string, number>) {
+  async submit(token: string, answers: ExamAnswers) {
     const { data } = await api.post<ClassAttempt>(`/class-exams/attempts/${token}/submit`, answerPayload(answers));
     return data;
   },

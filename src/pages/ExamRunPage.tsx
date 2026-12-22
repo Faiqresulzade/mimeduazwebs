@@ -8,10 +8,13 @@ import { ExamQuestionCard } from '../components/exams/ExamQuestionCard';
 import { Button } from '../components/ui/Button';
 import { ErrorNote } from '../components/ui/ErrorNote';
 import { Spinner } from '../components/ui/Spinner';
-import type { ExamRun } from '../types';
+import type { ExamAnswers, ExamRun } from '../types';
 
 /** Sayğac bu həddin altına düşəndə qırmızı göstərilir. */
 const WARNING_SECONDS = 60;
+
+const selectedOf = (value: number | string | undefined) => (typeof value === 'number' ? value : null);
+const textOf = (value: number | string | undefined) => (typeof value === 'string' ? value : '');
 
 export default function ExamRunPage() {
   const { id = '' } = useParams();
@@ -19,7 +22,7 @@ export default function ExamRunPage() {
   const { toast } = useToast();
 
   const [run, setRun] = useState<ExamRun | null>(null);
-  const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [answers, setAnswers] = useState<ExamAnswers>({});
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,14 +51,8 @@ export default function ExamRunPage() {
       setSubmitting(true);
 
       try {
-        const allQuestions = run.sections.flatMap((section) => section.questions);
-        const payload = allQuestions.map((question) => ({
-          questionId: question.id,
-          // Cavabsız sual üçün null — backend səhv sayır.
-          selectedIndex: answers[question.id] ?? null,
-        }));
-
-        const result = await examsApi.submit(run.attemptId, payload);
+        // Göndərilməyən sual cavabsızdır — backend səhv sayır.
+        const result = await examsApi.submit(run.attemptId, answers);
         if (auto) toast('Vaxt bitdi — cavablar göndərildi.');
         navigate(`/sinaq-neticesi/${result.attemptId}`, { replace: true });
       } catch (err) {
@@ -89,7 +86,7 @@ export default function ExamRunPage() {
     );
   }
 
-  const answeredCount = Object.keys(answers).length;
+  const answeredCount = Object.values(answers).filter((value) => value !== '').length;
   const urgent = remaining <= WARNING_SECONDS;
   let questionNumber = 0;
 
@@ -148,7 +145,15 @@ export default function ExamRunPage() {
                         questionText={question.questionText}
                         imageUrl={question.imageUrl}
                         options={question.options}
-                        selectedIndex={answers[question.id] ?? null}
+                        selectedIndex={selectedOf(answers[question.id])}
+                        open={{
+                          kind: question.kind,
+                          hint: question.answerHint,
+                          orderMatters: question.orderMatters,
+                          matchKeys: question.matchKeys,
+                          text: textOf(answers[question.id]),
+                          onChange: (text) => setAnswers((current) => ({ ...current, [question.id]: text })),
+                        }}
                         disabled={submitting}
                         onSelect={(optionIndex) =>
                           setAnswers((current) => ({
