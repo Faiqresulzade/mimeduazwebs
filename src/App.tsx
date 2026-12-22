@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { PublicLayout } from './layouts/PublicLayout';
 import { GuestRoute, ProtectedRoute } from './components/ProtectedRoute';
+import { TeacherOnlyRoute } from './components/TeacherOnly';
 import { Spinner } from './components/ui/Spinner';
 import { PanelIndex } from './components/workspace/PanelMenu';
 
@@ -81,10 +82,13 @@ export default function App() {
         {/* Publik səhifələr */}
         <Route element={<PublicLayout />}>
           <Route index element={<HomePage />} />
-          <Route path="telimler" element={<TrainingsPage />} />
-          <Route path="telimler/:id" element={<TrainingDetailPage />} />
-          <Route path="qovluqlar" element={<FoldersPage />} />
-          <Route path="qovluqlar/:id" element={<FolderDetailPage />} />
+          {/* Şagird hesabına bağlıdır (backend də bağlayır). */}
+          <Route element={<TeacherOnlyRoute />}>
+            <Route path="telimler" element={<TrainingsPage />} />
+            <Route path="telimler/:id" element={<TrainingDetailPage />} />
+            <Route path="qovluqlar" element={<FoldersPage />} />
+            <Route path="qovluqlar/:id" element={<FolderDetailPage />} />
+          </Route>
           <Route path="sinaqlar" element={<ExamsPage />} />
           <Route path="sinaqlar/:id" element={<ExamDetailPage />} />
           <Route path="resurslar" element={<ResourcesPage />} />

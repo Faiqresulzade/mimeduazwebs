@@ -72,7 +72,12 @@ export const api: AxiosInstance = axios.create({
   headers: { Accept: 'application/json' },
 });
 
-api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  // Səhifə yenilənəndə token hələ yoxdur: publik sorğu qonaq kimi getməsin
+  // (şagird müəllim materiallarını, alıcı isə aldığını "alınmayıb" görərdi).
+  if (!accessToken && getRefreshToken() && !config.url?.startsWith('/auth/')) {
+    await freshToken();
+  }
   if (accessToken) {
     config.headers.set('Authorization', `Bearer ${accessToken}`);
   }
@@ -92,6 +97,13 @@ export function setSessionExpiredHandler(handler: (() => void) | null) {
 
 /** Paralel 401-lərin hamısı eyni refresh sorğusunu gözləsin. */
 let refreshPromise: Promise<string | null> | null = null;
+
+function freshToken() {
+  refreshPromise ??= refreshAccessToken().finally(() => {
+    refreshPromise = null;
+  });
+  return refreshPromise;
+}
 
 async function refreshAccessToken(): Promise<string | null> {
   const refresh = getRefreshToken();
@@ -123,9 +135,7 @@ api.interceptors.response.use(
     if (status === 401 && config && !config._retried && !isRefreshCall && getRefreshToken()) {
       config._retried = true;
 
-      refreshPromise = refreshPromise ?? refreshAccessToken();
-      const newToken = await refreshPromise;
-      refreshPromise = null;
+      const newToken = await freshToken();
 
       if (newToken) {
         config.headers.set('Authorization', `Bearer ${newToken}`);

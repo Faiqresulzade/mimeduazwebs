@@ -21,17 +21,19 @@ const authorTabs: WorkspaceTab[] = [
 ];
 
 export default function TeacherPanelPage() {
-  const { canPublishResources } = useAuth();
+  const { canPublishResources, isPupil } = useAuth();
 
-  // "Yüklə" tabı şagirddə də qalır — orada "Müəllif ol" təklifi göstərilir.
-  const tabs = canPublishResources
-    ? [...learnerTabs, ...authorTabs]
-    : [...learnerTabs, { to: '/panel/yukle', label: 'Müəllif ol' }];
+  // "Yüklə" tabı köhnə təlim alan hesabda da qalır — orada "Müəllif ol" təklifi göstərilir.
+  const tabs = isPupil
+    ? learnerTabs.filter((tab) => tab.to === '/panel/aldiqlarim' || tab.to === '/panel/sertifikatlarim')
+    : canPublishResources
+      ? [...learnerTabs, ...authorTabs]
+      : [...learnerTabs, { to: '/panel/yukle', label: 'Müəllif ol' }];
 
   return (
     <WorkspaceLayout
       title={canPublishResources ? 'Müəllim paneli' : 'Panelim'}
-      roleLabel={canPublishResources ? 'Müəllim · müəllif' : 'Şagird'}
+      roleLabel={canPublishResources ? 'Müəllim · müəllif' : isPupil ? 'Şagird' : 'İstifadəçi'}
       tabs={tabs}
     />
   );

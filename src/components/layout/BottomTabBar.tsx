@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
 import type { TabKey } from '../../lib/routeMeta';
 import { Icon, type IconName } from '../ui/Icon';
 
@@ -15,16 +16,32 @@ const tabs: { key: TabKey; to: string; label: string; icon: [IconName, IconName]
   },
 ];
 
+const pupilTabs: typeof tabs = [
+  tabs[0],
+  {
+    key: 'exams',
+    to: '/sinaqlar',
+    label: 'Sınaqlar',
+    icon: ['clipboard-text-outline', 'clipboard-text-outline'],
+  },
+  { key: 'resources', to: '/resurslar', label: 'Video və oyunlar', icon: ['bookshelf', 'bookshelf'] },
+  tabs[4],
+];
+
 /** Mobil tətbiqin alt tab bar-ı — yalnız tab köklərində və `lg`-dən kiçik ekranda. */
 export function BottomTabBar({ active }: { active: TabKey }) {
+  const { isPupil } = useAuth();
+  const items = isPupil ? pupilTabs : tabs;
+  // Müəllim menyusunda «Sınaqlar» tabı yoxdur — əvvəlki kimi ana səhifə seçili görünür.
+  const current = active === 'exams' && !isPupil ? 'home' : active;
   return (
     <nav
       aria-label="Əsas bölmələr"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-brand-border bg-brand-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul className="flex h-16">
-        {tabs.map((tab) => {
-          const isActive = tab.key === active;
+        {items.map((tab) => {
+          const isActive = tab.key === current;
           return (
             <li key={tab.key} className="flex-1">
               <Link

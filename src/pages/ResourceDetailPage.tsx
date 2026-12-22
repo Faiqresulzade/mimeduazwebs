@@ -8,6 +8,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useDownload } from '../hooks/useDownload';
 import { useToast } from '../hooks/useToast';
 import { DeleteResourceButton } from '../components/resources/DeleteResourceButton';
+import { StudentVisibilityButton } from '../components/resources/StudentVisibilityButton';
 import { Avatar } from '../components/ui/Avatar';
 import { PriceBadge, StatusBadge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -227,7 +228,12 @@ export default function ResourceDetailPage() {
             )}
 
             {canDelete && (
-              <div className="mt-3">
+              <div className="mt-3 space-y-3">
+                <StudentVisibilityButton
+                  fullWidth
+                  resource={resource}
+                  onChange={(visibleToStudents) => setResource({ ...resource, visibleToStudents })}
+                />
                 <DeleteResourceButton
                   fullWidth
                   resourceId={resourceId}

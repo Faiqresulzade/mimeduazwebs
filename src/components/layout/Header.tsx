@@ -17,12 +17,19 @@ const navItems = [
   { to: '/haqqimizda', label: 'Haqqımızda' },
 ];
 
+/** Şagird hesabında yalnız ona açıq bölmələr. */
+const pupilItems = [
+  { to: '/sinaqlar', label: 'Sınaqlar' },
+  { to: '/resurslar', label: 'Video və oyunlar' },
+];
+
 export function Header() {
-  const { user, isAuthenticated, panelPath, logout, canPublishResources } = useAuth();
+  const { user, isAuthenticated, panelPath, logout, canPublishResources, isPupil } = useAuth();
 
   // Test yoxlama müəllim/admin üçündür (backend AuthorRoles). Qonaq da görür — basanda giriş istənilir.
-  const items =
-    isAuthenticated && !canPublishResources
+  const items = isPupil
+    ? pupilItems
+    : isAuthenticated && !canPublishResources
       ? navItems.filter((item) => item.to !== '/panel/ksq-yoxlama')
       : navItems;
   const { count } = useCart();

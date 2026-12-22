@@ -37,14 +37,15 @@ export default function UploadTab() {
   const [price, setPrice] = useState(1);
   const [file, setFile] = useState<File | null>(null);
   const [externalUrl, setExternalUrl] = useState('');
+  const [forStudents, setForStudents] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   // Göndəriləndən sonra «Digər» sahəsi də bağlansın.
   const [formKey, setFormKey] = useState(0);
 
   const isLinkType = type === 'Video' || type === 'ExternalLink';
-  // Link paylaşıla bildiyi üçün xarici link yalnız pulsuz ola bilər (backend 400).
-  const canBePaid = type !== 'ExternalLink';
+  // Video və xarici linklər yalnız pulsuzdur (backend 400).
+  const canBePaid = !isLinkType;
   const needsVerification = isPaid && canBePaid && sellerState !== 'Approved' && sellerState !== 'loading';
   const maxPrice = RESOURCE_PRICE_MAX[type];
 
@@ -58,14 +59,16 @@ export default function UploadTab() {
     setPrice(1);
     setFile(null);
     setExternalUrl('');
+    setForStudents(false);
     if (fileRef.current) fileRef.current.value = '';
   }
 
   function changeType(next: ResourceType) {
     setType(next);
     setPrice((current) => Math.min(current, RESOURCE_PRICE_MAX[next]));
-    // ExternalLink ödənişli ola bilmir — keçid zamanı seçim təmizlənir.
-    if (next === 'ExternalLink') setIsPaid(false);
+    if (next === 'Video' || next === 'ExternalLink') setIsPaid(false);
+    // Oyun və linklər adətən şagird üçündür; videonu müəllim özü açır.
+    setForStudents(next === 'ExternalLink');
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -110,8 +113,7 @@ export default function UploadTab() {
           grade,
           type: type as LinkResourceType,
           externalUrl: url,
-          isPaid: canBePaid ? isPaid : false,
-          price: canBePaid && isPaid ? price : 0,
+          visibleToStudents: forStudents,
         });
         toast('Resurs moderasiyaya göndərildi.');
         reset();
@@ -159,8 +161,8 @@ export default function UploadTab() {
     <section>
       <h2 className="font-heading text-xl font-bold text-brand-navy">Yüklə</h2>
       <p className="mt-1.5 text-sm text-brand-muted">
-        Fayl (PDF, DOCX, PPTX — maksimum {MAX_UPLOAD_MB} MB) və ya video/xarici link
-        yükləyin. Material moderasiyadan sonra Resurs Bankına düşür.
+        Fayl (PDF, DOCX, PPTX — maksimum {MAX_UPLOAD_MB} MB) və ya video/xarici link yükləyin. Material
+        moderasiyadan sonra Resurs Bankına düşür.
       </p>
 
       <form onSubmit={handleSubmit} className="card mt-5 space-y-4">
@@ -222,21 +224,17 @@ export default function UploadTab() {
             value={externalUrl}
             onChange={(event) => setExternalUrl(event.target.value)}
             placeholder={
-              type === 'Video'
-                ? 'https://www.youtube.com/watch?v=...'
-                : 'https://wordwall.net/...'
+              type === 'Video' ? 'https://www.youtube.com/watch?v=...' : 'https://wordwall.net/...'
             }
             hint={
               type === 'Video'
-                ? 'YouTube və ya Vimeo linki. Ödənişli olarsa link yalnız satın alanlara açılır.'
+                ? 'YouTube və ya Vimeo linki. Videolar yalnız pulsuz paylaşılır.'
                 : 'Wordwall, Canva, Drive və s. Xarici link yalnız pulsuz ola bilər.'
             }
           />
         ) : (
           <div>
-            <span className="mb-1.5 block font-heading text-[13px] font-semibold text-brand-slate">
-              Fayl
-            </span>
+            <span className="mb-1.5 block font-heading text-[13px] font-semibold text-brand-slate">Fayl</span>
             <input
               ref={fileRef}
               type="file"
@@ -252,49 +250,53 @@ export default function UploadTab() {
           </div>
         )}
 
-        <div className="rounded-xl bg-brand-chipBg p-4">
-          <label className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              checked={isPaid}
-              disabled={!canBePaid}
-              onChange={(event) => setIsPaid(event.target.checked)}
-              className="h-4 w-4 accent-brand-blue disabled:opacity-50"
-            />
-            <span
-              className={`font-heading text-sm font-semibold ${
-                canBePaid ? 'text-brand-slate' : 'text-brand-faint'
-              }`}
-            >
-              Ödənişli resurs
-            </span>
-          </label>
-
-          {!canBePaid && (
-            <p className="mt-2 text-xs leading-relaxed text-brand-faint">
-              Xarici link paylaşıldıqdan sonra ona nəzarət etmək mümkün olmadığı üçün
-              yalnız pulsuz ola bilər. Ödənişli satış üçün video dərs seçin.
-            </p>
-          )}
-
-          {needsVerification && <SellerGate state={sellerState} />}
-
-          {isPaid && canBePaid && !needsVerification && (
-            <div className="mt-4">
-              <Input
-                name="price"
-                type="number"
-                min={RESOURCE_PRICE_MIN}
-                max={maxPrice}
-                step={0.1}
-                label={`Qiymət (${formatPrice(RESOURCE_PRICE_MIN)} – ${formatPrice(maxPrice)})`}
-                value={price}
-                onChange={(event) => setPrice(Number(event.target.value))}
-                hint={`Hər satışdan sizə ${formatPrice(price * 0.8)} (80%) hesablanır, ondan vergi tutulur. 20% platformaya gedir.`}
+        {isLinkType ? (
+          <div className="rounded-xl bg-brand-chipBg p-4">
+            <label className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                checked={forStudents}
+                onChange={(event) => setForStudents(event.target.checked)}
+                className="h-4 w-4 accent-brand-blue"
               />
-            </div>
-          )}
-        </div>
+              <span className="font-heading text-sm font-semibold text-brand-slate">Şagirdlər də görsün</span>
+            </label>
+            <p className="mt-2 text-xs leading-relaxed text-brand-faint">
+              İşarələməsəniz, şagird hesablarında görünməyəcək. Sonradan «Resurslarım» bölməsində dəyişə
+              bilərsiniz.
+            </p>
+          </div>
+        ) : (
+          <div className="rounded-xl bg-brand-chipBg p-4">
+            <label className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                checked={isPaid}
+                onChange={(event) => setIsPaid(event.target.checked)}
+                className="h-4 w-4 accent-brand-blue"
+              />
+              <span className="font-heading text-sm font-semibold text-brand-slate">Ödənişli resurs</span>
+            </label>
+
+            {needsVerification && <SellerGate state={sellerState} />}
+
+            {isPaid && canBePaid && !needsVerification && (
+              <div className="mt-4">
+                <Input
+                  name="price"
+                  type="number"
+                  min={RESOURCE_PRICE_MIN}
+                  max={maxPrice}
+                  step={0.1}
+                  label={`Qiymət (${formatPrice(RESOURCE_PRICE_MIN)} – ${formatPrice(maxPrice)})`}
+                  value={price}
+                  onChange={(event) => setPrice(Number(event.target.value))}
+                  hint={`Hər satışdan sizə ${formatPrice(price * 0.8)} (80%) hesablanır, ondan vergi tutulur. 20% platformaya gedir.`}
+                />
+              </div>
+            )}
+          </div>
+        )}
 
         <ErrorNote message={error} />
 

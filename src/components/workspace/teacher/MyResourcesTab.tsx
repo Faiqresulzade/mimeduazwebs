@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { payoutsApi, resourcesApi } from '../../../api';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import { DeleteResourceButton } from '../../resources/DeleteResourceButton';
+import { StudentVisibilityButton } from '../../resources/StudentVisibilityButton';
 import { PriceBadge, StatusBadge } from '../../ui/Badge';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorNote } from '../../ui/ErrorNote';
@@ -51,6 +52,15 @@ export default function MyResourcesTab() {
     />
   );
 
+  const studentButton = (item: Resource) => (
+    <StudentVisibilityButton
+      resource={item}
+      onChange={(visibleToStudents) =>
+        setResources((current) => current.map((r) => (r.id === item.id ? { ...r, visibleToStudents } : r)))
+      }
+    />
+  );
+
   const pending = resources.filter((item) => item.status === 'Pending');
   const rejected = resources.filter((item) => item.status === 'Rejected');
   const approved = resources.filter((item) => item.status === 'Approved');
@@ -86,6 +96,7 @@ export default function MyResourcesTab() {
                   </p>
                 </div>
                 <StatusBadge tone="info">Moderasiyada</StatusBadge>
+                {studentButton(item)}
                 {deleteButton(item)}
               </li>
             ))}
@@ -147,12 +158,14 @@ export default function MyResourcesTab() {
                     </p>
                     <p className="mt-0.5 text-sm text-brand-muted">
                       {item.subject} · {formatNumber(item.downloads)} endirmə
+                      {item.isLinkBased && (item.visibleToStudents ? ' · şagirdlərə açıq' : ' · yalnız müəllimlərə')}
                     </p>
                   </div>
                   <PriceBadge isPaid={item.isPaid} price={item.price} />
                   <span className="min-w-[90px] text-right font-heading text-sm font-bold text-brand-navy">
                     {earning === null ? '—' : formatPrice(earning)}
                   </span>
+                  {studentButton(item)}
                   {deleteButton(item)}
                 </li>
               );

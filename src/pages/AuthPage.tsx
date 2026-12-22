@@ -23,7 +23,7 @@ const ACCOUNT_TYPES: { value: AccountType; title: string; hint: string }[] = [
   {
     value: 'Student',
     title: 'Şagirdəm',
-    hint: 'Müəllimlərin hazırladığı sınaqlar, oyunlar və faydalı linklər.',
+    hint: 'Müəllimlərin hazırladığı sınaqlar, video izahlar və oyunlar.',
   },
 ];
 

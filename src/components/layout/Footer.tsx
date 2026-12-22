@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
 import { useSectionLink } from '../../hooks/useSectionLink';
 import { CardBrands } from '../legal/CardBrands';
 import {
@@ -17,6 +18,7 @@ import { CameraIcon, ChatIcon } from '../ui/SocialIcons';
 
 export function Footer() {
   const goToSection = useSectionLink();
+  const { isPupil } = useAuth();
 
   return (
     <footer className="mt-20 border-t border-brand-borderLight bg-brand-surface">
@@ -28,98 +30,111 @@ export function Footer() {
           </Link>
           <p className="mt-1 text-[13px] font-semibold text-brand-slate">{BRAND_FULL_NAME}</p>
           <p className="mt-3 max-w-xs text-sm text-brand-muted">
-            Müəllimlər üçün təlim, resurs bankı və koda görə yoxlanılan sertifikat
-            platforması.
+            Müəllimlər üçün təlim, resurs bankı və koda görə yoxlanılan sertifikat platforması.
           </p>
           <ul className="mt-4 space-y-2 text-sm">
             <li>
-              <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-brand-slate hover:text-brand-blue">
+              <a
+                href={INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-brand-slate hover:text-brand-blue"
+              >
                 <CameraIcon size={18} /> Instagram: @{INSTAGRAM_HANDLE}
               </a>
             </li>
             <li>
-              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-brand-slate hover:text-brand-blue">
+              <a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-brand-slate hover:text-brand-blue"
+              >
                 <ChatIcon size={18} /> WhatsApp
               </a>
             </li>
           </ul>
         </div>
 
-        <nav aria-label="Platform">
-          <h2 className="font-heading text-[13px] font-bold uppercase tracking-[.08em] text-brand-faint">
-            Platform
-          </h2>
-          <ul className="mt-4 space-y-2.5 text-sm">
-            <li>
-              <Link to="/telimler" className="text-brand-slate hover:text-brand-blue">
-                Təlimlər
-              </Link>
-            </li>
-            <li>
-              <Link to="/resurslar" className="text-brand-slate hover:text-brand-blue">
-                Resurs Bankı
-              </Link>
-            </li>
-            <li>
-              <Link to="/qovluqlar" className="text-brand-slate hover:text-brand-blue">
-                Müəllim qovluqları
-              </Link>
-            </li>
-            <li>
-              <Link to="/panel/ksq-yoxlama" className="text-brand-slate hover:text-brand-blue">
-                Test yoxlama
-              </Link>
-            </li>
-            <li>
-              <Link to="/promptlar" className="text-brand-slate hover:text-brand-blue">
-                Prompt Kitabxanası
-              </Link>
-            </li>
-            <li>
-              <button
-                type="button"
-                onClick={() => goToSection('sertifikat')}
-                className="text-brand-slate hover:text-brand-blue"
-              >
-                Sertifikat yoxlama
-              </button>
-            </li>
-          </ul>
-        </nav>
+        {!isPupil && (
+          <nav aria-label="Platform">
+            <h2 className="font-heading text-[13px] font-bold uppercase tracking-[.08em] text-brand-faint">
+              Platform
+            </h2>
+            <ul className="mt-4 space-y-2.5 text-sm">
+              <li>
+                <Link to="/telimler" className="text-brand-slate hover:text-brand-blue">
+                  Təlimlər
+                </Link>
+              </li>
+              <li>
+                <Link to="/resurslar" className="text-brand-slate hover:text-brand-blue">
+                  Resurs Bankı
+                </Link>
+              </li>
+              <li>
+                <Link to="/qovluqlar" className="text-brand-slate hover:text-brand-blue">
+                  Müəllim qovluqları
+                </Link>
+              </li>
+              <li>
+                <Link to="/panel/ksq-yoxlama" className="text-brand-slate hover:text-brand-blue">
+                  Test yoxlama
+                </Link>
+              </li>
+              <li>
+                <Link to="/promptlar" className="text-brand-slate hover:text-brand-blue">
+                  Prompt Kitabxanası
+                </Link>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => goToSection('sertifikat')}
+                  className="text-brand-slate hover:text-brand-blue"
+                >
+                  Sertifikat yoxlama
+                </button>
+              </li>
+            </ul>
+          </nav>
+        )}
 
-        <nav aria-label="Müəllif">
-          <h2 className="font-heading text-[13px] font-bold uppercase tracking-[.08em] text-brand-faint">
-            Müəllif
-          </h2>
-          <ul className="mt-4 space-y-2.5 text-sm">
-            <li>
-              <Link
-                to="/giris?mode=register&type=teacher"
-                className="text-brand-slate hover:text-brand-blue"
-              >
-                Müəllif hesabı aç
-              </Link>
-            </li>
-            <li>
-              <button
-                type="button"
-                onClick={() => goToSection('muellif', '/haqqimizda')}
-                className="text-brand-slate hover:text-brand-blue"
-              >
-                Komissiya şərtləri
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                onClick={() => goToSection('faq')}
-                className="text-brand-slate hover:text-brand-blue"
-              >
-                Moderasiya qaydaları
-              </button>
-            </li>
-          </ul>
-        </nav>
+        {!isPupil && (
+          <nav aria-label="Müəllif">
+            <h2 className="font-heading text-[13px] font-bold uppercase tracking-[.08em] text-brand-faint">
+              Müəllif
+            </h2>
+            <ul className="mt-4 space-y-2.5 text-sm">
+              <li>
+                <Link
+                  to="/giris?mode=register&type=teacher"
+                  className="text-brand-slate hover:text-brand-blue"
+                >
+                  Müəllif hesabı aç
+                </Link>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => goToSection('muellif', '/haqqimizda')}
+                  className="text-brand-slate hover:text-brand-blue"
+                >
+                  Komissiya şərtləri
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => goToSection('faq')}
+                  className="text-brand-slate hover:text-brand-blue"
+                >
+                  Moderasiya qaydaları
+                </button>
+              </li>
+            </ul>
+          </nav>
+        )}
 
         <nav aria-label="Məzmun">
           <h2 className="font-heading text-[13px] font-bold uppercase tracking-[.08em] text-brand-faint">
@@ -177,8 +192,8 @@ export function Footer() {
         <div className="shell flex flex-col gap-3 text-xs text-brand-faint lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-1">
             <p>
-              © {new Date().getFullYear()} {MERCHANT_NAME} platforması {SELLER_NAME} tərəfindən idarə
-              olunur · VÖEN: {SELLER_VOEN}
+              © {new Date().getFullYear()} {MERCHANT_NAME} platforması {SELLER_NAME} tərəfindən idarə olunur ·
+              VÖEN: {SELLER_VOEN}
             </p>
             <p>
               {SELLER_ADDRESS} ·{' '}

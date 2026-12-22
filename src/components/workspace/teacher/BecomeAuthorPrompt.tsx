@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useAuth } from '../../../hooks/useAuth';
 import { useToast } from '../../../hooks/useToast';
 import { apiErrorMessage } from '../../../hooks/useApiError';
+import { PupilBlocked } from '../../TeacherOnly';
 import { Button } from '../../ui/Button';
 import { ErrorNote } from '../../ui/ErrorNote';
 import { Input } from '../../ui/Input';
@@ -11,7 +12,7 @@ import { Input } from '../../ui/Input';
  * Yükləmə formasının yerinə bu təklif göstərilir.
  */
 export function BecomeAuthorPrompt({ forVerification = false }: { forVerification?: boolean }) {
-  const { becomeAuthor } = useAuth();
+  const { becomeAuthor, isPupil } = useAuth();
   const { toast } = useToast();
 
   const [subject, setSubject] = useState('');
@@ -33,19 +34,22 @@ export function BecomeAuthorPrompt({ forVerification = false }: { forVerificatio
     }
   }
 
+  // Şagird özünü müəllim edə bilməz (backend 403).
+  if (isPupil) return <PupilBlocked />;
+
   return (
     <section>
       <h2 className="font-heading text-xl font-bold text-brand-navy">{forVerification ? 'Müəllim təsdiqi' : 'Yüklə'}</h2>
       <p className="mt-1.5 text-sm text-brand-muted">
         {forVerification
-          ? 'Bu hesab şagird hesabıdır. Müəllimsinizsə, əvvəlcə müəllif hesabına keçin, sonra diplomunuzu göndərin.'
+          ? 'Əvvəlcə müəllif hesabına keçin, sonra diplomunuzu göndərin.'
           : 'Material yükləmək üçün müəllif hesabı lazımdır.'}
       </p>
 
       <form onSubmit={handleSubmit} className="card mt-5">
         <h3 className="font-heading text-base font-bold text-brand-navy">Müəllif ol</h3>
         <p className="mt-1.5 text-sm text-brand-muted">
-          Hesabınız şagird hesabıdır. Müəllif olduqda Resurs Bankına iş vərəqi, test və
+          Müəllif olduqda Resurs Bankına iş vərəqi, test və
           təqdimat yükləyə bilərsiniz. Satışın <strong>80%-i</strong> sizə hesablanır, ondan vergi tutulur. Mövcud
           təlimləriniz və sertifikatlarınız olduğu kimi qalır.
         </p>

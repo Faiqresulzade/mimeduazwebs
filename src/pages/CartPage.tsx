@@ -26,7 +26,7 @@ const link = 'text-brand-blue underline';
  */
 export default function CartPage() {
   const { items, total, loading, removeItem, checkout } = useCart();
-  const { user } = useAuth();
+  const { user, isPupil } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -100,9 +100,19 @@ export default function CartPage() {
         <div className="lg:mt-8">
           <EmptyState
             title="Səbətiniz boşdur"
-            text="Təlim və ya ödənişli resurs əlavə edib ödənişə keçə bilərsiniz."
+            text={
+              isPupil
+                ? 'Ödənişli sınaq əlavə edib ödənişə keçə bilərsiniz.'
+                : 'Təlim və ya ödənişli resurs əlavə edib ödənişə keçə bilərsiniz.'
+            }
             action={
               <div className="mt-2 flex flex-wrap justify-center gap-2">
+                {isPupil ? (
+                  <Link to="/sinaqlar">
+                    <Button size="sm">Sınaqlara bax</Button>
+                  </Link>
+                ) : (
+                  <>
                 <Link to="/telimler">
                   <Button size="sm">Təlimlərə bax</Button>
                 </Link>
@@ -111,6 +121,8 @@ export default function CartPage() {
                     Resurs Bankı
                   </Button>
                 </Link>
+                  </>
+                )}
               </div>
             }
           />

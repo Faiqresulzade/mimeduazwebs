@@ -33,6 +33,8 @@ export interface User {
   createdAt: string;
   /** +994... formatında. null — hələ yazılmayıb. */
   phoneNumber?: string | null;
+  /** Məktəb şagirdi hesabı: təlim, qovluq və fayl materialları bağlıdır. */
+  isPupil?: boolean;
 }
 
 export interface AuthResponse {
@@ -106,6 +108,8 @@ export interface Resource {
   approvedAt: string | null;
   /** Müəllifin ixtisası təsdiqlənib. Köhnə backend göndərmirsə undefined. */
   authorVerified?: boolean;
+  /** Şagird hesablarına açıqdır (yalnız pulsuz video/link). */
+  visibleToStudents?: boolean;
 }
 
 export interface ResourceDetail extends Resource {
@@ -154,8 +158,8 @@ export interface UploadLinkRequest {
   grade: number;
   type: LinkResourceType;
   externalUrl: string;
-  isPaid?: boolean;
-  price?: number;
+  /** Şagird hesabları da görsün. */
+  visibleToStudents: boolean;
 }
 
 export interface AuthorProfile {
@@ -658,6 +662,7 @@ export interface AdminUser {
   enrollmentCount: number;
   certificateCount: number;
   createdAt: string;
+  isPupil?: boolean;
 }
 
 export interface SalesSummary {

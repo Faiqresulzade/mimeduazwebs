@@ -27,7 +27,7 @@ const PAGE_SIZE = 100;
 
 export default function ResourcesPage() {
   const [params, setParams] = useSearchParams();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isPupil } = useAuth();
   const { add, pendingId: addingId } = useAddToCart();
   const { download, pendingId: downloadingId } = useDownload();
 
@@ -103,10 +103,13 @@ export default function ResourcesPage() {
   return (
     <div className="page">
       <header className="hidden max-w-2xl lg:block">
-        <h1 className="font-heading text-3xl font-bold text-brand-navy">Resurs Bankı</h1>
+        <h1 className="font-heading text-3xl font-bold text-brand-navy">
+          {isPupil ? 'Video və oyunlar' : 'Resurs Bankı'}
+        </h1>
         <p className="mt-3 text-sm leading-relaxed text-brand-muted">
-          Müəllimlərin hazırladığı iş vərəqləri, testlər, təqdimatlar və metodik
-          vəsaitlər. Hər material moderasiyadan keçir.
+          {isPupil
+            ? 'Müəllimlərin şagirdlərə açdığı video izahlar, oyunlar və faydalı linklər. Hamısı pulsuzdur.'
+            : 'Müəllimlərin hazırladığı iş vərəqləri, testlər, təqdimatlar və metodik vəsaitlər. Hər material moderasiyadan keçir.'}
         </p>
       </header>
 
@@ -128,30 +131,32 @@ export default function ResourcesPage() {
               title: 'Fənn',
               options: subjectOptions(resources.map((item) => item.subject), subject),
               value: subject,
-              onChange: (value) => updateFilter('fenn', value, ALL_FILTER),
+              onChange: (value: string) => updateFilter('fenn', value, ALL_FILTER),
             },
             {
               key: 'grade',
               title: 'Sinif',
               options: gradeOptions(availableGrades),
               value: grade,
-              onChange: (value) => updateFilter('sinif', value, ALL_GRADES),
+              onChange: (value: string) => updateFilter('sinif', value, ALL_GRADES),
             },
             {
               key: 'type',
               title: 'Tip',
-              options: resourceTypeOptions,
+              options: isPupil
+                ? resourceTypeOptions.filter((item) => ['Video', 'ExternalLink', ALL_FILTER].includes(item.value))
+                : resourceTypeOptions,
               value: type,
-              onChange: (value) => updateFilter('tip', value, ALL_FILTER),
+              onChange: (value: string) => updateFilter('tip', value, ALL_FILTER),
             },
             {
               key: 'price',
               title: 'Qiymət',
               options: priceOptions,
               value: price,
-              onChange: (value) => updateFilter('qiymet', value, ALL_FILTER),
+              onChange: (value: string) => updateFilter('qiymet', value, ALL_FILTER),
             },
-          ]}
+          ].filter((group) => !isPupil || group.key !== 'price')}
         />
       </div>
 
@@ -162,8 +167,12 @@ export default function ResourcesPage() {
           <ErrorNote message={error} />
         ) : filtered.length === 0 ? (
           <EmptyState
-            title="Bu filtrə uyğun resurs tapılmadı"
-            text="Fənn və ya sinif seçimini dəyişib yenidən yoxlayın."
+            title={isPupil && resources.length === 0 ? 'Hələ heç nə yoxdur' : 'Bu filtrə uyğun resurs tapılmadı'}
+            text={
+              isPupil && resources.length === 0
+                ? 'Müəllimlər video və oyun əlavə etdikcə burada görünəcək.'
+                : 'Fənn və ya sinif seçimini dəyişib yenidən yoxlayın.'
+            }
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

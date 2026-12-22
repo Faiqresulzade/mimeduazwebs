@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { examsApi, resourcesApi } from '../../../api';
+import { useAuth } from '../../../hooks/useAuth';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import { useDownload } from '../../../hooks/useDownload';
 import { PriceBadge, StatusBadge } from '../../ui/Badge';
@@ -12,6 +13,7 @@ import { resourceTypeLabel } from '../../../lib/format';
 import type { Exam, Resource } from '../../../types';
 
 export default function PurchasedTab() {
+  const { isPupil } = useAuth();
   const { download, pendingId } = useDownload();
 
   const [resources, setResources] = useState<Resource[]>([]);
@@ -45,19 +47,24 @@ export default function PurchasedTab() {
     <section>
       <h2 className="font-heading text-xl font-bold text-brand-navy">Aldıqlarım</h2>
       <p className="mt-1.5 text-sm text-brand-muted">
-        Ödənişi tamamlanmış resurslar və sınaqlar. Təlimləriniz «Təlimlərim»
-        bölməsindədir.
+        {isPupil
+          ? 'Ödənişi tamamlanmış sınaqlar.'
+          : 'Ödənişi tamamlanmış resurslar və sınaqlar. Təlimləriniz «Təlimlərim» bölməsindədir.'}
       </p>
 
       <div className="mt-5">
         {isEmpty ? (
           <EmptyState
             title="Hələ heç nə almamısınız"
-            text="Resurs Bankından və ya sınaq kataloqundan material aldıqda burada görünəcək."
+            text={
+              isPupil
+                ? 'Aldığınız sınaqlar burada görünəcək.'
+                : 'Resurs Bankından və ya sınaq kataloqundan material aldıqda burada görünəcək.'
+            }
             action={
-              <Link to="/resurslar">
+              <Link to={isPupil ? '/sinaqlar' : '/resurslar'}>
                 <Button size="sm" variant="secondary">
-                  Resurs Bankına keç
+                  {isPupil ? 'Sınaqlara keç' : 'Resurs Bankına keç'}
                 </Button>
               </Link>
             }

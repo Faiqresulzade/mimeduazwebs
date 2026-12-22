@@ -1,5 +1,6 @@
 import { api } from './client';
 import type {
+  AccountType,
   AiQuota,
   AiLimits,
   AiUsageSummary,
@@ -25,6 +26,11 @@ export const adminApi = {
   async updateAiLimits(payload: AiLimits) {
     const { data } = await api.put<AiUsageSummary>('/admin/ai-usage/limits', payload);
     return data;
+  },
+
+  /** Müəllim ↔ şagird. İstifadəçiyə bildiriş gedir. */
+  async setAccountType(userId: string, accountType: AccountType) {
+    await api.put(`/admin/users/${userId}/account-type`, { accountType });
   },
 
   /** Şifrəsini unutmuş istifadəçi üçün 24 saatlıq birdəfəlik kod. */

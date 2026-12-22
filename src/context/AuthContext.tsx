@@ -34,6 +34,8 @@ export interface AuthContextValue {
   isTeacher: boolean;
   /** Resurs yükləmə icazəsi — backend-in `canPublishResources` sahəsindən. */
   canPublishResources: boolean;
+  /** Məktəb şagirdi hesabı — yalnız sınaqlar və şagirdlərə açıq linklər. */
+  isPupil: boolean;
   /** Rola görə panel ünvanı: Admin → /admin, digərləri → /panel */
   panelPath: string;
   loading: boolean;
@@ -178,6 +180,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAdmin,
       isTeacher: user?.roles?.includes('Teacher') ?? false,
       canPublishResources: user?.canPublishResources ?? false,
+      isPupil: user?.isPupil ?? false,
       panelPath: isAdmin ? '/admin' : '/panel',
       loading,
       login,

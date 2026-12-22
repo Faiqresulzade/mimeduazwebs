@@ -11,7 +11,14 @@ import { EmptyState } from '../../ui/EmptyState';
 import { ErrorNote } from '../../ui/ErrorNote';
 import { Spinner } from '../../ui/Spinner';
 import { formatNumber } from '../../../lib/format';
-import type { AdminUser } from '../../../types';
+import type { AccountType, AdminUser } from '../../../types';
+
+/** Köhnə qeydiyyatda növ soruşulmurdu — çoxu müəllimdir, giriş məhdud deyil. */
+function accountLabel(user: AdminUser) {
+  if (user.roles.includes('Admin')) return 'Administrator';
+  if (user.roles.includes('Teacher')) return 'Müəllim';
+  return user.isPupil ? 'Şagird' : 'Növü seçilməyib';
+}
 
 /** "Əliyeva" → "eliyeva" — Azərbaycan hərfləri olmadan yazılan axtarış da tapsın. */
 const plain = (text: string) =>
@@ -30,6 +37,8 @@ export default function UsersTab() {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [reset, setReset] = useState<{ id: string; link: string } | null>(null);
+  const [typeFor, setTypeFor] = useState<string | null>(null);
+  const [changing, setChanging] = useState(false);
   const [creating, setCreating] = useState<string | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
@@ -58,6 +67,23 @@ export default function UsersTab() {
       toast(apiErrorMessage(err, 'Mesaj göndərilmədi.'));
     } finally {
       setSending(false);
+    }
+  }
+
+  async function changeType(user: AdminUser, accountType: AccountType) {
+    setChanging(true);
+    try {
+      await adminApi.setAccountType(user.id, accountType);
+      const isPupil = accountType === 'Student';
+      setUsers((current) =>
+        current.map((item) => (item.id === user.id ? { ...item, roles: [accountType], isPupil } : item)),
+      );
+      setTypeFor(null);
+      toast(isPupil ? 'Şagird hesabı edildi.' : 'Müəllim hesabı edildi.');
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Hesab növü dəyişdirilmədi.'));
+    } finally {
+      setChanging(false);
     }
   }
 
@@ -139,7 +165,7 @@ export default function UsersTab() {
                 </div>
 
                 <StatusBadge tone={user.roles.includes('Admin') ? 'info' : 'neutral'}>
-                  {user.roles.includes('Admin') ? 'Administrator' : 'Müəllif'}
+                  {accountLabel(user)}
                 </StatusBadge>
 
                 {writingTo === user.id ? (
@@ -175,6 +201,45 @@ export default function UsersTab() {
                   >
                     Mesaj yaz
                   </Button>
+                )}
+
+                {!user.roles.includes('Admin') && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setTypeFor(typeFor === user.id ? null : user.id)}
+                  >
+                    Hesab növü
+                  </Button>
+                )}
+
+                {typeFor === user.id && (
+                  <div className="basis-full space-y-3 rounded-xl bg-brand-chipBg p-4">
+                    <p className="text-[13px] text-brand-slate">
+                      <strong>{user.fullName}</strong> — indi: {accountLabel(user)}. Müəllim hesabında hər şey açıqdır.
+                      Şagird yalnız sınaqları və şagirdlərə açıq video/linkləri görür. İstifadəçiyə bildiriş gedir.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {!user.roles.includes('Teacher') && (
+                        <Button size="sm" disabled={changing} onClick={() => changeType(user, 'Teacher')}>
+                          Müəllim et
+                        </Button>
+                      )}
+                      {!user.isPupil && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={changing}
+                          onClick={() => changeType(user, 'Student')}
+                        >
+                          Şagird et
+                        </Button>
+                      )}
+                      <Button size="sm" variant="ghost" onClick={() => setTypeFor(null)}>
+                        Bağla
+                      </Button>
+                    </div>
+                  </div>
                 )}
 
                 {!user.roles.includes('Admin') && (

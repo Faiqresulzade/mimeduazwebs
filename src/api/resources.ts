@@ -85,6 +85,11 @@ export const resourcesApi = {
     return data;
   },
 
+  async setStudentVisibility(id: string, visible: boolean) {
+    const { data } = await api.put<ResourceDetail>(`/resources/${id}/student-visibility`, { visible });
+    return data;
+  },
+
   async quizMeta(resourceId: string) {
     const { data } = await api.get<QuizMeta>(`/resources/${resourceId}/quiz`);
     return data;

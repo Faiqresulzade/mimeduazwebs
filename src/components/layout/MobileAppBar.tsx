@@ -1,3 +1,4 @@
+import { useAuth } from '../../hooks/useAuth';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useCart } from '../../hooks/useCart';
 import { resolveRouteMeta } from '../../lib/routeMeta';
@@ -8,7 +9,10 @@ import { Icon } from '../ui/Icon';
  * Mobil tətbiqin native-stack header-i: geri düyməsi, qalın başlıq, sağda səbət.
  * Yalnız `lg`-dən kiçik ekranlarda görünür.
  */
+const PUPIL_TITLES: Record<string, string> = { '/resurslar': 'Video və oyunlar', '/panel': 'Panelim' };
+
 export function MobileAppBar() {
+  const { isPupil } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { count } = useCart();
@@ -40,7 +44,7 @@ export function MobileAppBar() {
         )}
 
         <h1 className="min-w-0 flex-1 truncate font-heading text-lg font-bold text-brand-navy">
-          {meta.title}
+          {(isPupil && PUPIL_TITLES[pathname]) || meta.title}
         </h1>
 
         {pathname !== '/bildirisler' && <NotificationBell />}

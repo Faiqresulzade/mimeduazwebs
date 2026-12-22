@@ -8,6 +8,8 @@ import { FaqAccordion } from '../components/home/FaqAccordion';
 import { BlogSection } from '../components/home/BlogSection';
 import { Testimonials } from '../components/home/Testimonials';
 import { InstagramBand } from '../components/home/InstagramBand';
+import { PupilHome } from '../components/home/PupilHome';
+import { useAuth } from '../hooks/useAuth';
 import { isTrainingOver } from '../lib/trainingDates';
 import type { BlogPost, PlatformStats, Training } from '../types';
 
@@ -32,6 +34,11 @@ function readCachedPosters(): Training[] | null {
 }
 
 export default function HomePage() {
+  const { isPupil } = useAuth();
+  return isPupil ? <PupilHome /> : <TeacherHome />;
+}
+
+function TeacherHome() {
   const [stats, setStats] = useState<PlatformStats | null>(null);
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [latest, setLatest] = useState<Training[] | null>(readCachedPosters);

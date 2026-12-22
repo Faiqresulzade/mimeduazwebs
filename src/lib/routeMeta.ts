@@ -1,7 +1,7 @@
 import { matchPath } from 'react-router-dom';
 
-/** Mobil tətbiqin alt tab bar-ı ilə eyni beş bölmə. */
-export type TabKey = 'home' | 'trainings' | 'resources' | 'folders' | 'profile';
+/** Alt tab bar bölmələri (`exams` yalnız şagird menyusunda var). */
+export type TabKey = 'home' | 'exams' | 'trainings' | 'resources' | 'folders' | 'profile';
 
 export interface RouteMeta {
   /** App bar başlığı (mobil `strings.titles`). */
@@ -97,6 +97,7 @@ export function sectionOf(pathname: string, meta: RouteMeta): TabKey {
   if (meta.tab) return meta.tab;
   if (pathname.startsWith('/telimler')) return 'trainings';
   if (pathname.startsWith('/qovluqlar')) return 'folders';
+  if (/^\/(sinaqlar|sinaq-neticesi)/.test(pathname)) return 'exams';
   if (/^\/(resurslar|muellif|imtahan)/.test(pathname)) return 'resources';
   if (/^\/(panel|admin|profil|sebet|bildirisler|sifre|sifarisler|giris|odenis)/.test(pathname)) return 'profile';
   return 'home';

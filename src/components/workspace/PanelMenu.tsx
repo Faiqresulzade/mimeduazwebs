@@ -4,6 +4,7 @@ import { adminApi } from '../../api';
 import { useAuth } from '../../hooks/useAuth';
 import { useIsDesktop } from '../../hooks/useIsDesktop';
 import { MenuList, type MenuItem } from '../ui/MenuList';
+import { PupilNote } from '../TeacherOnly';
 import { BecomeAuthorPrompt } from './teacher/BecomeAuthorPrompt';
 
 const learnerItems: MenuItem[] = [
@@ -61,9 +62,18 @@ const authorItems: MenuItem[] = [
 
 /** Mobil tətbiqin «Müəllim paneli» ekranı. */
 function TeacherPanelMenu() {
-  const { canPublishResources } = useAuth();
+  const { canPublishResources, isPupil } = useAuth();
 
-  // Şagird hesabı material satmır — əvvəlcə «Müəllif ol» təklifi.
+  if (isPupil) {
+    return (
+      <div className="space-y-5">
+        <MenuList items={learnerItems.filter((item) => item.key === 'purchased' || item.key === 'certs')} />
+        <PupilNote />
+      </div>
+    );
+  }
+
+  // Köhnə (təlim alan) hesab — əvvəlcə «Müəllif ol» təklifi.
   if (!canPublishResources) {
     return (
       <div className="space-y-5">
@@ -178,6 +188,7 @@ function AdminPanelMenu() {
  */
 export function PanelIndex({ kind }: { kind: 'teacher' | 'admin' }) {
   const isDesktop = useIsDesktop();
-  if (isDesktop) return <Navigate to={kind === 'admin' ? 'icmal' : 'telimlerim'} replace />;
+  const { isPupil } = useAuth();
+  if (isDesktop) return <Navigate to={kind === 'admin' ? 'icmal' : isPupil ? 'aldiqlarim' : 'telimlerim'} replace />;
   return kind === 'admin' ? <AdminPanelMenu /> : <TeacherPanelMenu />;
 }

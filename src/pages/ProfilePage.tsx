@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { PupilNote } from '../components/TeacherOnly';
 import { useToast } from '../hooks/useToast';
 import { Avatar } from '../components/ui/Avatar';
 import { StatusBadge } from '../components/ui/Badge';
@@ -12,22 +13,43 @@ import type { UserRole } from '../types';
 import { LEGAL_LINKS } from '../data/legal';
 
 const roleLabels: Record<UserRole, { label: string; tone: 'neutral' | 'info' | 'paid' }> = {
-  Student: { label: 'Şagird', tone: 'neutral' },
+  // Köhnə təlim alan hesab — çoxu müəllimdir; əsl şagird `isPupil` ilə tanınır.
+  Student: { label: 'İstifadəçi', tone: 'neutral' },
   Teacher: { label: 'Müəllim', tone: 'info' },
   Admin: { label: 'Admin', tone: 'paid' },
 };
 
 const general: MenuItem[] = [
-  { key: 'exams', label: 'Sınaqlar', icon: 'clipboard-text-outline', to: '/sinaqlar' },
-  { key: 'ksq', label: 'Test yoxlama', icon: 'camera-document', to: '/panel/ksq-yoxlama' },
+  {
+    key: 'exams',
+    label: 'Sınaqlar',
+    icon: 'clipboard-text-outline',
+    to: '/sinaqlar',
+  },
+  {
+    key: 'ksq',
+    label: 'Test yoxlama',
+    icon: 'camera-document',
+    to: '/panel/ksq-yoxlama',
+  },
   {
     key: 'verify',
     label: 'Sertifikat yoxlama',
     icon: 'certificate-outline',
     to: '/sertifikat-yoxla',
   },
-  { key: 'prompts', label: 'Prompt Kitabxanası', icon: 'lightbulb-on-outline', to: '/promptlar' },
-  { key: 'about', label: 'Haqqımızda', icon: 'information-outline', to: '/haqqimizda' },
+  {
+    key: 'prompts',
+    label: 'Prompt Kitabxanası',
+    icon: 'lightbulb-on-outline',
+    to: '/promptlar',
+  },
+  {
+    key: 'about',
+    label: 'Haqqımızda',
+    icon: 'information-outline',
+    to: '/haqqimizda',
+  },
 ];
 
 /** Mobil görünüşdə footer yoxdur — hüquqi səhifələr (bank tələbi) buradan açılır. */
@@ -40,7 +62,7 @@ const legal: MenuItem[] = LEGAL_LINKS.map((item) => ({
 
 /** Mobil tətbiqin «Profil» tabı — hesab, panellər və ümumi keçidlər. */
 export default function ProfilePage() {
-  const { user, isAdmin, isTeacher, logout } = useAuth();
+  const { user, isAdmin, isTeacher, isPupil, logout } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -66,12 +88,14 @@ export default function ProfilePage() {
                   {user.fullName}
                 </h1>
                 <p className="truncate text-[13px] text-brand-muted">{user.email}</p>
-                {user.phoneNumber && <p className="text-[13px] text-brand-muted">{formatPhone(user.phoneNumber)}</p>}
+                {user.phoneNumber && (
+                  <p className="text-[13px] text-brand-muted">{formatPhone(user.phoneNumber)}</p>
+                )}
                 {user.subject && <p className="text-[13px] text-brand-muted">{user.subject}</p>}
                 <div className="flex flex-wrap gap-2 pt-1">
                   {user.roles.map((role) => (
                     <StatusBadge key={role} tone={roleLabels[role]?.tone ?? 'neutral'}>
-                      {roleLabels[role]?.label ?? role}
+                      {isPupil ? 'Şagird' : (roleLabels[role]?.label ?? role)}
                     </StatusBadge>
                   ))}
                 </div>
@@ -80,60 +104,94 @@ export default function ProfilePage() {
 
             <MenuList
               title="Hesabım"
-              items={[
-                { key: 'notifications', label: 'Bildirişlər', icon: 'bell-outline', to: '/bildirisler' },
-                {
-                  key: 'myTrainings',
-                  label: 'Təlimlərim',
-                  icon: 'school-outline',
-                  to: '/panel/telimlerim',
-                },
-                { key: 'myFolders', label: 'Qovluqlarım', icon: 'folder-outline', to: '/panel/qovluqlarim' },
-                {
-                  key: 'purchased',
-                  label: 'Aldıqlarım',
-                  icon: 'shopping-outline',
-                  to: '/panel/aldiqlarim',
-                },
-                { key: 'orders', label: 'Sifarişlərim', icon: 'receipt', to: '/sifarisler' },
-                { key: 'cart', label: 'Səbət', icon: 'cart-outline', to: '/sebet' },
-                {
-                  key: 'certificates',
-                  label: 'Sertifikatlarım',
-                  icon: 'certificate',
-                  to: '/panel/sertifikatlarim',
-                },
-                { key: 'password', label: 'Şifrəni dəyiş', icon: 'lock-outline', to: '/sifre' },
-              ]}
+              items={
+                [
+                  {
+                    key: 'notifications',
+                    label: 'Bildirişlər',
+                    icon: 'bell-outline',
+                    to: '/bildirisler',
+                  },
+                  {
+                    key: 'myTrainings',
+                    label: 'Təlimlərim',
+                    icon: 'school-outline',
+                    to: '/panel/telimlerim',
+                  },
+                  {
+                    key: 'myFolders',
+                    label: 'Qovluqlarım',
+                    icon: 'folder-outline',
+                    to: '/panel/qovluqlarim',
+                  },
+                  {
+                    key: 'purchased',
+                    label: 'Aldıqlarım',
+                    icon: 'shopping-outline',
+                    to: '/panel/aldiqlarim',
+                  },
+                  {
+                    key: 'orders',
+                    label: 'Sifarişlərim',
+                    icon: 'receipt',
+                    to: '/sifarisler',
+                  },
+                  {
+                    key: 'cart',
+                    label: 'Səbət',
+                    icon: 'cart-outline',
+                    to: '/sebet',
+                  },
+                  {
+                    key: 'certificates',
+                    label: 'Sertifikatlarım',
+                    icon: 'certificate',
+                    to: '/panel/sertifikatlarim',
+                  },
+                  {
+                    key: 'password',
+                    label: 'Şifrəni dəyiş',
+                    icon: 'lock-outline' as const,
+                    to: '/sifre',
+                  },
+                ].filter((item) => !isPupil || !['myTrainings', 'myFolders'].includes(item.key)) as MenuItem[]
+              }
             />
+
+            {isPupil ? (
+              <PupilNote />
+            ) : (
+              <MenuList
+                title="Panellər"
+                items={[
+                  {
+                    key: 'teacher',
+                    label: 'Müəllim paneli',
+                    icon: 'briefcase-outline',
+                    hint: isTeacher ? 'Resurslar, sınaqlar, Test yoxlama' : 'Müəllif olub material yükləyin',
+                    to: '/panel',
+                  },
+                  ...(isAdmin
+                    ? [
+                        {
+                          key: 'admin',
+                          label: 'Admin paneli',
+                          icon: 'shield-account-outline' as const,
+                          hint: 'İcmal, moderasiya, istifadəçilər',
+                          to: '/admin',
+                        },
+                      ]
+                    : []),
+                ]}
+              />
+            )}
 
             <MenuList
-              title="Panellər"
-              items={[
-                {
-                  key: 'teacher',
-                  label: 'Müəllim paneli',
-                  icon: 'briefcase-outline',
-                  hint: isTeacher
-                    ? 'Resurslar, sınaqlar, Test yoxlama'
-                    : 'Müəllif olub material yükləyin',
-                  to: '/panel',
-                },
-                ...(isAdmin
-                  ? [
-                      {
-                        key: 'admin',
-                        label: 'Admin paneli',
-                        icon: 'shield-account-outline' as const,
-                        hint: 'İcmal, moderasiya, istifadəçilər',
-                        to: '/admin',
-                      },
-                    ]
-                  : []),
-              ]}
+              title="Ümumi"
+              items={
+                isPupil ? general.filter((item) => item.key !== 'ksq' && item.key !== 'prompts') : general
+              }
             />
-
-            <MenuList title="Ümumi" items={general} />
             <MenuList title="Hüquqi" items={legal} />
 
             <Button variant="danger" fullWidth disabled={loggingOut} onClick={handleLogout}>
@@ -144,9 +202,7 @@ export default function ProfilePage() {
         ) : (
           <>
             <div className="card space-y-2">
-              <h1 className="font-heading text-lg font-semibold text-brand-navy">
-                Hesabınıza daxil olun
-              </h1>
+              <h1 className="font-heading text-lg font-semibold text-brand-navy">Hesabınıza daxil olun</h1>
               <p className="text-[13px] text-brand-muted">
                 Təlimlərinizə, resurslarınıza və sertifikatlarınıza giriş.
               </p>
