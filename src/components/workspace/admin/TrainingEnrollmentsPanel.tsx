@@ -13,11 +13,13 @@ interface Props {
   trainingName: string;
   /** Qeydiyyat silinəndə siyahıdakı "nəfər yazılıb" sayını yeniləmək üçün. */
   onCountChange: (count: number) => void;
+  /** Drive girişi gözləyənlərin sayı dəyişəndə. */
+  onDrivePendingChange: (count: number) => void;
   onClose: () => void;
 }
 
 /** Admin: təlimə yazılanların siyahısı, Excel üçün CSV və sınaq qeydiyyatını silmə. */
-export function TrainingEnrollmentsPanel({ trainingId, trainingName, onCountChange, onClose }: Props) {
+export function TrainingEnrollmentsPanel({ trainingId, trainingName, onCountChange, onDrivePendingChange, onClose }: Props) {
   const { toast } = useToast();
   const [items, setItems] = useState<TrainingEnrollment[] | null>(null);
   const [interested, setInterested] = useState<TrainingCartInterest[]>([]);
@@ -56,11 +58,39 @@ export function TrainingEnrollmentsPanel({ trainingId, trainingName, onCountChan
     }
   }
 
+  async function setDrive(item: TrainingEnrollment, granted: boolean) {
+    setBusyId(item.enrollmentId);
+    try {
+      await trainingsApi.setDriveAccess(trainingId, item.enrollmentId, granted);
+      const next = (items ?? []).map((other) =>
+        other.enrollmentId === item.enrollmentId
+          ? { ...other, driveGrantedAt: granted ? new Date().toISOString() : null }
+          : other,
+      );
+      setItems(next);
+      onDrivePendingChange(next.filter((other) => other.driveEmail && !other.driveGrantedAt).length);
+      toast(granted ? 'Video linki müəllimə açıldı, bildiriş getdi.' : 'Link saytda bağlandı. Drive-dan da çıxarın.');
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Əməliyyat alınmadı.'));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function copyEmail(email: string) {
+    try {
+      await navigator.clipboard.writeText(email);
+      toast('Gmail kopyalandı. Drive-da «Paylaş» xanasına yapışdırın.');
+    } catch {
+      toast('Kopyalanmadı, Gmail-in üstünə basıb saxlayın.');
+    }
+  }
+
   function downloadCsv() {
     if (!items || items.length + interested.length === 0) return;
     const esc = (value: string) => `"${value.replace(/"/g, '""')}"`;
     const rows = [
-      ['№', 'Ad Soyad', 'Telefon', 'E-poçt', 'Tarix', 'Vəziyyət', 'İrəliləyiş %', 'Tamamlayıb'],
+      ['№', 'Ad Soyad', 'Telefon', 'E-poçt', 'Tarix', 'Vəziyyət', 'İrəliləyiş %', 'Tamamlayıb', 'Drive Gmail', 'Drive girişi'],
       ...items.map((item, index) => [
         String(index + 1),
         item.fullName || '—',
@@ -70,6 +100,8 @@ export function TrainingEnrollmentsPanel({ trainingId, trainingName, onCountChan
         'Yazılıb',
         String(item.progressPercent),
         item.completed ? 'Bəli' : 'Xeyr',
+        item.driveEmail ?? '',
+        item.driveEmail ? (item.driveGrantedAt ? 'Verilib' : 'Gözləyir') : '',
       ]),
       ...interested.map((item, index) => [
         String(items.length + index + 1),
@@ -78,6 +110,8 @@ export function TrainingEnrollmentsPanel({ trainingId, trainingName, onCountChan
         item.email ?? '',
         formatDateTime(item.addedAt),
         'Səbətdə, ödəniş etməyib',
+        '',
+        '',
         '',
         '',
       ]),
@@ -155,10 +189,38 @@ export function TrainingEnrollmentsPanel({ trainingId, trainingName, onCountChan
                   </Button>
                 )}
               </div>
+              {item.driveEmail && (
+                <div
+                  className={`mt-2 rounded-lg px-3 py-2 text-[13px] ${
+                    item.driveGrantedAt ? 'bg-free-bg text-free-text' : 'bg-paid-bg text-paid-text'
+                  }`}
+                >
+                  <p>
+                    {item.driveGrantedAt ? 'Drive girişi verilib' : 'Drive girişi gözləyir'}:{' '}
+                    <strong className="break-all">{item.driveEmail}</strong>
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button size="sm" variant="secondary" onClick={() => copyEmail(item.driveEmail!)}>
+                      Gmail-i kopyala
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={item.driveGrantedAt ? 'ghost' : 'primary'}
+                      disabled={busyId === item.enrollmentId}
+                      onClick={() => setDrive(item, !item.driveGrantedAt)}
+                    >
+                      {item.driveGrantedAt ? 'Girişi bağla' : 'Giriş verildi'}
+                    </Button>
+                  </div>
+                </div>
+              )}
+              {confirmId === item.enrollmentId && item.driveGrantedAt && (
+                <p className="mt-2 text-xs text-danger-text">Silsəniz, {item.driveEmail} hesabını Drive-dan da çıxarın.</p>
+              )}
               {confirmId === item.enrollmentId && (
                 <p className="mt-2 text-xs text-danger-text">
                   Bu istifadəçi təlimin dərslərinə girişi itirəcək. Yalnız sınaq və ya səhv qeydiyyatı silin —
-                  ödəniş edən iştirakçını silməyin; keçirilmiş təlimi «Arxivə çıxar» ilə gizlədin.
+                  ödəniş edən iştirakçını silməyin; keçirilmiş təlimi «Keçirilib» ilə bağlayın.
                 </p>
               )}
             </li>

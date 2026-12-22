@@ -249,6 +249,8 @@ export interface Training {
   examId?: string | null;
   /** Posterdə köhnə tarix qalıb. */
   posterOutdated?: boolean;
+  /** Drive girişi gözləyənlər (yalnız admin). */
+  drivePending?: number;
 }
 
 export interface SyllabusItem {
@@ -333,6 +335,8 @@ export interface TrainingLessons {
   status: EnrollmentStatus;
   certificateCode: string | null;
   exam?: TrainingExam | null;
+  /** Videolar Drive-dadırsa: baxacağı Gmail və admin girişi veribmi. */
+  drive?: { email: string | null; granted: boolean } | null;
 }
 
 /** Təlimin yekun imtahanı — yazılmış müəllimin vəziyyəti ilə. */
@@ -1409,6 +1413,8 @@ export interface TrainingEnrollment {
   progressPercent: number;
   completed: boolean;
   phone?: string | null;
+  driveEmail?: string | null;
+  driveGrantedAt?: string | null;
 }
 
 /** Təlimi səbətə atıb hələ ödəniş etməyən istifadəçi (Admin). */

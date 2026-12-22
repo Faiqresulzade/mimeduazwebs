@@ -578,6 +578,11 @@ export default function AdminTrainingsTab() {
                     trainingId={training.id}
                     trainingName={training.name}
                     onClose={() => setEnrollmentsId(null)}
+                    onDrivePendingChange={(drivePending) =>
+                      setTrainings((current) =>
+                        current.map((item) => (item.id === training.id ? { ...item, drivePending } : item)),
+                      )
+                    }
                     onCountChange={(count) =>
                       setTrainings((current) =>
                         current.map((item) =>
@@ -618,6 +623,12 @@ export default function AdminTrainingsTab() {
                       </div>
                     </div>
                   )
+                )}
+
+                {Boolean(training.drivePending) && enrollmentsId !== training.id && (
+                  <p className="mt-4 rounded-xl bg-paid-bg px-4 py-3 text-sm font-medium text-paid-text">
+                    {training.drivePending} müəllim Drive girişi gözləyir. «Qeydiyyatlar» basın.
+                  </p>
                 )}
 
                 {posterId === training.id && training.posterUrl && (

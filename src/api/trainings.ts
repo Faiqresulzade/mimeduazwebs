@@ -124,6 +124,18 @@ export const trainingsApi = {
     return data;
   },
 
+  /** Drive videolarına baxacağı Gmail. Dəyişəndə giriş yenidən verilir. */
+  async setDriveEmail(id: string, email: string) {
+    const { data } = await api.put<TrainingLessons>(`/trainings/${id}/drive-email`, { email });
+    return data;
+  },
+
+  /** Admin videonu Drive-da paylaşıb (və ya girişi geri alıb). */
+  async setDriveAccess(id: string, enrollmentId: string, granted: boolean) {
+    const url = `/trainings/${id}/enrollments/${enrollmentId}/drive-access`;
+    await (granted ? api.post(url) : api.delete(url));
+  },
+
   /** Bir qeydiyyatı silir (məs. sınaq qeydiyyatı). Yalnız Admin. */
   async removeEnrollment(id: string, enrollmentId: string) {
     await api.delete(`/trainings/${id}/enrollments/${enrollmentId}`);

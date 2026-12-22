@@ -91,8 +91,8 @@ export function TrainingFinishPanel({
             label="Videoyazının linki"
             value={videoUrl}
             onChange={(event) => setVideoUrl(event.target.value)}
-            placeholder="https://youtu.be/…"
-            hint="YouTube-da videonu «Siyahıda olmayan» (Unlisted) edin: kənar adam axtarışda tapmır, saytda isə açılır."
+            placeholder="https://drive.google.com/…"
+            hint="Drive: videonu «Məhdud» saxlayın, yazılan müəllimlərin Gmail-i sizə bildirişlə gələcək. YouTube: «Siyahıda olmayan» edin."
           />
           <Input
             name={`recording-price-${training.id}`}

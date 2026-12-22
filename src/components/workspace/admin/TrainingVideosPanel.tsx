@@ -126,7 +126,8 @@ export function TrainingVideosPanel({
           label="Video linki"
           value={videoUrl}
           onChange={(event) => setVideoUrl(event.target.value)}
-          placeholder="https://youtu.be/…"
+          placeholder="https://drive.google.com/…"
+          hint="Drive: videonu «Məhdud» saxlayın, yazılan müəllimlərin Gmail-i sizə bildirişlə gələcək. YouTube: «Siyahıda olmayan» edin."
         />
       </div>
       <ErrorNote message={error} />

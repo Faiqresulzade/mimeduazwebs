@@ -43,9 +43,9 @@ export function VideoEmbed({ url, title }: { url: string; title: string }) {
         href={url}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand-blue hover:underline"
+        className="mt-4 flex w-fit items-center gap-2 text-sm font-semibold text-brand-blue hover:underline"
       >
-        Linki yeni pəncərədə aç ↗
+        {url.includes('drive.google.com') ? 'Videonu Drive-da aç ↗' : 'Linki yeni pəncərədə aç ↗'}
       </a>
     );
   }

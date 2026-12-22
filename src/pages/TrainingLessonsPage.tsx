@@ -9,6 +9,7 @@ import { ProgressBar } from '../components/ui/ProgressBar';
 import { Spinner } from '../components/ui/Spinner';
 import { StatusBadge } from '../components/ui/Badge';
 import { VideoEmbed } from '../components/ui/VideoEmbed';
+import { DriveAccessCard } from '../components/trainings/DriveAccessCard';
 import { TrainingExamPanel } from '../components/trainings/TrainingExamPanel';
 import { CertificateModal } from '../components/trainings/CertificateModal';
 import type { TrainingLessons } from '../types';
@@ -135,6 +136,8 @@ export default function TrainingLessonsPage() {
         )}
       </div>
 
+      {data.drive && <DriveAccessCard trainingId={id} drive={data.drive} onChange={setData} />}
+
       <ol className="mt-6 space-y-4">
         {data.lessons.map((lesson, index) => (
           <li key={lesson.id} className="card">
@@ -165,19 +168,23 @@ export default function TrainingLessonsPage() {
               <VideoEmbed url={lesson.videoUrl} title={lesson.title} />
             )}
 
-            <Button
-              className="mt-4"
-              size="sm"
-              variant={lesson.isCompleted ? 'secondary' : 'primary'}
-              disabled={busyLessonId === lesson.id}
-              onClick={() => toggle(lesson.id, lesson.isCompleted)}
-            >
-              {busyLessonId === lesson.id
-                ? 'Gözləyin…'
-                : lesson.isCompleted
-                  ? 'İşarəni götür'
-                  : 'Tamamladım'}
-            </Button>
+            {data.drive && !data.drive.granted && !lesson.videoUrl && !lesson.isCompleted ? (
+              <p className="mt-4 text-sm text-brand-muted">Video giriş veriləndən sonra açılacaq.</p>
+            ) : (
+              <Button
+                className="mt-4"
+                size="sm"
+                variant={lesson.isCompleted ? 'secondary' : 'primary'}
+                disabled={busyLessonId === lesson.id}
+                onClick={() => toggle(lesson.id, lesson.isCompleted)}
+              >
+                {busyLessonId === lesson.id
+                  ? 'Gözləyin…'
+                  : lesson.isCompleted
+                    ? 'İşarəni götür'
+                    : 'Tamamladım'}
+              </Button>
+            )}
           </li>
         ))}
       </ol>
