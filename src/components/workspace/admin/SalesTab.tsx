@@ -57,6 +57,22 @@ export default function SalesTab() {
     }
   }
 
+  /** Sınaq sifarişi siyahıdan çıxır, yuxarıdakı məbləğlər yenidən hesablanır. */
+  async function handleRemoveDemo(order: Order) {
+    if (!window.confirm(`${order.code} (${order.customerName ?? '—'}, ${formatPrice(order.totalAmount)}) sınaq sifarişi silinsin?`)) return;
+    setRefundingId(order.id);
+    try {
+      await payoutsApi.adminRemoveDemo(order.id);
+      setOrders((current) => current.filter((o) => o.id !== order.id));
+      toast('Sınaq sifarişi silindi.');
+      setSummary(await adminApi.sales());
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Sifariş silinmədi.'));
+    } finally {
+      setRefundingId(null);
+    }
+  }
+
   if (loading) return <Spinner />;
   if (error) return <ErrorNote message={error} />;
 
@@ -67,13 +83,13 @@ export default function SalesTab() {
       {summary && (
         <>
           <div className="mt-5 grid gap-3 sm:grid-cols-3">
-            <StatCard label="Ümumi GMV" value={formatPrice(summary.gmv)} />
+            <StatCard label="Ümumi satış" value={formatPrice(summary.gmv)} />
             <StatCard
               label="Platforma komissiyası"
               value={formatPrice(summary.commissionTotal)}
               hint={`${Math.round(summary.commissionPercent * 100)}%`}
             />
-            <StatCard label="Sifariş sayı" value={formatNumber(summary.orderCount)} />
+            <StatCard label="Ödənişli sifariş" value={formatNumber(summary.orderCount)} />
           </div>
 
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -121,9 +137,21 @@ export default function SalesTab() {
                       {formatPrice(order.totalAmount)}
                     </td>
                     <td className="px-5 py-3">
-                      <StatusBadge tone={STATUS[order.status].tone}>{STATUS[order.status].label}</StatusBadge>
+                      <StatusBadge tone={order.isDemo ? 'neutral' : STATUS[order.status].tone}>
+                        {order.isDemo ? 'Sınaq' : STATUS[order.status].label}
+                      </StatusBadge>
                     </td>
                     <td className="px-5 py-3 text-right">
+                      {order.isDemo && (
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          disabled={refundingId === order.id}
+                          onClick={() => handleRemoveDemo(order)}
+                        >
+                          {refundingId === order.id ? 'Gözləyin…' : 'Sil'}
+                        </Button>
+                      )}
                       {order.status === 'Paid' && order.totalAmount > 0 && order.rrn && (
                         <Button
                           size="sm"

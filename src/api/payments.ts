@@ -40,6 +40,11 @@ export const payoutsApi = {
     return data;
   },
 
+  /** Bankdan keçməyən sınaq sifarişini satış hesabından çıxarır. */
+  async adminRemoveDemo(orderId: string) {
+    await api.delete(`/admin/orders/${orderId}/demo`);
+  },
+
   /** Kartla ödənişi geri qaytarır (AzeriCard), giriş bağlanır. */
   async adminRefund(orderId: string) {
     const { data } = await api.post<Order>(`/admin/orders/${orderId}/refund`);

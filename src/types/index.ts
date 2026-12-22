@@ -494,6 +494,8 @@ export interface Order {
   rrn: string | null;
   approvalCode: string | null;
   paymentResult: string | null;
+  /** Bankdan keçməyən sınaq sifarişi — admin silə bilər. */
+  isDemo?: boolean;
 }
 
 export interface CheckoutRequest {
