@@ -1175,6 +1175,8 @@ export interface AiQuota {
   globalPaused: boolean;
   /** Admin — müəllim limitlərinə tabe deyil. */
   unlimited: boolean;
+  /** Aylıq xərc həddi dolub — AI növbəti ayın 1-nə qədər dayanıb. */
+  budgetPaused?: boolean;
 }
 
 export interface AiPeriodTotals {
@@ -1212,18 +1214,24 @@ export interface AiUsageLog {
   images: number;
 }
 
+/** Adminin paneldən dəyişdiyi limitlər — `PUT /admin/ai-usage/limits`. */
+export interface AiLimits {
+  cardsPerMonth: number;
+  openGradeTotal: number;
+  solveTotal: number;
+  keyExtractPerMonth: number;
+  criteriaPerMonth: number;
+  standardsPerMonth: number;
+  globalDailyRequests: number;
+  /** Bütün sayt üzrə aylıq xərc həddi (USD). */
+  monthlyBudgetUsd: number;
+}
+
 export interface AiUsageSummary {
   model: string;
-  limits: {
-    cardsPerMonth: number;
-    openGradeTotal: number;
-    solveTotal: number;
-    keyExtractPerMonth: number;
-    criteriaPerMonth: number;
-    standardsPerMonth: number;
-    globalDailyRequests: number;
-    maxImagesPerRequest: number;
-  };
+  limits: AiLimits & { maxImagesPerRequest: number };
+  /** Aylıq xərc həddi dolub — AI hamı üçün dayanıb. */
+  budgetPausedThisMonth: boolean;
   todayRequests: number;
   globalPausedToday: boolean;
   globalPausedAt: string | null;

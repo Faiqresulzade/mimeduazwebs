@@ -52,6 +52,16 @@ export const authApi = {
     return data;
   },
 
+  /** emailAvailable false — saytda e-poçt göndərişi qurulmayıb, istifadəçi dəstəyə yazmalıdır. */
+  async forgotPassword(email: string) {
+    const { data } = await api.post<{ emailAvailable: boolean }>('/auth/forgot-password', { email });
+    return data;
+  },
+
+  async resetPassword(token: string, newPassword: string) {
+    await api.post('/auth/reset-password', { token, newPassword });
+  },
+
   /** Hesabı həmişəlik silir (şəxsi data silinir, giriş bağlanır). Geri qaytarılmır. */
   async deleteAccount() {
     await api.delete('/auth/me');

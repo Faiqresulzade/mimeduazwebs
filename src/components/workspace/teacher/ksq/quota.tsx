@@ -98,8 +98,10 @@ export function QuotaNote({ feature, className = '' }: { feature: AiFeatureKey; 
   if (quota.globalPaused) {
     return (
       <p className={`text-[13px] font-medium text-paid-text ${className}`}>
-        Bu gün AI funksiyaları müvəqqəti dayandırılıb, sabah bərpa olunacaq. Cavabları və balları əllə qeyd edə
-        bilərsiniz.
+        {quota.budgetPaused
+          ? 'AI funksiyaları bu ay üçün dayandırılıb, gələn ayın 1-də bərpa olunacaq.'
+          : 'Bu gün AI funksiyaları müvəqqəti dayandırılıb, sabah bərpa olunacaq.'}{' '}
+        Cavabları və balları əllə qeyd edə bilərsiniz.
       </p>
     );
   }

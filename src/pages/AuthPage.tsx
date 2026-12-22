@@ -348,6 +348,14 @@ export default function AuthPage() {
               }
             />
 
+            {mode === 'login' && (
+              <p className="-mt-1 text-right text-[13px]">
+                <Link to="/sifre-unutdum" className="font-semibold text-brand-blue hover:underline">
+                  Şifrəni unutmusunuz?
+                </Link>
+              </p>
+            )}
+
             {mode === 'register' && (
               <PasswordInput
                 name="confirmPassword"

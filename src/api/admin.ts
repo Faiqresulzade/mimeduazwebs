@@ -1,6 +1,7 @@
 import { api } from './client';
 import type {
   AiQuota,
+  AiLimits,
   AiUsageSummary,
   AdminDashboard,
   AdminUser,
@@ -17,6 +18,20 @@ export const adminApi = {
   /** AI xərci: bu gün / həftə / ay, müəllimlər üzrə istifadə və limitlər. */
   async aiUsage() {
     const { data } = await api.get<AiUsageSummary>('/admin/ai-usage');
+    return data;
+  },
+
+  /** Ümumi AI limitləri və aylıq xərc həddi — yenilənmiş icmal qayıdır. */
+  async updateAiLimits(payload: AiLimits) {
+    const { data } = await api.put<AiUsageSummary>('/admin/ai-usage/limits', payload);
+    return data;
+  },
+
+  /** Şifrəsini unutmuş istifadəçi üçün 24 saatlıq birdəfəlik kod. */
+  async passwordReset(userId: string) {
+    const { data } = await api.post<{ resetToken: string; expiresAt: string }>(
+      `/admin/users/${userId}/password-reset`,
+    );
     return data;
   },
 

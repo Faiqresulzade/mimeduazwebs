@@ -29,6 +29,8 @@ export default function UsersTab() {
   const [writingTo, setWritingTo] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  const [reset, setReset] = useState<{ id: string; link: string } | null>(null);
+  const [creating, setCreating] = useState<string | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -56,6 +58,27 @@ export default function UsersTab() {
       toast(apiErrorMessage(err, 'Mesaj göndərilmədi.'));
     } finally {
       setSending(false);
+    }
+  }
+
+  async function createReset(user: AdminUser) {
+    setCreating(user.id);
+    try {
+      const { resetToken } = await adminApi.passwordReset(user.id);
+      setReset({ id: user.id, link: `${window.location.origin}/sifre-berpa#${resetToken}` });
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Link yaradılmadı.'));
+    } finally {
+      setCreating(null);
+    }
+  }
+
+  async function copyReset(link: string) {
+    try {
+      await navigator.clipboard.writeText(link);
+      toast('Link kopyalandı.');
+    } catch {
+      toast('Kopyalanmadı — linki seçib özünüz kopyalayın.');
     }
   }
 
@@ -152,6 +175,38 @@ export default function UsersTab() {
                   >
                     Mesaj yaz
                   </Button>
+                )}
+
+                {!user.roles.includes('Admin') && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={creating === user.id}
+                    onClick={() => createReset(user)}
+                  >
+                    {creating === user.id ? 'Yaradılır…' : 'Şifrə linki'}
+                  </Button>
+                )}
+
+                {reset?.id === user.id && (
+                  <div className="basis-full space-y-3 rounded-xl bg-brand-chipBg p-4">
+                    <p className="text-[13px] text-brand-slate">
+                      Bu link <strong>{user.email}</strong> hesabına yeni şifrə təyin edir: 24 saat və yalnız bir dəfə
+                      işləyir. Yalnız hesab sahibinə, o olduğunu yoxladıqdan sonra göndərin — linki açan hər kəs hesaba
+                      girə bilər.
+                    </p>
+                    <p className="select-all break-all rounded-lg bg-white px-3 py-2 text-xs text-brand-ink">
+                      {reset.link}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="sm" onClick={() => copyReset(reset.link)}>
+                        Linki kopyala
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setReset(null)}>
+                        Bağla
+                      </Button>
+                    </div>
+                  </div>
                 )}
               </li>
             ))}

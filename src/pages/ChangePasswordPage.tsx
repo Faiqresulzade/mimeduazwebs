@@ -1,24 +1,17 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { apiErrorMessage } from '../hooks/useApiError';
 import { Button } from '../components/ui/Button';
 import { ErrorNote } from '../components/ui/ErrorNote';
 import { PasswordInput } from '../components/ui/PasswordInput';
-import { CONTACT_EMAIL } from '../data/legal';
-import { PASSWORD_MIN_LENGTH } from '../lib/constants';
+import { NEW_PASSWORD_HINT, newPasswordProblem } from '../lib/password';
 
-/** Qaydalar backend `ChangePasswordRequestValidator` ilə eynidir. */
 function validate(current: string, next: string, confirm: string): string | null {
   if (!current) return 'Hazırkı şifrəni yazın.';
-  if (next.length < PASSWORD_MIN_LENGTH)
-    return `Yeni şifrə ən azı ${PASSWORD_MIN_LENGTH} simvol olmalıdır.`;
-  if (!/[a-z]/.test(next)) return 'Yeni şifrədə ən azı bir kiçik latın hərfi (a-z) olmalıdır.';
-  if (!/[0-9]/.test(next)) return 'Yeni şifrədə ən azı bir rəqəm olmalıdır.';
   if (next === current) return 'Yeni şifrə hazırkı şifrədən fərqli olmalıdır.';
-  if (next !== confirm) return 'Yeni şifrələr eyni deyil.';
-  return null;
+  return newPasswordProblem(next, confirm);
 }
 
 export default function ChangePasswordPage() {
@@ -77,7 +70,7 @@ export default function ChangePasswordPage() {
               value={next}
               onChange={(event) => setNext(event.target.value)}
               autoComplete="new-password"
-              hint={`Ən azı ${PASSWORD_MIN_LENGTH} simvol, bir rəqəm və bir kiçik latın hərfi (a-z).`}
+              hint={NEW_PASSWORD_HINT}
             />
             <PasswordInput
               name="confirmPassword"
@@ -93,11 +86,10 @@ export default function ChangePasswordPage() {
           </form>
 
           <p className="mt-5 text-[13px] leading-relaxed text-brand-muted">
-            Hesabı Google ilə açmısınızsa, saytda ayrıca şifrəniz yoxdur. Hazırkı şifrəni
-            unutmusunuzsa, bizə yazın:{' '}
-            <a href={`mailto:${CONTACT_EMAIL}`} className="text-brand-blue underline">
-              {CONTACT_EMAIL}
-            </a>
+            Hazırkı şifrəni xatırlamırsınız?{' '}
+            <Link to="/sifre-unutdum" className="text-brand-blue underline">
+              Şifrəni bərpa edin
+            </Link>
           </p>
         </div>
       </div>

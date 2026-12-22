@@ -59,6 +59,8 @@ const AdminTrainingsTab = lazy(
   () => import('./components/workspace/admin/AdminTrainingsTab'),
 );
 const ChangePasswordPage = lazy(() => import('./pages/ChangePasswordPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
 const VerificationsTab = lazy(() => import('./components/workspace/admin/VerificationsTab'));
 const VerificationTab = lazy(() => import('./components/workspace/teacher/VerificationTab'));
@@ -103,6 +105,9 @@ export default function App() {
           <Route path="sertifikat-yoxla/:code" element={<CertificateVerifyPage />} />
           {/* Mobil tətbiqin Profil tabı — qonaq üçün də açıqdır (giriş təklifi). */}
           <Route path="profil" element={<ProfilePage />} />
+
+          <Route path="sifre-unutdum" element={<ForgotPasswordPage />} />
+          <Route path="sifre-berpa" element={<ResetPasswordPage />} />
 
           {/* Yalnız qonaq */}
           <Route element={<GuestRoute />}>

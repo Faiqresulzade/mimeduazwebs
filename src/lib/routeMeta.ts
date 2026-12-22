@@ -41,6 +41,8 @@ const routes: [pattern: string, meta: RouteMeta][] = [
   ['/giris', { title: 'Giriş', back: to('/profil') }],
   ['/sebet', { title: 'Səbət', back: to('/profil') }],
   ['/bildirisler', { title: 'Bildirişlər', back: to('/profil') }],
+  ['/sifre-unutdum', { title: 'Şifrənin bərpası', back: to('/giris') }],
+  ['/sifre-berpa', { title: 'Yeni şifrə', back: to('/giris') }],
   ['/sifre', { title: 'Şifrəni dəyiş', back: to('/profil') }],
   ['/sifarisler', { title: 'Sifarişlərim', back: to('/profil') }],
   ['/odenis/ugurlu', { title: 'Ödəniş', back: to('/sifarisler') }],

@@ -5,6 +5,7 @@ import { useToast } from '../../../hooks/useToast';
 import { formatDateTime, formatNumber } from '../../../lib/format';
 import type { AiFeatureQuota, AiUsageSummary } from '../../../types';
 import { Button } from '../../ui/Button';
+import { AiLimitsForm } from './AiLimitsForm';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorNote } from '../../ui/ErrorNote';
 import { Input } from '../../ui/Input';
@@ -114,6 +115,8 @@ export default function AiUsageTab() {
   if (!data) return null;
 
   const limits = data.limits;
+  const monthSpent = data.totals.find((t) => t.period === 'month')?.costUsd ?? 0;
+  const budgetPercent = Math.min(100, (monthSpent / limits.monthlyBudgetUsd) * 100);
 
   return (
     <section className="space-y-6">
@@ -129,6 +132,13 @@ export default function AiUsageTab() {
           {loading ? 'Yenilənir…' : 'Yenilə'}
         </Button>
       </div>
+
+      {data.budgetPausedThisMonth && (
+        <div className="rounded-2xl border border-danger-text/30 bg-danger-bg px-4 py-3 text-sm text-danger-text">
+          <strong>Aylıq xərc həddi ({usd(limits.monthlyBudgetUsd)}) doldu.</strong> AI gələn ayın 1-nə qədər hamı üçün
+          dayanıb. Davam etməsi üçün aşağıda həddi artırın.
+        </div>
+      )}
 
       {data.globalPausedToday && (
         <div className="rounded-2xl border border-danger-text/30 bg-danger-bg px-4 py-3 text-sm text-danger-text">
@@ -152,26 +162,23 @@ export default function AiUsageTab() {
       </div>
 
       <div className="card space-y-2 text-sm text-brand-slate">
-        <h3 className="font-heading text-base font-semibold text-brand-navy">Hazırkı limitlər</h3>
-        <p>
-          Bu gün: <strong>{data.todayRequests}</strong> / {limits.globalDailyRequests} sorğu (saytın gündəlik ümumi
-          limiti).
-        </p>
-        <ul className="list-disc space-y-0.5 pl-5">
-          <li>Kart oxuma: ayda {limits.cardsPerMonth} (hər ayın 1-də sıfırlanır)</li>
-          <li>Açıq sual yoxlaması: ümumilikdə {limits.openGradeTotal} (bir dəfəlik)</li>
-          <li>Sual vərəqindən açar: ümumilikdə {limits.solveTotal}</li>
-          <li>
-            Açarı fayldan / meyarı / standartları oxuma: ayda {limits.keyExtractPerMonth} /{' '}
-            {limits.criteriaPerMonth} / {limits.standardsPerMonth}
-          </li>
-          <li>Bir sorğuya ən çox {limits.maxImagesPerRequest} şəkil</li>
-        </ul>
-        <p className="text-[13px] text-brand-faint">
-          Limitləri dəyişmək: backend-də <code>appsettings.json</code> → <code>AiLimits</code> bölməsi, və ya Render-də
-          mühit dəyişəni (məs. <code>AiLimits__CardsPerMonth=300</code>). Admin hesabı müəllim limitlərinə tabe deyil.
-        </p>
+        <div className="flex flex-wrap justify-between gap-2">
+          <span>
+            Bu ayın xərci: <strong className="text-brand-navy">{usd(monthSpent)}</strong> / {usd(limits.monthlyBudgetUsd)}
+          </span>
+          <span>
+            Bu gün: <strong className="text-brand-navy">{data.todayRequests}</strong> / {limits.globalDailyRequests} sorğu
+          </span>
+        </div>
+        <div className="h-2 overflow-hidden rounded-full bg-brand-chipBg">
+          <div
+            className={`h-full rounded-full ${budgetPercent >= 80 ? 'bg-danger-text' : 'bg-brand-blue'}`}
+            style={{ width: `${budgetPercent}%` }}
+          />
+        </div>
       </div>
+
+      <AiLimitsForm limits={limits} onSaved={setData} />
 
       <form onSubmit={grant} className="card space-y-3">
         <h3 className="font-heading text-base font-semibold text-brand-navy">Müəllimə əlavə limit</h3>
