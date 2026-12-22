@@ -13,30 +13,17 @@ import { PASSWORD_MIN_LENGTH } from '../lib/constants';
 
 type Mode = 'login' | 'register';
 
+/** Heç biri əvvəlcədən seçilmir — müəllimlər bilmədən şagird kimi qeydiyyatdan keçirdi. */
 const ACCOUNT_TYPES: { value: AccountType; title: string; hint: string }[] = [
-  {
-    value: 'Student',
-    title: 'Təlim almaq istəyirəm',
-    hint: 'Təlimlərə yazıl, dərslərə bax, sertifikat al.',
-  },
-  {
-    value: 'Teacher',
-    title: 'Material satmaq istəyirəm',
-    hint: 'Yuxarıdakıların hamısı + Resurs Bankına material yüklə (satışın 80%-i sizə hesablanır, vergi tutulur).',
-  },
-];
-
-/** Google ilə ilk dəfə gələn istifadəçidən bir dəfə soruşulur. */
-const GOOGLE_ACCOUNT_TYPES: { value: AccountType; title: string; hint: string }[] = [
   {
     value: 'Teacher',
     title: 'Müəlliməm',
-    hint: 'KSQ cavab kartı yoxlama, təlimlər, resurs yükləmə və sertifikatlar.',
+    hint: 'Təlimlər və sertifikatlar, Test yoxlama, Resurs Bankı, öz materialını və sınağını yükləmək.',
   },
   {
     value: 'Student',
     title: 'Şagirdəm',
-    hint: 'Təlimlərə yazıl, dərslərə bax, sertifikat al.',
+    hint: 'Müəllimlərin hazırladığı sınaqlar, oyunlar və faydalı linklər.',
   },
 ];
 
@@ -56,8 +43,8 @@ export default function AuthPage() {
   const [mode, setMode] = useState<Mode>(
     params.get('mode') === 'register' ? 'register' : 'login',
   );
-  const [accountType, setAccountType] = useState<AccountType>(
-    params.get('type') === 'teacher' ? 'Teacher' : 'Student',
+  const [accountType, setAccountType] = useState<AccountType | null>(
+    params.get('type') === 'teacher' ? 'Teacher' : null,
   );
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -67,7 +54,7 @@ export default function AuthPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [googlePending, setGooglePending] = useState<GooglePending | null>(null);
-  const [googleType, setGoogleType] = useState<AccountType>('Teacher');
+  const [googleType, setGoogleType] = useState<AccountType | null>(null);
   const [acceptTerms, setAcceptTerms] = useState(false);
 
   function switchAuth() {
@@ -97,7 +84,7 @@ export default function AuthPage() {
   }
 
   async function confirmGoogleType() {
-    if (!googlePending) return;
+    if (!googlePending || !googleType) return;
     setError(null);
     setSubmitting(true);
     try {
@@ -117,6 +104,10 @@ export default function AuthPage() {
     setError(null);
 
     // Client-side validasiya (spec §7)
+    if (mode === 'register' && !accountType) {
+      setError('Müəllim və ya şagird olduğunuzu seçin.');
+      return;
+    }
     if (mode === 'register' && fullName.trim().length < 3) {
       setError('Ad və soyadınızı yazın.');
       return;
@@ -161,7 +152,7 @@ export default function AuthPage() {
               // Fənn yalnız müəllif hesabında mənalıdır.
               subject:
                 accountType === 'Teacher' ? subject.trim() || undefined : undefined,
-              accountType,
+              accountType: accountType ?? undefined,
               acceptTerms,
             });
 
@@ -179,7 +170,7 @@ export default function AuthPage() {
         <div className="w-full max-w-md">
           <div className="card">
             <h1 className="font-heading text-[22px] font-bold text-brand-navy lg:text-2xl">
-              Hesab növünü seçin
+              Siz kimsiniz?
             </h1>
             <p className="mt-2 text-sm text-brand-muted">
               {googlePending.fullName ?? 'Xoş gəldiniz'}
@@ -187,7 +178,7 @@ export default function AuthPage() {
             </p>
 
             <div className="mt-6 space-y-2">
-              {GOOGLE_ACCOUNT_TYPES.map((option) => {
+              {ACCOUNT_TYPES.map((option) => {
                 const active = googleType === option.value;
                 return (
                   <button
@@ -219,7 +210,7 @@ export default function AuthPage() {
             </div>
 
             <div className="mt-4 space-y-2">
-              <Button fullWidth onClick={confirmGoogleType} disabled={submitting || !acceptTerms}>
+              <Button fullWidth onClick={confirmGoogleType} disabled={submitting || !acceptTerms || !googleType}>
                 {submitting ? 'Gözləyin…' : 'Davam et'}
               </Button>
               <Button
@@ -247,7 +238,7 @@ export default function AuthPage() {
           <p className="mt-2 text-sm text-brand-muted">
             {mode === 'login'
               ? 'Təlimlərinizə, resurslarınıza və sertifikatlarınıza giriş.'
-              : 'Hesab növünü seçin — sonradan müəllif hesabına keçmək mümkündür.'}
+              : 'Əvvəlcə müəllim və ya şagird olduğunuzu seçin.'}
           </p>
 
           <div className="mt-6">
@@ -274,7 +265,7 @@ export default function AuthPage() {
               <>
                 <fieldset>
                   <legend className="text-[13px] font-semibold text-brand-slate">
-                    Hesab növü
+                    Siz kimsiniz?
                   </legend>
                   <div className="mt-2 space-y-2">
                     {ACCOUNT_TYPES.map((option) => {
