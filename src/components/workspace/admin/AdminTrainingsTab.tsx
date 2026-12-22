@@ -16,6 +16,8 @@ import type { Training, TrainingFormat } from '../../../types';
 import { NewTrainingForm, POSTER_ACCEPT, POSTER_MAX_MB, TRAINING_FORMATS } from './NewTrainingForm';
 import { DurationFields } from './DurationFields';
 import { SyllabusEditor, syllabusLines } from './SyllabusEditor';
+import { isTrainingOver } from '../../../lib/trainingDates';
+import { PosterEditor } from './PosterEditor';
 import { TrainingFinishPanel } from './TrainingFinishPanel';
 import { TrainingVideosPanel } from './TrainingVideosPanel';
 import { TrainingEnrollmentsPanel } from './TrainingEnrollmentsPanel';
@@ -53,6 +55,7 @@ export default function AdminTrainingsTab() {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [enrollmentsId, setEnrollmentsId] = useState<string | null>(null);
+  const [posterId, setPosterId] = useState<string | null>(null);
   const [finishId, setFinishId] = useState<string | null>(null);
   const [videosId, setVideosId] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
@@ -194,7 +197,7 @@ export default function AdminTrainingsTab() {
     try {
       const updated = await trainingsApi.uploadPoster(trainingId, file);
       setTrainings((current) =>
-        current.map((item) => (item.id === trainingId ? { ...item, posterUrl: updated.posterUrl } : item)),
+        current.map((item) => (item.id === trainingId ? { ...item, posterUrl: updated.posterUrl, posterOutdated: false } : item)),
       );
       // Proqram yeni posterə uyğunlaşdırılır: redaktə açılır, AI təklif edir, admin baxıb saxlayır.
       startEdit({ ...updated }, file);
@@ -206,12 +209,26 @@ export default function AdminTrainingsTab() {
     }
   }
 
+  async function keepPoster(trainingId: string) {
+    setBusyId(trainingId);
+    try {
+      await trainingsApi.keepPoster(trainingId);
+      setTrainings((current) =>
+        current.map((item) => (item.id === trainingId ? { ...item, posterOutdated: false } : item)),
+      );
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Əməliyyat alınmadı.'));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function removePoster(trainingId: string) {
     setBusyId(trainingId);
     try {
       await trainingsApi.removePoster(trainingId);
       setTrainings((current) =>
-        current.map((item) => (item.id === trainingId ? { ...item, posterUrl: null } : item)),
+        current.map((item) => (item.id === trainingId ? { ...item, posterUrl: null, posterOutdated: false } : item)),
       );
       toast('Poster silindi.');
     } catch (err) {
@@ -244,7 +261,7 @@ export default function AdminTrainingsTab() {
     try {
       const updated = await trainingsApi.unarchive(trainingId);
       setTrainings((current) =>
-        current.map((item) => (item.id === trainingId ? { ...item, isArchived: updated.isArchived ?? false } : item)),
+        current.map((item) => (item.id === trainingId ? { ...item, isArchived: updated.isArchived ?? false, posterOutdated: updated.posterOutdated } : item)),
       );
       toast('Təlim arxivdən qaytarıldı. Yeni tarixi «Redaktə et» ilə yazın.');
     } catch (err) {
@@ -577,6 +594,49 @@ export default function AdminTrainingsTab() {
                   />
                 )}
 
+                {!training.isArchived && training.format !== 'Video' && isTrainingOver(training) ? (
+                  <p className="mt-4 rounded-xl bg-paid-bg px-4 py-3 text-sm font-medium text-paid-text">
+                    Bu təlimin vaxtı bitib. «Keçirilib» basıb seçin: arxivə, yoxsa videoyazı.
+                  </p>
+                ) : (
+                  training.posterOutdated &&
+                  !training.isArchived && (
+                    <div className="mt-4 rounded-xl bg-paid-bg px-4 py-3 text-sm text-paid-text">
+                      <p className="font-medium">Posterdə köhnə tarix qalıb, dəyişmək lazımdır.</p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <Button size="sm" onClick={() => setPosterId(training.id)}>
+                          Posteri düzəlt
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={busyId === training.id}
+                          onClick={() => keepPoster(training.id)}
+                        >
+                          Poster düzgündür
+                        </Button>
+                      </div>
+                    </div>
+                  )
+                )}
+
+                {posterId === training.id && training.posterUrl && (
+                  <PosterEditor
+                    training={training}
+                    onClose={() => setPosterId(null)}
+                    onSaved={(updated) => {
+                      setTrainings((current) =>
+                        current.map((item) =>
+                          item.id === training.id
+                            ? { ...item, posterUrl: updated.posterUrl, posterOutdated: false }
+                            : item,
+                        ),
+                      );
+                      setPosterId(null);
+                    }}
+                  />
+                )}
+
                 <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-brand-borderLight pt-4">
                   {training.posterUrl ? (
                     <img
@@ -603,6 +663,15 @@ export default function AdminTrainingsTab() {
                       }}
                     />
                   </label>
+                  {training.posterUrl && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setPosterId(posterId === training.id ? null : training.id)}
+                    >
+                      Posteri düzəlt
+                    </Button>
+                  )}
                   {training.posterUrl && (
                     <Button
                       size="sm"

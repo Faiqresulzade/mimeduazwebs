@@ -247,6 +247,8 @@ export interface Training {
   endDate?: string | null;
   /** Yekun imtahanı varsa — sertifikat imtahandan keçənə verilir. */
   examId?: string | null;
+  /** Posterdə köhnə tarix qalıb. */
+  posterOutdated?: boolean;
 }
 
 export interface SyllabusItem {

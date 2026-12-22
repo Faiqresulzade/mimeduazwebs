@@ -28,7 +28,7 @@ async function posterBlob(poster: SyllabusContext['poster']): Promise<Blob | nul
   if (!poster) return null;
   try {
     if (typeof poster === 'string') {
-      const response = await fetch(poster);
+      const response = await fetch(poster, { cache: 'reload' });
       if (!response.ok) return null;
       return await downscaleImage(await response.blob(), 1600);
     }

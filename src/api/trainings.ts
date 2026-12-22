@@ -70,6 +70,12 @@ export const trainingsApi = {
     return data;
   },
 
+  /** Admin baxıb: posterdə köhnə tarix yoxdur. */
+  async keepPoster(id: string) {
+    const { data } = await api.post<TrainingDetail>(`/trainings/${id}/poster/keep`);
+    return data;
+  },
+
   async removePoster(id: string) {
     const { data } = await api.delete<TrainingDetail>(`/trainings/${id}/poster`);
     return data;
