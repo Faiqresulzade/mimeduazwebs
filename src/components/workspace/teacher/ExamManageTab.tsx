@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { examsApi } from '../../../api';
 import { fileUrl } from '../../../api/client';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import { useAuth } from '../../../hooks/useAuth';
 import { useToast } from '../../../hooks/useToast';
-import { buildExamXlsx, minutes, questionPercent, statusText } from '../../../lib/examExport';
+import {
+  buildExamResultsDocx,
+  buildExamXlsx,
+  byName as sortByName,
+  minutes,
+  questionPercent,
+  statusText,
+} from '../../../lib/examExport';
 import { formatDate } from '../../../lib/format';
 import { safeFileName } from '../../../lib/ksqExport';
 import type { Exam, ExamResultRow, ExamResults } from '../../../types';
@@ -22,7 +29,6 @@ import { ExamClasses } from './exams/ExamClasses';
 import { ExamStatusBadge } from './exams/ExamStatusBadge';
 import { useFileDelivery } from './ksq/FileDelivery';
 
-const ALL = 'hamisi';
 const ACCOUNTS = 'sayt';
 const REFRESH_MS = 20_000;
 
@@ -37,11 +43,25 @@ export default function ExamManageTab() {
   const [exam, setExam] = useState<Exam | null>(null);
   const [results, setResults] = useState<ExamResults | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [group, setGroup] = useState(ALL);
+  /** Baxılan sinif — ünvanda qalır ki, şagirdin cavablarından qayıdanda itməsin. */
+  const [params, setParams] = useSearchParams();
+  const chosen = params.get('sinif');
   const [byName, setByName] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => setResults(await examsApi.results(id)), [id]);
+  const setGroup = useCallback(
+    (key: string) =>
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.set('sinif', key);
+          return next;
+        },
+        { replace: true },
+      ),
+    [setParams],
+  );
 
   useEffect(() => {
     if (!canPublishResources) return;
@@ -68,10 +88,31 @@ export default function ExamManageTab() {
     return () => clearInterval(timer);
   }, [waiting, load]);
 
+  // Hər sinfin nəticəsi ayrıcadır, siniflər heç vaxt bir siyahıda qarışmır.
+  const groups = useMemo(() => {
+    const all = results?.rows ?? [];
+    const accounts = all.filter((row) => row.classId === null).length;
+    return [
+      ...(results?.classes ?? []).map((item) => ({
+        key: item.id,
+        label: item.name,
+        count: all.filter((row) => row.classId === item.id).length,
+      })),
+      ...(accounts ? [{ key: ACCOUNTS, label: 'Saytdan işləyənlər', count: accounts }] : []),
+    ];
+  }, [results]);
+  // Seçilməyibsə — sonuncu işləyən sinif.
+  const latest = results?.rows[0] ? (results.rows[0].classId ?? ACCOUNTS) : undefined;
+  const current = groups.find((item) => item.key === chosen) ?? groups.find((item) => item.key === latest) ?? groups[0];
+  const group = current?.key;
+
+  // Seçim bir dəfə bərkidilir: başqa sinif işləməyə başlayanda ekran özü ora keçməsin.
+  useEffect(() => {
+    if (results?.rows.length && group && group !== chosen) setGroup(group);
+  }, [results, group, chosen, setGroup]);
+
   const rows = useMemo(() => {
-    const list = (results?.rows ?? []).filter(
-      (row) => group === ALL || (group === ACCOUNTS ? row.classId === null : row.classId === group),
-    );
+    const list = (results?.rows ?? []).filter((row) => (row.classId ?? ACCOUNTS) === group);
     return [...list].sort((a, b) =>
       byName
         ? a.name.localeCompare(b.name, 'az')
@@ -88,25 +129,34 @@ export default function ExamManageTab() {
   // Başqasının hazır sınağı: yalnız öz sinfinə vermək və öz şagirdlərinin nəticəsi.
   const mine = exam.authorId === user?.id;
   const canEdit = mine || isAdmin;
-  const canAssign = canEdit ? exam.status !== 'Rejected' && !exam.trainingId : exam.status === 'Approved' && !exam.isPaid;
+  const canAssign = canEdit
+    ? exam.status !== 'Rejected' && !exam.trainingId
+    : exam.status === 'Approved' && !exam.isPaid;
   const done = rows.filter((row) => row.status === 'Submitted');
-  const average = done.length
-    ? Math.round(done.reduce((sum, row) => sum + row.scorePercent, 0) / done.length)
-    : null;
+  const average = done.length ? Math.round(done.reduce((sum, row) => sum + row.scorePercent, 0) / done.length) : null;
   const hasAccounts = results.rows.some((row) => row.classId === null);
-  const groups = [
-    { key: ALL, label: 'Hamısı' },
-    ...results.classes.map((item) => ({ key: item.id, label: item.name })),
-    ...(hasAccounts ? [{ key: ACCOUNTS, label: 'Saytdan işləyənlər' }] : []),
-  ];
+  const isClass = Boolean(group && group !== ACCOUNTS);
 
-  async function exportExcel() {
-    if (!results) return;
+  /** Çap yalnız ekrandakı sinfindir. */
+  async function exportFile(kind: 'xlsx' | 'docx') {
+    if (!results || !current) return;
     setBusy(true);
     try {
-      const label = group === ALL ? '' : ` ${groups.find((item) => item.key === group)?.label}`;
-      const blob = await buildExamXlsx(results, rows, `${results.examName}${label} · nəticələr`);
-      await deliver(blob, safeFileName(`${results.examName}${label} neticeler`, '.xlsx'), 'Excel faylı hazırdır.');
+      const sorted = [...rows].sort(sortByName);
+      const blob =
+        kind === 'xlsx'
+          ? await buildExamXlsx(results, sorted, `${results.examName} — ${current.label} · nəticələr`)
+          : await buildExamResultsDocx({
+              results,
+              rows: sorted,
+              sinif: isClass ? current.label : '',
+              teacher: user?.fullName ?? '',
+            });
+      await deliver(
+        blob,
+        safeFileName(`${results.examName} ${current.label} neticeler`, `.${kind}`),
+        kind === 'xlsx' ? 'Excel faylı hazırdır.' : 'Word faylı hazırdır.',
+      );
     } catch {
       toast('Fayl hazırlanmadı. Yenidən cəhd edin.');
     } finally {
@@ -155,21 +205,23 @@ export default function ExamManageTab() {
             Rədd səbəbi: {exam.rejectionReason}
           </p>
         )}
-        {canEdit && <div className="mt-3 flex flex-wrap gap-2">
-          <Link to={`/panel/sinaqlarim/${id}/redakte`}>
-            <Button size="sm" variant="secondary">
-              Sınağı düzəlt
+        {canEdit && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link to={`/panel/sinaqlarim/${id}/redakte`}>
+              <Button size="sm" variant="secondary">
+                Sınağı düzəlt
+              </Button>
+            </Link>
+            <Link to={`/panel/sinaqlarim/yeni?nusxe=${id}`}>
+              <Button size="sm" variant="secondary">
+                Nüsxəsini çıxar
+              </Button>
+            </Link>
+            <Button size="sm" variant="danger" disabled={hasAccounts} onClick={removeExam}>
+              Sil
             </Button>
-          </Link>
-          <Link to={`/panel/sinaqlarim/yeni?nusxe=${id}`}>
-            <Button size="sm" variant="secondary">
-              Nüsxəsini çıxar
-            </Button>
-          </Link>
-          <Button size="sm" variant="danger" disabled={hasAccounts} onClick={removeExam}>
-            Sil
-          </Button>
-        </div>}
+          </div>
+        )}
         {!canEdit && (
           <p className="mt-2 text-sm text-brand-muted">
             Hazır sınaqdır, suallarını yalnız müəllifi dəyişə bilər. Şagirdlərinizin nəticəsini yalnız siz görürsünüz.{' '}
@@ -179,9 +231,7 @@ export default function ExamManageTab() {
           </p>
         )}
         {hasAccounts && (
-          <p className="mt-2 text-[13px] text-brand-faint">
-            Saytdan hesabı ilə işləyənlər olduğu üçün sınaq silinmir.
-          </p>
+          <p className="mt-2 text-[13px] text-brand-faint">Saytdan hesabı ilə işləyənlər olduğu üçün sınaq silinmir.</p>
         )}
       </div>
 
@@ -199,10 +249,7 @@ export default function ExamManageTab() {
           canAdd={canAssign}
           classes={results.classes}
           onChange={(classes) => setResults({ ...results, classes })}
-          onRemoved={() => {
-            setGroup(ALL);
-            load().catch(() => undefined);
-          }}
+          onRemoved={() => load().catch(() => undefined)}
         />
       )}
 
@@ -213,92 +260,113 @@ export default function ExamManageTab() {
             <Button size="sm" variant="ghost" onClick={() => load().catch(() => toast('Yenilənmədi.'))}>
               Yenilə
             </Button>
-            {rows.length > 0 && (
-              <Button size="sm" variant="secondary" disabled={busy} onClick={exportExcel}>
-                {busy ? 'Hazırlanır…' : 'Excel'}
-              </Button>
-            )}
           </div>
         </div>
         {panel && <div className="mt-3">{panel}</div>}
 
         {results.rows.length === 0 ? (
           <div className="mt-3">
-            <EmptyState title="Hələ heç kim işləməyib" text={exam.trainingId ? 'Müəllimlər bitirdikcə nəticələr burada görünəcək.' : 'Şagirdlər bitirdikcə nəticələr burada görünəcək.'} />
+            <EmptyState
+              title="Hələ heç kim işləməyib"
+              text={
+                exam.trainingId
+                  ? 'Müəllimlər bitirdikcə nəticələr burada görünəcək.'
+                  : 'Şagirdlər bitirdikcə nəticələr burada görünəcək.'
+              }
+            />
           </div>
         ) : (
           <>
-            {groups.length > 2 && (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {groups.map((item) => (
-                  <Chip key={item.key} active={group === item.key} onClick={() => setGroup(item.key)}>
-                    {item.label}
-                  </Chip>
-                ))}
-              </div>
-            )}
-            <div className="mt-4 grid grid-cols-3 gap-3">
-              <StatCard label="Bitirib" value={`${done.length} / ${rows.length}`} />
-              <StatCard label="Orta bal" value={average === null ? '—' : `${average}%`} />
-              <StatCard label="Keçib" value={String(done.filter((row) => row.passed).length)} />
-            </div>
-
-            <div className="mt-4 flex justify-end">
-              <button
-                type="button"
-                className="min-h-[44px] text-sm font-semibold text-brand-blue"
-                onClick={() => setByName((current) => !current)}
-              >
-                {byName ? 'Bala görə sırala' : 'Ada görə sırala'}
-              </button>
-            </div>
-            <ul className="card !p-0">
-              {rows.map((row) => (
-                <li
-                  key={row.id}
-                  className="flex flex-wrap items-center gap-3 border-b border-brand-borderLight px-5 py-3 last:border-b-0"
-                >
-                  <div className="min-w-0 flex-1 basis-40">
-                    <p className="font-heading text-[15px] font-semibold text-brand-navy">{row.name}</p>
-                    <p className="text-[13px] text-brand-muted">
-                      {row.className ?? 'Saytdan'} · {formatDate(row.startedAt)}
-                      {row.status === 'Submitted' &&
-                        ` · ${row.correctCount} / ${row.questionCount} düz · ${minutes(row.elapsedSeconds)} dəq`}
-                    </p>
-                  </div>
-                  <span
-                    className={`font-heading text-lg font-bold ${
-                      row.status !== 'Submitted'
-                        ? '!text-sm text-brand-faint'
-                        : row.passed
-                          ? 'text-free-text'
-                          : 'text-danger-text'
-                    }`}
-                  >
-                    {statusText(row)}
-                  </span>
-                  {row.status !== 'InProgress' && (
-                    <Link to={`/panel/sinaqlarim/${id}/cavab/${row.classId ? 'sinif' : 'sayt'}/${row.id}`}>
-                      <Button size="sm" variant="secondary">
-                        Cavablar
-                      </Button>
-                    </Link>
-                  )}
-                  {row.classId && (
-                    <Button size="sm" variant="ghost" onClick={() => removeAttempt(row)}>
-                      Sil
-                    </Button>
-                  )}
-                </li>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {groups.map((item) => (
+                <Chip key={item.key} active={group === item.key} onClick={() => setGroup(item.key)}>
+                  {item.label} ({item.count})
+                </Chip>
               ))}
-            </ul>
+            </div>
+            {rows.length === 0 ? (
+              <p className="mt-4 text-sm text-brand-muted">{current?.label}: hələ heç kim işləməyib.</p>
+            ) : (
+              <>
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                  <h4 className="font-heading text-base font-bold text-brand-navy">
+                    {isClass ? `${current?.label} sinfinin nəticələri` : current?.label}
+                  </h4>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="secondary" disabled={busy} onClick={() => exportFile('xlsx')}>
+                      Excel
+                    </Button>
+                    <Button size="sm" variant="secondary" disabled={busy} onClick={() => exportFile('docx')}>
+                      Word
+                    </Button>
+                  </div>
+                </div>
+                <div className="mt-4 grid grid-cols-3 gap-3">
+                  <StatCard label="Bitirib" value={`${done.length} / ${rows.length}`} />
+                  <StatCard label="Orta bal" value={average === null ? '—' : `${average}%`} />
+                  <StatCard label="Keçib" value={String(done.filter((row) => row.passed).length)} />
+                </div>
+
+                <div className="mt-4 flex justify-end">
+                  <button
+                    type="button"
+                    className="min-h-[44px] text-sm font-semibold text-brand-blue"
+                    onClick={() => setByName((current) => !current)}
+                  >
+                    {byName ? 'Bala görə sırala' : 'Ada görə sırala'}
+                  </button>
+                </div>
+                <ul className="card !p-0">
+                  {rows.map((row) => (
+                    <li
+                      key={row.id}
+                      className="flex flex-wrap items-center gap-3 border-b border-brand-borderLight px-5 py-3 last:border-b-0"
+                    >
+                      <div className="min-w-0 flex-1 basis-40">
+                        <p className="font-heading text-[15px] font-semibold text-brand-navy">{row.name}</p>
+                        <p className="text-[13px] text-brand-muted">
+                          {formatDate(row.startedAt)}
+                          {row.status === 'Submitted' &&
+                            ` · ${row.correctCount} / ${row.questionCount} düz · ${minutes(row.elapsedSeconds)} dəq`}
+                        </p>
+                      </div>
+                      <span
+                        className={`font-heading text-lg font-bold ${
+                          row.status !== 'Submitted'
+                            ? '!text-sm text-brand-faint'
+                            : row.passed
+                              ? 'text-free-text'
+                              : 'text-danger-text'
+                        }`}
+                      >
+                        {statusText(row)}
+                      </span>
+                      {row.status !== 'InProgress' && (
+                        <Link to={`/panel/sinaqlarim/${id}/cavab/${row.classId ? 'sinif' : 'sayt'}/${row.id}`}>
+                          <Button size="sm" variant="secondary">
+                            Cavablar
+                          </Button>
+                        </Link>
+                      )}
+                      {row.classId && (
+                        <Button size="sm" variant="ghost" onClick={() => removeAttempt(row)}>
+                          Sil
+                        </Button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </>
         )}
       </div>
 
       {done.length > 0 && (
         <div>
-          <h3 className="font-heading text-lg font-bold text-brand-navy">Suallar üzrə</h3>
+          <h3 className="font-heading text-lg font-bold text-brand-navy">
+            Suallar üzrə{isClass && ` — ${current?.label}`}
+          </h3>
           <p className="mt-1 text-sm text-brand-muted">Düz cavab verənlərin faizi. Aşağı faiz — mövzunu təkrar edin.</p>
           <ol className="card mt-3 space-y-4">
             {results.questions.map((question, index) => {

@@ -12,6 +12,7 @@ export default function ExamAnswersTab() {
   const { id = '', kind = '', attemptId = '' } = useParams();
   const [result, setResult] = useState<ExamResult | null>(null);
   const [name, setName] = useState('');
+  const [group, setGroup] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -23,7 +24,9 @@ export default function ExamAnswersTab() {
       .then(([data, all]) => {
         if (cancelled) return;
         setResult(data);
-        setName(all.rows.find((row) => row.id === attemptId)?.name ?? '');
+        const row = all.rows.find((item) => item.id === attemptId);
+        setName(row ? [row.name, row.className].filter(Boolean).join(' · ') : '');
+        setGroup(row ? (row.classId ?? 'sayt') : '');
       })
       .catch((err) => !cancelled && setError(apiErrorMessage(err, 'Nəticə açılmadı.')));
     return () => {
@@ -33,7 +36,7 @@ export default function ExamAnswersTab() {
 
   return (
     <section>
-      <Link to={`/panel/sinaqlarim/${id}`} className="text-sm font-semibold text-brand-blue">
+      <Link to={`/panel/sinaqlarim/${id}${group ? `?sinif=${group}` : ''}`} className="text-sm font-semibold text-brand-blue">
         &larr; Nəticələr
       </Link>
       {error ? (

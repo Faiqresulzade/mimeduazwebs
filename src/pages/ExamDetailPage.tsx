@@ -17,7 +17,7 @@ import type { ExamDetail } from '../types';
 export default function ExamDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
-  const { isAuthenticated, isPupil } = useAuth();
+  const { isAuthenticated, canPublishResources } = useAuth();
   const { toast } = useToast();
   const { add, pendingId } = useAddToCart();
 
@@ -216,11 +216,11 @@ export default function ExamDetailPage() {
             </div>
           </div>
 
-          {!isPupil && !exam.isPaid && !exam.isPrivate && !exam.trainingId && exam.status === 'Approved' && (
+          {canPublishResources && !exam.isPaid && !exam.isPrivate && !exam.trainingId && exam.status === 'Approved' && (
             <div className="card">
-              <h2 className="font-heading text-base font-bold text-brand-navy">Müəllimsiniz?</h2>
+              <h2 className="font-heading text-base font-bold text-brand-navy">Sinfinizə verin</h2>
               <p className="mt-1 mb-4 text-sm text-brand-muted">
-                Bu hazır sınağı öz sinfinizə verin. Şagirdlər kodla, hesab açmadan işləyir, nəticələrini yalnız siz
+                Şagirdlər kodla, hesab açmadan işləyir, nəticələrini yalnız siz
                 görürsünüz.
               </p>
               <AssignToClassButton exam={exam} />
