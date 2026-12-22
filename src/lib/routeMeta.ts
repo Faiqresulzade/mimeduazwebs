@@ -33,6 +33,9 @@ const routes: [pattern: string, meta: RouteMeta][] = [
   ['/sinaqlar/:id', { title: 'Sınaq', back: to('/sinaqlar') }],
   ['/sinaqlar/:id/cehd/:attemptId', { title: 'Sınaq', noBack: true }],
   ['/sinaq-neticesi/:attemptId', { title: 'Sınaq nəticəsi', back: to('/sinaqlar') }],
+  // Gedən sınaqda təsadüfən çıxılmasın.
+  ['/sinif/:code', { title: 'Sinif sınağı', noBack: true }],
+  ['/sinif', { title: 'Sinif sınağı', back: to('/') }],
   ['/blog/:id', { title: 'Blog', back: to('/') }],
   ['/promptlar', { title: 'Prompt Kitabxanası', back: to('/profil') }],
   ['/haqqimizda', { title: 'Haqqımızda', back: to('/profil') }],
@@ -62,6 +65,13 @@ const routes: [pattern: string, meta: RouteMeta][] = [
   ['/panel/yukle', { title: 'Yüklə', back: to('/panel') }],
   ['/panel/imtahanlar', { title: 'İmtahanlar', back: to('/panel') }],
   ['/panel/sinaqlarim', { title: 'Sınaqlarım', back: to('/panel') }],
+  ['/panel/sinaqlarim/yeni', { title: 'Yeni sınaq', back: to('/panel/sinaqlarim') }],
+  ['/panel/sinaqlarim/:id', { title: 'Sınaq', back: to('/panel/sinaqlarim') }],
+  ['/panel/sinaqlarim/:id/redakte', { title: 'Sınağı düzəlt', back: (p) => `/panel/sinaqlarim/${p.id}` }],
+  [
+    '/panel/sinaqlarim/:id/cavab/:kind/:attemptId',
+    { title: 'Cavablar', back: (p) => `/panel/sinaqlarim/${p.id}` },
+  ],
   ['/panel/tesdiq', { title: 'Müəllim təsdiqi', back: to('/panel') }],
   ['/panel/qazanc', { title: 'Qazanc', back: to('/panel') }],
   ['/panel/ksq-yoxlama', { title: 'Test yoxlama', back: to('/panel') }],

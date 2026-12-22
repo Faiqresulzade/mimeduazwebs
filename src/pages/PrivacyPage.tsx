@@ -45,7 +45,13 @@ export default function PrivacyPage() {
             <li>
               <strong>Platformadakı fəaliyyət:</strong> səbət, sifarişlər, təlimlərə yazılma və
               dərs irəliləyişi, sınaq və test nəticələri, verilən sertifikatlar, müəllimlərin
-              yüklədiyi materiallar, sizə göndərilən bildirişlər və onların oxunub-oxunmadığı.
+              yüklədiyi materiallar, sizə göndərilən bildirişlər və onların oxunub-oxunmadığı. Sınağın
+              müəllifi onu işləyənlərin adını və nəticəsini görür.
+            </li>
+            <li>
+              <strong>Sinif kodu ilə sınaq:</strong> şagird hesab açmır, e-poçt və şifrə istənilmir.
+              Yalnız yazdığı ad, cavabları, nəticəsi və sınağın vaxtı saxlanılır. Bunları sinfin
+              müəllimi görür; müəllim istənilən vaxt həmişəlik silə bilər.
             </li>
             <li>
               <strong>Ödəniş məlumatları:</strong> kart məlumatları (tam nömrə, bitmə tarixi,
@@ -179,8 +185,9 @@ export default function PrivacyPage() {
 
         <Section title="7. Uşaqlar">
           <p>
-            Platforma müəllimlər və böyüklər üçün nəzərdə tutulub və 13 yaşdan kiçik uşaqlara
-            yönəlməyib. Belə istifadəçidən məlumat toplandığını bilsək, onu siləcəyik. Ödəniş
+            13 yaşdan kiçik uşaqlar hesab aça bilməz. Belə hesab olduğunu bilsək, onu siləcəyik. Onlar
+            yalnız müəllimin verdiyi sinif kodu ilə, hesab açmadan sınaq işləyə bilər; müəllim bu
+            zaman məktəbin uşaq məlumatları ilə bağlı qaydalarına əməl etməlidir. Ödəniş
             etmək üçün 18 yaş və ya valideynin (qanuni nümayəndənin) razılığı tələb olunur.
           </p>
         </Section>

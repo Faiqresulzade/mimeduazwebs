@@ -9,7 +9,7 @@ export { quizApi } from './quiz';
 export { certificatesApi, certificateDocumentUrl } from './certificates';
 export { adminApi } from './admin';
 export { blogApi } from './blog';
-export { examsApi } from './exams';
+export { classExamsApi, examsApi } from './exams';
 export { paymentsApi, payoutsApi, statsApi } from './payments';
 export { ksqApi } from './ksq';
 export { notificationsApi } from './notifications';

@@ -177,7 +177,8 @@ export default function ExamDetailPage() {
                     {starting ? 'Başlayır…' : 'Sınağa başla'}
                   </Button>
                   <p className="mt-3 text-xs leading-relaxed text-brand-faint">
-                    Başladıqdan sonra sayğac dayanmır. Bir sınaq bir dəfə verilir.
+                    Başladıqdan sonra sayğac dayanmır. Bir sınaq bir dəfə verilir. Adınızı və
+                    nəticənizi sınağın müəllifi də görür.
                   </p>
                 </>
               ) : (

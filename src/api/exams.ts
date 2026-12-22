@@ -1,15 +1,21 @@
 import { api } from './client';
 import type {
+  ClassAttempt,
+  ClassExam,
   CreateExamRequest,
   Exam,
   ExamAnswer,
   ExamAttemptSummary,
+  ExamClass,
+  ExamContent,
   ExamDetail,
   ExamImageUploadResult,
   ExamQuery,
   ExamResult,
+  ExamResults,
   ExamRun,
   PagedResult,
+  SaveExamClassRequest,
   SaveExamSectionsRequest,
   UpdateExamRequest,
 } from '../types';
@@ -43,15 +49,51 @@ export const examsApi = {
     return data;
   },
 
-  async remove(id: string) {
-    await api.delete(`/exams/${id}`);
+  /** `force` — sinif nəticələri ilə birlikdə. Hesabla işləyən varsa yenə 409. */
+  async remove(id: string, force = false) {
+    await api.delete(`/exams/${id}`, { params: force ? { force: true } : undefined });
   },
 
-  /** Düstur/qrafik sualları üçün şəkil — max 5 MB, jpg/png/webp. */
-  async uploadImage(id: string, file: File) {
+  /** Suallar düzgün cavablarla (müəllif və admin). */
+  async content(id: string) {
+    const { data } = await api.get<ExamContent>(`/exams/${id}/content`);
+    return data;
+  },
+
+  async results(id: string) {
+    const { data } = await api.get<ExamResults>(`/exams/${id}/results`);
+    return data;
+  },
+
+  async createClass(examId: string, payload: SaveExamClassRequest) {
+    const { data } = await api.post<ExamClass>(`/exams/${examId}/classes`, payload);
+    return data;
+  },
+
+  async updateClass(classId: string, payload: SaveExamClassRequest) {
+    const { data } = await api.put<ExamClass>(`/exams/classes/${classId}`, payload);
+    return data;
+  },
+
+  /** Sinfin nəticələri də silinir. */
+  async removeClass(classId: string) {
+    await api.delete(`/exams/classes/${classId}`);
+  },
+
+  async classAttempt(attemptId: string) {
+    const { data } = await api.get<ExamResult>(`/exams/class-attempts/${attemptId}`);
+    return data;
+  },
+
+  async removeClassAttempt(attemptId: string) {
+    await api.delete(`/exams/class-attempts/${attemptId}`);
+  },
+
+  /** Sual şəkli — max 5 MB, jpg/png/webp. Sınaq hələ yaradılmasa da olar. */
+  async uploadImage(file: File) {
     const form = new FormData();
     form.append('file', file);
-    const { data } = await api.post<ExamImageUploadResult>(`/exams/${id}/images`, form);
+    const { data } = await api.post<ExamImageUploadResult>('/exams/images', form);
     return data;
   },
 
@@ -88,6 +130,38 @@ export const examsApi = {
 
   async attemptsMine() {
     const { data } = await api.get<ExamAttemptSummary[]>('/exams/attempts/mine');
+    return data;
+  },
+};
+
+const answerPayload = (answers: Record<string, number>) => ({
+  answers: Object.entries(answers).map(([questionId, selectedIndex]) => ({ questionId, selectedIndex })),
+});
+
+/** Sinif kodu ilə sınaq: hesab lazım deyil, cəhdə yalnız gizli `token` ilə baxılır. */
+export const classExamsApi = {
+  async get(code: string) {
+    const { data } = await api.get<ClassExam>(`/class-exams/${encodeURIComponent(code)}`);
+    return data;
+  },
+
+  async start(code: string, name: string) {
+    const { data } = await api.post<ClassAttempt>(`/class-exams/${encodeURIComponent(code)}/start`, { name });
+    return data;
+  },
+
+  async attempt(token: string) {
+    const { data } = await api.get<ClassAttempt>(`/class-exams/attempts/${token}`);
+    return data;
+  },
+
+  /** Aralıq saxlama — internet kəsilsə cavab itmir. */
+  async save(token: string, answers: Record<string, number>) {
+    await api.put(`/class-exams/attempts/${token}/answers`, answerPayload(answers));
+  },
+
+  async submit(token: string, answers: Record<string, number>) {
+    const { data } = await api.post<ClassAttempt>(`/class-exams/attempts/${token}/submit`, answerPayload(answers));
     return data;
   },
 };

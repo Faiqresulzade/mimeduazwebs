@@ -11,6 +11,7 @@ import { EmptyState } from '../../ui/EmptyState';
 import { ErrorNote } from '../../ui/ErrorNote';
 import { Input } from '../../ui/Input';
 import { Spinner } from '../../ui/Spinner';
+import { ExamQuestionsPreview } from './ExamQuestionsPreview';
 import type { ExamDetail } from '../../../types';
 
 export default function AdminExamsTab() {
@@ -117,6 +118,8 @@ export default function AdminExamsTab() {
                   </div>
                   <PriceBadge isPaid={exam.isPaid} price={exam.price} />
                 </div>
+
+                <ExamQuestionsPreview examId={exam.id} />
 
                 {blocked(exam) && (
                   <SellerCheck authorId={exam.authorId} status={statuses[exam.authorId]} onRequested={update} />

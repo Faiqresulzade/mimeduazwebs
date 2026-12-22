@@ -700,6 +700,9 @@ export interface Exam {
   canAccess: boolean;
   createdAt: string;
   approvedAt: string | null;
+  /** Yalnız müəllimin sinfi üçün — kataloqda və moderasiyada yoxdur. */
+  isPrivate?: boolean;
+  rejectionReason?: string | null;
 }
 
 export interface ExamSectionSummary {
@@ -740,6 +743,7 @@ export interface CreateExamRequest {
   passPercent: number;
   isPaid: boolean;
   price: number;
+  isPrivate: boolean;
   sections: ExamSectionInput[];
 }
 
@@ -828,6 +832,107 @@ export interface ExamResult {
   elapsedSeconds: number;
   sections: ExamResultSection[];
   certificateCode: string | null;
+}
+
+/* --- Müəllim: redaktə, siniflər, nəticələr --- */
+
+export interface ExamContentQuestion {
+  questionText: string;
+  imagePath: string | null;
+  imageUrl: string | null;
+  options: string[];
+  correctOptionIndex: number;
+}
+
+/** Suallar düzgün cavablarla — yalnız müəllif və admin. */
+export interface ExamContent {
+  id: string;
+  name: string;
+  description: string;
+  subject: string;
+  grade: number | null;
+  durationMinutes: number;
+  passPercent: number;
+  isPaid: boolean;
+  price: number;
+  isPrivate: boolean;
+  status: ResourceStatus;
+  rejectionReason: string | null;
+  attemptCount: number;
+  sections: { subject: string; questions: ExamContentQuestion[] }[];
+}
+
+export interface ExamClass {
+  id: string;
+  examId: string;
+  name: string;
+  code: string;
+  isOpen: boolean;
+  showAnswers: boolean;
+  attemptCount: number;
+  createdAt: string;
+}
+
+export interface SaveExamClassRequest {
+  name: string;
+  isOpen: boolean;
+  showAnswers: boolean;
+}
+
+export interface ExamResultRow {
+  id: string;
+  name: string;
+  /** null — saytdakı hesabı ilə işləyib. */
+  classId: string | null;
+  className: string | null;
+  status: ExamAttemptStatus;
+  scorePercent: number;
+  correctCount: number;
+  questionCount: number;
+  passed: boolean;
+  startedAt: string;
+  submittedAt: string | null;
+  elapsedSeconds: number;
+  /** Sualların sırası ilə; -1 — cavabsız. */
+  answers: number[];
+}
+
+export interface ExamResults {
+  examId: string;
+  examName: string;
+  passPercent: number;
+  questionCount: number;
+  rows: ExamResultRow[];
+  questions: { subject: string; questionText: string; imageUrl: string | null; correctOptionIndex: number }[];
+  classes: ExamClass[];
+}
+
+/* --- Şagird: sinif kodu ilə, hesabsız --- */
+
+export interface ClassExam {
+  code: string;
+  examName: string;
+  subject: string;
+  className: string;
+  teacherName: string;
+  questionCount: number;
+  durationMinutes: number;
+  isOpen: boolean;
+}
+
+export interface ClassAttempt {
+  token: string;
+  studentName: string;
+  className: string;
+  run: ExamRun | null;
+  savedAnswers: Record<string, number>;
+  finish: {
+    scorePercent: number;
+    correctCount: number;
+    questionCount: number;
+    /** Müəllim icazə veribsə doludur. */
+    review: ExamResult | null;
+  } | null;
 }
 
 export interface ExamAttemptSummary {

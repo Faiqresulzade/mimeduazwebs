@@ -10,6 +10,12 @@ const sections: { to: string; icon: IconName; title: string; text: string }[] = 
     text: 'Müəllimlərin hazırladığı vaxt limitli sınaqları işlə, nəticəni dərhal gör.',
   },
   {
+    to: '/sinif',
+    icon: 'account-group-outline',
+    title: 'Sinif kodum var',
+    text: 'Müəllimin kod veribsə, buradan aç.',
+  },
+  {
     to: '/resurslar',
     icon: 'bookshelf',
     title: 'Video və oyunlar',

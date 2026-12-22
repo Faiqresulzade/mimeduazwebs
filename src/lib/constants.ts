@@ -1,6 +1,7 @@
 import type { FileResourceType, LinkResourceType, ResourceType, TeacherDocumentType } from '../types';
 
 export const SUBJECTS = [
+  'İbtidai sinif',
   'Riyaziyyat',
   'Az. dili',
   'Ədəbiyyat',

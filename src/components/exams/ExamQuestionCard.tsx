@@ -9,6 +9,8 @@ interface ExamQuestionCardProps {
   selectedIndex: number | null;
   /** Nəticə ekranında doludur — cavab açarı göstərilir. */
   correctOptionIndex?: number;
+  /** Səhv seçimin yanındakı yazı. */
+  pickLabel?: string;
   disabled?: boolean;
   onSelect?: (optionIndex: number) => void;
 }
@@ -20,6 +22,7 @@ export function ExamQuestionCard({
   options,
   selectedIndex,
   correctOptionIndex,
+  pickLabel = 'Sizin cavab',
   disabled = false,
   onSelect,
 }: ExamQuestionCardProps) {
@@ -35,7 +38,7 @@ export function ExamQuestionCard({
           {questionText && (
             <MathText
               text={questionText}
-              className="block text-[15px] leading-relaxed text-brand-navy"
+              className="block whitespace-pre-line text-[15px] leading-relaxed text-brand-navy"
             />
           )}
 
@@ -81,7 +84,7 @@ export function ExamQuestionCard({
                 )}
                 {wrongPick && (
                   <span className="font-heading text-[13px] font-bold text-danger-text">
-                    Sizin cavab
+                    {pickLabel}
                   </span>
                 )}
               </button>

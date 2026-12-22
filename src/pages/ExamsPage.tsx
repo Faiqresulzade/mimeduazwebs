@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { examsApi } from '../api';
 import { apiErrorMessage } from '../hooks/useApiError';
 import { useAddToCart } from '../hooks/useAddToCart';
@@ -96,6 +96,14 @@ export default function ExamsPage() {
           ayrıca göstərilir, keçid balından yuxarı nəticəyə sertifikat verilir.
         </p>
       </header>
+
+      <Link
+        to="/sinif"
+        className="mb-4 flex min-h-[44px] items-center justify-between gap-3 rounded-xl bg-brand-chipBg px-4 py-3 text-sm text-brand-slate hover:bg-brand-hoverBg lg:mb-0 lg:mt-6"
+      >
+        Müəllim sinif kodu verib?
+        <span className="shrink-0 font-semibold text-brand-blue">Kodu yaz &rarr;</span>
+      </Link>
 
       <div className="lg:mt-8">
         <CatalogFilters

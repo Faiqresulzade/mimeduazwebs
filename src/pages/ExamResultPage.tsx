@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { examsApi } from '../api';
 import { apiErrorMessage } from '../hooks/useApiError';
-import { ExamQuestionCard } from '../components/exams/ExamQuestionCard';
+import { ExamReview } from '../components/exams/ExamReview';
 import { CertificateDownloadLinks } from '../components/certificates/CertificateDownloadLinks';
 import { StatusBadge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -45,7 +45,6 @@ export default function ExamResultPage() {
   }
 
   const expired = result.status === 'Expired';
-  let questionNumber = 0;
 
   return (
     <div className="page max-w-3xl">
@@ -120,34 +119,8 @@ export default function ExamResultPage() {
 
       <section className="mt-8">
         <h2 className="font-heading text-xl font-bold text-brand-navy">Cavab açarı</h2>
-        <div className="mt-4 space-y-8">
-          {result.sections.map((section) => (
-            <div key={section.sectionId}>
-              <h3 className="font-heading text-base font-bold text-brand-slate">
-                {section.subject}
-              </h3>
-              <div className="mt-3 space-y-4">
-                {section.questions
-                  .slice()
-                  .sort((a, b) => a.orderIndex - b.orderIndex)
-                  .map((question) => {
-                    const index = questionNumber++;
-                    return (
-                      <ExamQuestionCard
-                        key={question.questionId}
-                        index={index}
-                        questionText={question.questionText}
-                        imageUrl={question.imageUrl}
-                        options={question.options}
-                        selectedIndex={question.selectedIndex}
-                        correctOptionIndex={question.correctOptionIndex}
-                        disabled
-                      />
-                    );
-                  })}
-              </div>
-            </div>
-          ))}
+        <div className="mt-4">
+          <ExamReview sections={result.sections} />
         </div>
       </section>
 

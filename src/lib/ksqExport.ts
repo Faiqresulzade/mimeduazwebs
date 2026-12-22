@@ -115,7 +115,7 @@ export function safeFileName(base: string, ext: string) {
 const xmlEscape = (s: unknown) =>
   String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
 
-function colName(n: number) {
+export function colName(n: number) {
   let s = '';
   let x = n + 1;
   while (x > 0) {
@@ -128,7 +128,7 @@ function colName(n: number) {
 
 /* ---------------------------------------------------------------- Excel */
 
-interface Cell {
+export interface Cell {
   v: string | number;
   st: number;
 }
@@ -301,11 +301,35 @@ export async function buildResultsXlsx(entries: ExportEntry[], title: string): P
     10,
   );
 
+  const cols = [
+    '<col min="1" max="1" width="4" customWidth="1"/>',
+    '<col min="2" max="2" width="26" customWidth="1"/>',
+    '<col min="3" max="4" width="7" customWidth="1"/>',
+    `<col min="5" max="${lastQ}" width="5.6" customWidth="1"/>`,
+    `<col min="${totC + 1}" max="${lastC + 1}" width="7" customWidth="1"/>`,
+  ].join('');
+
+  return packSheet({ sheet, merges, cols, xSplit: 2, ySplit: h2 + 1, tallRow: h1 });
+}
+
+interface SheetInput {
+  sheet: Cell[][];
+  merges: string[];
+  /** `<col …/>` elementləri. */
+  cols: string;
+  /** Dondurulan sütun və sətir sayı. */
+  xSplit: number;
+  ySplit: number;
+  tallRow?: number;
+}
+
+/** Hazır xanalardan .xlsx (stillər: 1 başlıq, 2 xana, 3 sola, 4 düz, 5 səhv, 6–7 açar, 8 qalın, 9 ad, 10 qeyd). */
+export function packSheet({ sheet, merges, cols, xSplit, ySplit, tallRow }: SheetInput): Promise<Blob> {
   const rowsXml = sheet
     .map((row, ri) =>
       !row
         ? ''
-        : `<row r="${ri + 1}"${ri === h1 ? ' ht="32" customHeight="1"' : ''}>${row
+        : `<row r="${ri + 1}"${ri === tallRow ? ' ht="32" customHeight="1"' : ''}>${row
             .map((cl, ci) => {
               if (!cl) return '';
               const ref = colName(ci) + (ri + 1);
@@ -316,15 +340,7 @@ export async function buildResultsXlsx(entries: ExportEntry[], title: string): P
     )
     .join('');
 
-  const cols = [
-    '<col min="1" max="1" width="4" customWidth="1"/>',
-    '<col min="2" max="2" width="26" customWidth="1"/>',
-    '<col min="3" max="4" width="7" customWidth="1"/>',
-    `<col min="5" max="${lastQ}" width="5.6" customWidth="1"/>`,
-    `<col min="${totC + 1}" max="${lastC + 1}" width="7" customWidth="1"/>`,
-  ].join('');
-
-  const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"><pane xSplit="2" ySplit="${h2 + 1}" topLeftCell="C${h2 + 2}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${rowsXml}</sheetData><mergeCells count="${merges.length}">${merges.map((m) => `<mergeCell ref="${m}"/>`).join('')}</mergeCells><pageSetup orientation="landscape" paperSize="9" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+  const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"><pane xSplit="${xSplit}" ySplit="${ySplit}" topLeftCell="${colName(xSplit)}${ySplit + 1}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${rowsXml}</sheetData>${merges.length ? `<mergeCells count="${merges.length}">${merges.map((m) => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}<pageSetup orientation="landscape" paperSize="9" fitToWidth="1" fitToHeight="0"/></worksheet>`;
 
   const bd =
     '<border><left style="thin"><color rgb="FF808080"/></left><right style="thin"><color rgb="FF808080"/></right><top style="thin"><color rgb="FF808080"/></top><bottom style="thin"><color rgb="FF808080"/></bottom><diagonal/></border>';

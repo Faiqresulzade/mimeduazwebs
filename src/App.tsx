@@ -59,6 +59,10 @@ const ModerationTab = lazy(() => import('./components/workspace/admin/Moderation
 const AdminTrainingsTab = lazy(
   () => import('./components/workspace/admin/AdminTrainingsTab'),
 );
+const ClassExamPage = lazy(() => import('./pages/ClassExamPage'));
+const ExamEditorTab = lazy(() => import('./components/workspace/teacher/ExamEditorTab'));
+const ExamManageTab = lazy(() => import('./components/workspace/teacher/ExamManageTab'));
+const ExamAnswersTab = lazy(() => import('./components/workspace/teacher/ExamAnswersTab'));
 const ChangePasswordPage = lazy(() => import('./pages/ChangePasswordPage'));
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
@@ -91,6 +95,9 @@ export default function App() {
           </Route>
           <Route path="sinaqlar" element={<ExamsPage />} />
           <Route path="sinaqlar/:id" element={<ExamDetailPage />} />
+          {/* Sinif kodu ilə sınaq — şagird hesab açmır. */}
+          <Route path="sinif" element={<ClassExamPage />} />
+          <Route path="sinif/:code" element={<ClassExamPage />} />
           <Route path="resurslar" element={<ResourcesPage />} />
           <Route path="resurslar/:id" element={<ResourceDetailPage />} />
           <Route path="muellif/:id" element={<AuthorPage />} />
@@ -154,6 +161,10 @@ export default function App() {
             <Route path="yukle" element={<UploadTab />} />
             <Route path="imtahanlar" element={<QuizBuilderTab />} />
             <Route path="sinaqlarim" element={<ExamBuilderTab />} />
+            <Route path="sinaqlarim/yeni" element={<ExamEditorTab />} />
+            <Route path="sinaqlarim/:id" element={<ExamManageTab />} />
+            <Route path="sinaqlarim/:id/redakte" element={<ExamEditorTab />} />
+            <Route path="sinaqlarim/:id/cavab/:kind/:attemptId" element={<ExamAnswersTab />} />
             <Route path="sertifikatlarim" element={<MyCertificatesTab />} />
             <Route path="qazanc" element={<EarningsTab />} />
             <Route path="tesdiq" element={<VerificationTab />} />
