@@ -74,15 +74,18 @@ export default function ExamDetailPage() {
 
   return (
     <div className="page">
-      <Link to="/sinaqlar" className="text-sm font-semibold text-brand-blue">
-        &larr; Bütün sınaqlar
+      <Link
+        to={exam.trainingId ? `/telimler/${exam.trainingId}/dersler` : '/sinaqlar'}
+        className="text-sm font-semibold text-brand-blue"
+      >
+        &larr; {exam.trainingId ? 'Təlimə qayıt' : 'Bütün sınaqlar'}
       </Link>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge tone="info">{exam.durationMinutes} dəqiqə</StatusBadge>
-            <PriceBadge isPaid={exam.isPaid} price={exam.price} />
+            {!exam.trainingId && <PriceBadge isPaid={exam.isPaid} price={exam.price} />}
             {exam.status !== 'Approved' && (
               <StatusBadge tone={exam.status === 'Pending' ? 'info' : 'danger'}>
                 {exam.status === 'Pending' ? 'Moderasiyada' : 'Rədd edilib'}
@@ -161,6 +164,16 @@ export default function ExamDetailPage() {
                   <Link to={`/sinaq-neticesi/${attempt.id}`}>
                     <Button fullWidth>Nəticəyə bax</Button>
                   </Link>
+                  {exam.trainingId && !attempt.passed && (
+                    <>
+                      <Button className="mt-3" fullWidth variant="secondary" disabled={starting} onClick={start}>
+                        {starting ? 'Açılır…' : 'Yenidən ver'}
+                      </Button>
+                      <p className="mt-3 text-xs leading-relaxed text-brand-faint">
+                        Yenidən cəhd əvvəlkindən 24 saat sonra açılır.
+                      </p>
+                    </>
+                  )}
                 </>
               ) : attempt ? (
                 <>
@@ -177,8 +190,11 @@ export default function ExamDetailPage() {
                     {starting ? 'Başlayır…' : 'Sınağa başla'}
                   </Button>
                   <p className="mt-3 text-xs leading-relaxed text-brand-faint">
-                    Başladıqdan sonra sayğac dayanmır. Bir sınaq bir dəfə verilir. Adınızı və
-                    nəticənizi sınağın müəllifi də görür.
+                    Başladıqdan sonra sayğac dayanmır.{' '}
+                    {exam.trainingId
+                      ? 'Keçməsəniz, 24 saat sonra yenidən verə bilərsiniz.'
+                      : 'Bir sınaq bir dəfə verilir.'}{' '}
+                    Adınızı və nəticənizi sınağın müəllifi də görür.
                   </p>
                 </>
               ) : (

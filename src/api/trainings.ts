@@ -2,6 +2,7 @@ import { api } from './client';
 import { compressPoster } from '../lib/posterImage';
 import type {
   CreateTrainingRequest,
+  ExamImport,
   LessonProgress,
   MyTraining,
   SaveLessonsRequest,
@@ -87,6 +88,21 @@ export const trainingsApi = {
 
   async unarchive(id: string) {
     const { data } = await api.delete<TrainingDetail>(`/trainings/${id}/archive`);
+    return data;
+  },
+
+  /** Bir daha keçirilməyəcək təlimi videoyazı kimi satışda saxlayır. Yalnız Admin. */
+  async publishRecording(id: string, videoUrl: string, price: number) {
+    const { data } = await api.post<TrainingDetail>(`/trainings/${id}/recording`, { videoUrl, price });
+    return data;
+  },
+
+  /** Yekun imtahan üçün 15 sual: proqramdan və istəyə bağlı materialdan (heç nə saxlamır). Yalnız Admin. */
+  async suggestExam(id: string, images: Blob[], text?: string) {
+    const form = new FormData();
+    images.forEach((image, index) => form.append('images', image, `sehife-${index + 1}.jpg`));
+    if (text) form.append('text', text);
+    const { data } = await api.post<ExamImport>(`/trainings/${id}/ai/exam`, form, { timeout: 200_000 });
     return data;
   },
 

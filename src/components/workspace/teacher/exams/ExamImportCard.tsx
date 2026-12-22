@@ -11,9 +11,9 @@ import { ErrorNote } from '../../../ui/ErrorNote';
 import type { DraftQuestion } from './draft';
 
 /** Serverdəki AiLimits:MaxExamImportImages ilə eyni. */
-const MAX_PAGES = 8;
+export const MAX_PAGES = 8;
 
-const isPdf = (file: File) => file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+export const isPdf = (file: File) => file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
 
 /** Hazır testi (Word, PDF, şəkil) AI oxuyur, suallar siyahıya düşür — müəllim yoxlayıb saxlayır. */
 export function ExamImportCard({ onImport }: { onImport: (questions: Omit<DraftQuestion, 'key'>[]) => void }) {

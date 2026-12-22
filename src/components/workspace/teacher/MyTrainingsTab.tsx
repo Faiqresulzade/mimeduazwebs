@@ -70,7 +70,9 @@ export default function MyTrainingsTab() {
                   {!enrollment
                     ? 'Yazılmamış'
                     : enrollment.status === 'Completed'
-                      ? 'Tamamlandı'
+                      ? enrollment.examId && !enrollment.certificateCode
+                        ? 'İmtahan qalıb'
+                        : 'Tamamlandı'
                       : 'Davam edir'}
                 </StatusBadge>
               </div>
@@ -96,12 +98,14 @@ export default function MyTrainingsTab() {
                         size="sm"
                         variant={enrollment.status === 'Completed' ? 'secondary' : 'primary'}
                       >
-                        {enrollment.status === 'Completed'
+                        {enrollment.examId && !enrollment.certificateCode
+                          ? 'Dərslər və imtahan'
+                          : enrollment.status === 'Completed'
                           ? 'Dərsləri təkrar bax'
                           : 'Davam et'}
                       </Button>
                     </Link>
-                    {enrollment.status === 'Completed' && (
+                    {enrollment.status === 'Completed' && (enrollment.certificateCode || !enrollment.examId) && (
                       <Link to="/panel/sertifikatlarim">
                         <Button size="sm">Sertifikatı gör</Button>
                       </Link>

@@ -9,6 +9,7 @@ import { ProgressBar } from '../components/ui/ProgressBar';
 import { Spinner } from '../components/ui/Spinner';
 import { StatusBadge } from '../components/ui/Badge';
 import { VideoEmbed } from '../components/ui/VideoEmbed';
+import { TrainingExamPanel } from '../components/trainings/TrainingExamPanel';
 import { CertificateModal } from '../components/trainings/CertificateModal';
 import type { TrainingLessons } from '../types';
 
@@ -106,7 +107,11 @@ export default function TrainingLessonsPage() {
           Dərslər
         </h1>
         <StatusBadge tone={data.status === 'Completed' ? 'free' : 'info'}>
-          {data.status === 'Completed' ? 'Tamamlandı' : 'Davam edir'}
+          {data.status !== 'Completed'
+            ? 'Davam edir'
+            : data.exam && !data.certificateCode
+              ? 'İmtahan qalıb'
+              : 'Tamamlandı'}
         </StatusBadge>
       </div>
 
@@ -176,6 +181,14 @@ export default function TrainingLessonsPage() {
           </li>
         ))}
       </ol>
+
+      {data.lessons.length === 0 && !data.exam && (
+        <p className="mt-6 text-sm text-brand-muted">Bu təlimə hələ video əlavə olunmayıb.</p>
+      )}
+
+      {data.exam && (
+        <TrainingExamPanel exam={data.exam} allLessonsDone={data.completedLessonCount >= data.totalLessonCount} />
+      )}
 
       {newCertificate && (
         <CertificateModal

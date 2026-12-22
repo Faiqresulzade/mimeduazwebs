@@ -9,6 +9,7 @@ import { Button } from '../components/ui/Button';
 import { ErrorNote } from '../components/ui/ErrorNote';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { Spinner } from '../components/ui/Spinner';
+import { formatDateTime } from '../lib/format';
 import { formatCountdown } from '../hooks/useExamCountdown';
 import type { ExamResult } from '../types';
 
@@ -117,16 +118,25 @@ export default function ExamResultPage() {
         </div>
       </section>
 
-      <section className="mt-8">
-        <h2 className="font-heading text-xl font-bold text-brand-navy">Cavab açarı</h2>
-        <div className="mt-4">
-          <ExamReview sections={result.sections} />
-        </div>
-      </section>
+      {result.sections.some((section) => section.questions.length > 0) ? (
+        <section className="mt-8">
+          <h2 className="font-heading text-xl font-bold text-brand-navy">Cavab açarı</h2>
+          <div className="mt-4">
+            <ExamReview sections={result.sections} />
+          </div>
+        </section>
+      ) : (
+        result.trainingId && (
+          <p className="mt-8 rounded-xl bg-brand-chipBg px-4 py-3 text-sm text-brand-slate">
+            İmtahanı yenidən verə bilərsiniz, ona görə düzgün cavablar hələ göstərilmir.
+            {result.retryAt && ` Növbəti cəhd: ${formatDateTime(result.retryAt)}.`}
+          </p>
+        )
+      )}
 
       <div className="mt-8">
-        <Link to="/sinaqlar">
-          <Button variant="secondary">Bütün sınaqlar</Button>
+        <Link to={result.trainingId ? `/telimler/${result.trainingId}/dersler` : '/sinaqlar'}>
+          <Button variant="secondary">{result.trainingId ? 'Təlimə qayıt' : 'Bütün sınaqlar'}</Button>
         </Link>
       </div>
     </div>

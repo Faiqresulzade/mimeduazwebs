@@ -101,6 +101,9 @@ export default function TrainingDetailPage() {
             Bu sertifikat Elm və Təhsil Nazirliyinin dövlət sənədi deyil. O, mimedu.az platformasının təlimi
             bitirmə (iştirak) sertifikatıdır.
           </p>
+          {training.examId && (
+            <p className="mt-3 text-sm text-brand-ink">Sertifikat təlimin sonundakı imtahandan keçənlərə verilir.</p>
+          )}
 
           <dl className="mt-5 space-y-3 border-t border-brand-borderLight pt-5 text-sm">
             {trainingDateLabel(training) && (
@@ -143,7 +146,7 @@ export default function TrainingDetailPage() {
                 fullWidth
                 onClick={() => navigate(`/telimler/${training.id}/dersler`)}
               >
-                Dərslərə keç
+                {training.examId ? 'Dərslər və imtahan' : 'Dərslərə keç'}
               </Button>
               <p className="mt-3 text-xs leading-relaxed text-brand-faint">
                 Bu təlimə yazılmısınız — bütün dərslər açıqdır.

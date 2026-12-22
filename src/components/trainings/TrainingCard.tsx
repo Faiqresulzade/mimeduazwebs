@@ -47,7 +47,11 @@ export function TrainingCard({ training, onAddToCart, adding }: TrainingCardProp
         <p className="mt-2 text-[13px] font-semibold text-brand-navy lg:mt-4 lg:text-sm">
           {trainingDateLabel(training)}
           {trainingCountdown(training) && <span className="text-brand-blue"> · {trainingCountdown(training)}</span>}
-          {isTrainingOver(training) && <span className="font-medium text-brand-muted"> · keçirilib</span>}
+          {isTrainingOver(training) && (
+            <span className="font-medium text-brand-muted">
+              {training.format === 'Video' ? ' · videoyazısı' : ' · keçirilib'}
+            </span>
+          )}
         </p>
       )}
       <p className="mt-2 text-[13px] text-brand-slate lg:text-sm">

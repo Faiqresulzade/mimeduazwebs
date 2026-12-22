@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { examsApi } from '../../../api';
+import { examsApi, trainingsApi } from '../../../api';
 import { fileUrl } from '../../../api/client';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import { useAuth } from '../../../hooks/useAuth';
@@ -32,26 +32,46 @@ import {
 } from './exams/draft';
 import { ExamImportCard } from './exams/ExamImportCard';
 import { QuestionForm } from './exams/QuestionForm';
+import { TrainingExamCard } from './exams/TrainingExamCard';
 
 /** Yeni sınaq (`/yeni`, `/yeni?nusxe=ID`) və redaktə (`/:id/redakte`). */
 export default function ExamEditorTab() {
   const { id } = useParams();
   const [params] = useSearchParams();
   const copyOf = params.get('nusxe');
+  const trainingOf = params.get('telim');
   const { user, canPublishResources } = useAuth();
 
   if (!canPublishResources || !user) return <BecomeAuthorPrompt />;
   // Başqa sınağa keçəndə forma sıfırdan qurulsun.
-  return <Editor key={`${id ?? 'yeni'}-${copyOf ?? ''}`} userId={user.id} examId={id} copyOf={copyOf} />;
+  return (
+    <Editor
+      key={`${id ?? 'yeni'}-${copyOf ?? ''}-${trainingOf ?? ''}`}
+      userId={user.id}
+      examId={id}
+      copyOf={copyOf}
+      trainingOf={trainingOf}
+    />
+  );
 }
 
-function Editor({ userId, examId, copyOf }: { userId: string; examId?: string; copyOf: string | null }) {
+interface EditorProps {
+  userId: string;
+  examId?: string;
+  copyOf: string | null;
+  /** Yeni təlim imtahanı (`/yeni?telim=ID`). */
+  trainingOf: string | null;
+}
+
+function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const sellerState = useSellerState();
-  const draftId = examId ?? (copyOf ? `nusxe-${copyOf}` : 'yeni');
+  const draftId = examId ?? (copyOf ? `nusxe-${copyOf}` : trainingOf ? `telim-${trainingOf}` : 'yeni');
 
   const [draft, setDraft] = useState<ExamDraft>(emptyDraft);
+  /** Təlimin yekun imtahanıdır: kataloqa düşmür, keçən təlimin sertifikatını alır. */
+  const [trainingId, setTrainingId] = useState<string | null>(trainingOf);
   const [restored, setRestored] = useState(false);
   /** Sınağı işləyən var — suallar dəyişdirilmir. */
   const [locked, setLocked] = useState(false);
@@ -73,9 +93,21 @@ function Editor({ userId, examId, copyOf }: { userId: string; examId?: string; c
       let isLocked = false;
       if (source) {
         const content = await examsApi.content(source);
+        if (examId) setTrainingId(content.trainingId ?? null);
         isLocked = Boolean(examId) && content.attemptCount > 0;
         // Bu arada kimsə işləyibsə, saxlanmış sual dəyişiklikləri artıq göndərilə bilməz.
         if (!stored || isLocked) next = draftFrom(content, !examId);
+      } else if (trainingOf && !stored) {
+        const training = await trainingsApi.get(trainingOf);
+        next = {
+          ...next,
+          name: `${training.name.slice(0, 170)}: yekun imtahan`,
+          description: 'Təlimin yekun imtahanı. Keçid balını yığan təlimin sertifikatını alır.',
+          subject: 'Təlim',
+          durationMinutes: '30',
+          passPercent: '60',
+          isPrivate: true,
+        };
       }
       touched.current = false;
       setDraft(next);
@@ -84,7 +116,7 @@ function Editor({ userId, examId, copyOf }: { userId: string; examId?: string; c
       setSectionKey(next.sections[0]?.key ?? 1);
       setEditing(null);
     },
-    [userId, draftId, examId, copyOf],
+    [userId, draftId, examId, copyOf, trainingOf],
   );
 
   useEffect(() => {
@@ -298,12 +330,18 @@ function Editor({ userId, examId, copyOf }: { userId: string; examId?: string; c
         if (!locked) await examsApi.saveSections(examId, { sections: toSections(draft) });
         await examsApi.update(examId, meta);
       } else {
-        targetId = (await examsApi.create({ ...meta, sections: toSections(draft) })).id;
+        targetId = (await examsApi.create({
+          ...meta,
+          ...(trainingId ? { trainingId } : {}),
+          sections: toSections(draft),
+        })).id;
       }
       savedRef.current = true;
       storeDraft(userId, draftId, null);
       toast(
-        draft.isPrivate
+        trainingId
+          ? 'İmtahan hazırdır. Təlimə yazılanlar onu təlimin səhifəsində görür.'
+          : draft.isPrivate
           ? 'Sınaq hazırdır. İndi sinfinizi əlavə edin.'
           : examId && locked
             ? 'Yadda saxlanıldı.'
@@ -324,12 +362,18 @@ function Editor({ userId, examId, copyOf }: { userId: string; examId?: string; c
   return (
     <section className="space-y-6">
       <div>
-        <Link to={examId ? `/panel/sinaqlarim/${examId}` : '/panel/sinaqlarim'} className="text-sm font-semibold text-brand-blue">
-          &larr; {examId ? 'Sınağa qayıt' : 'Sınaqlarım'}
+        <Link to={examId ? `/panel/sinaqlarim/${examId}` : trainingId ? '/admin/telimler' : '/panel/sinaqlarim'} className="text-sm font-semibold text-brand-blue">
+          &larr; {examId ? 'Sınağa qayıt' : trainingId ? 'Təlimlər' : 'Sınaqlarım'}
         </Link>
         <h2 className="mt-2 font-heading text-xl font-bold text-brand-navy">
-          {examId ? 'Sınağı düzəlt' : 'Yeni sınaq'}
+          {trainingId ? 'Təlimin yekun imtahanı' : examId ? 'Sınağı düzəlt' : 'Yeni sınaq'}
         </h2>
+        {trainingId && (
+          <p className="mt-1.5 text-sm text-brand-muted">
+            Yalnız təlimə yazılanlar verir. Keçid balını yığan sertifikatı avtomatik alır, yığmayan 24 saat sonra yenidən
+            cəhd edir.
+          </p>
+        )}
         {restored && (
           <p className="mt-2 rounded-xl bg-brand-chipBg px-4 py-3 text-sm text-brand-slate">
             Yarımçıq qalan qaralamanız açıldı.{' '}
@@ -359,6 +403,8 @@ function Editor({ userId, examId, copyOf }: { userId: string; examId?: string; c
           placeholder="KSQ-2, turşular və əsaslar"
         />
         <div className="grid gap-4 sm:grid-cols-2">
+          {!trainingId && (
+            <>
           <SubjectSelect
             name="examSubject"
             label="Fənn"
@@ -378,6 +424,8 @@ function Editor({ userId, examId, copyOf }: { userId: string; examId?: string; c
               </option>
             ))}
           </Select>
+            </>
+          )}
           <Input
             name="durationMinutes"
             type="number"
@@ -400,7 +448,7 @@ function Editor({ userId, examId, copyOf }: { userId: string; examId?: string; c
           />
         </div>
 
-        <fieldset>
+        {!trainingId && <fieldset>
           <legend className="font-heading text-[13px] font-semibold text-brand-slate">Kim üçündür?</legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {[
@@ -431,7 +479,7 @@ function Editor({ userId, examId, copyOf }: { userId: string; examId?: string; c
               </button>
             ))}
           </div>
-        </fieldset>
+        </fieldset>}
 
         {draft.isPrivate === false && (
           <>
@@ -473,7 +521,8 @@ function Editor({ userId, examId, copyOf }: { userId: string; examId?: string; c
 
       {!locked && (
         <>
-          <div className="card">
+          {trainingId && <TrainingExamCard trainingId={trainingId} onImport={addImported} />}
+          {!trainingId && <div className="card">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h3 className="font-heading text-base font-bold text-brand-navy">Bölmələr</h3>
               <Button variant="secondary" size="sm" onClick={addSection}>
@@ -520,7 +569,7 @@ function Editor({ userId, examId, copyOf }: { userId: string; examId?: string; c
                 </div>
               </>
             )}
-          </div>
+          </div>}
 
           <ExamImportCard onImport={addImported} />
 
@@ -633,7 +682,7 @@ function Editor({ userId, examId, copyOf }: { userId: string; examId?: string; c
       <div className="space-y-3">
         <ErrorNote message={error} />
         <Button disabled={saving} onClick={save}>
-          {saving ? 'Saxlanılır…' : examId ? 'Yadda saxla' : draft.isPrivate ? 'Sınağı hazırla' : 'Sınağı saxla'}
+          {saving ? 'Saxlanılır…' : examId ? 'Yadda saxla' : trainingId ? 'İmtahanı hazırla' : draft.isPrivate ? 'Sınağı hazırla' : 'Sınağı saxla'}
         </Button>
         <p className="text-[13px] text-brand-faint">
           Yazdıqlarınız bu cihazda qaralama kimi saxlanılır — sonra davam edə bilərsiniz.

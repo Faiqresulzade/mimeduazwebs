@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { certificatesApi, fileUrl, trainingsApi } from '../../../api';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import { useToast } from '../../../hooks/useToast';
@@ -15,6 +16,8 @@ import type { Training, TrainingFormat } from '../../../types';
 import { NewTrainingForm, POSTER_ACCEPT, POSTER_MAX_MB, TRAINING_FORMATS } from './NewTrainingForm';
 import { DurationFields } from './DurationFields';
 import { SyllabusEditor, syllabusLines } from './SyllabusEditor';
+import { TrainingFinishPanel } from './TrainingFinishPanel';
+import { TrainingVideosPanel } from './TrainingVideosPanel';
 import { TrainingEnrollmentsPanel } from './TrainingEnrollmentsPanel';
 
 interface EditState {
@@ -50,6 +53,8 @@ export default function AdminTrainingsTab() {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [enrollmentsId, setEnrollmentsId] = useState<string | null>(null);
+  const [finishId, setFinishId] = useState<string | null>(null);
+  const [videosId, setVideosId] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const editingIdRef = useRef<string | null>(null);
   editingIdRef.current = editingId;
@@ -227,23 +232,21 @@ export default function AdminTrainingsTab() {
       // 409 — qeydiyyatı olan təlim silinmir: keçirilibsə arxivə çıxarılır.
       toast(
         apiErrorMessage(err, 'Bu təlimə qeydiyyat var, silinə bilməz.') +
-          ' Keçirilmiş təlimi «Arxivə çıxar» ilə gizlədin, qeydiyyatlara isə «Qeydiyyatlar» ilə baxın.',
+          ' Keçirilmiş təlimi «Keçirilib» ilə bağlayın, qeydiyyatlara isə «Qeydiyyatlar» ilə baxın.',
       );
     } finally {
       setBusyId(null);
     }
   }
 
-  async function setArchived(trainingId: string, archived: boolean) {
+  async function unarchive(trainingId: string) {
     setBusyId(trainingId);
     try {
-      const updated = archived ? await trainingsApi.archive(trainingId) : await trainingsApi.unarchive(trainingId);
+      const updated = await trainingsApi.unarchive(trainingId);
       setTrainings((current) =>
-        current.map((item) =>
-          item.id === trainingId ? { ...item, isArchived: updated.isArchived ?? archived } : item,
-        ),
+        current.map((item) => (item.id === trainingId ? { ...item, isArchived: updated.isArchived ?? false } : item)),
       );
-      toast(archived ? 'Təlim arxivə çıxarıldı — saytda görünmür, alınmır.' : 'Təlim arxivdən qaytarıldı.');
+      toast('Təlim arxivdən qaytarıldı. Yeni tarixi «Redaktə et» ilə yazın.');
     } catch (err) {
       toast(apiErrorMessage(err, 'Əməliyyat alınmadı.'));
     } finally {
@@ -263,7 +266,7 @@ export default function AdminTrainingsTab() {
         <div>
           <h2 className="font-heading text-xl font-bold text-brand-navy">Təlimlər</h2>
           <p className="mt-1.5 text-sm text-brand-muted">
-            Yeni təlim, redaktə, poster, qeydiyyatlar, arxiv və əl ilə sertifikat vermə.
+            Yeni təlim, redaktə, poster, videolar, yekun imtahan, arxiv və əl ilə sertifikat vermə.
           </p>
           {archivedCount > 0 && (
             <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-sm text-brand-slate">
@@ -452,7 +455,7 @@ export default function AdminTrainingsTab() {
             ) : confirmDeleteId === training.id ? (
               <div className="mt-4 rounded-xl bg-danger-bg p-4">
                 <p className="text-sm font-medium text-danger-text">
-                  «{training.name}» silinsin? Qeydiyyatı olan təlim silinmir — keçirilmiş təlimi arxivə çıxarın.
+                  «{training.name}» silinsin? Qeydiyyatı olan təlim silinmir — keçirilmiş təlim üçün «Keçirilib» basın.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button
@@ -488,10 +491,37 @@ export default function AdminTrainingsTab() {
                   <Button
                     size="sm"
                     variant="secondary"
-                    disabled={busyId === training.id}
-                    onClick={() => setArchived(training.id, !training.isArchived)}
+                    onClick={() => setVideosId(videosId === training.id ? null : training.id)}
                   >
-                    {training.isArchived ? 'Arxivdən qaytar' : 'Arxivə çıxar'}
+                    Videolar ({training.lessonCount})
+                  </Button>
+                  <Link
+                    to={
+                      training.examId
+                        ? `/panel/sinaqlarim/${training.examId}`
+                        : `/panel/sinaqlarim/yeni?telim=${training.id}`
+                    }
+                  >
+                    <Button size="sm" variant="secondary">
+                      {training.examId ? 'İmtahan və nəticələr' : 'İmtahan qur'}
+                    </Button>
+                  </Link>
+                  {training.isArchived && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={busyId === training.id}
+                      onClick={() => unarchive(training.id)}
+                    >
+                      Arxivdən qaytar
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setFinishId(finishId === training.id ? null : training.id)}
+                  >
+                    {training.isArchived ? 'Videoyazısını yayımla' : 'Keçirilib'}
                   </Button>
                   <Button
                     size="sm"
@@ -501,6 +531,30 @@ export default function AdminTrainingsTab() {
                     Sil
                   </Button>
                 </div>
+
+                {finishId === training.id && (
+                  <TrainingFinishPanel
+                    training={training}
+                    onClose={() => setFinishId(null)}
+                    onDone={(updated) => {
+                      setTrainings((current) =>
+                        current.map((item) => (item.id === training.id ? { ...item, ...updated } : item)),
+                      );
+                      setFinishId(null);
+                    }}
+                  />
+                )}
+
+                {videosId === training.id && (
+                  <TrainingVideosPanel
+                    trainingId={training.id}
+                    onCountChange={(lessonCount) =>
+                      setTrainings((current) =>
+                        current.map((item) => (item.id === training.id ? { ...item, lessonCount } : item)),
+                      )
+                    }
+                  />
+                )}
 
                 {enrollmentsId === training.id && (
                   <TrainingEnrollmentsPanel

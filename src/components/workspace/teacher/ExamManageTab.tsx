@@ -167,7 +167,7 @@ export default function ExamManageTab() {
         )}
       </div>
 
-      {exam.status !== 'Rejected' && (
+      {exam.status !== 'Rejected' && !exam.trainingId && (
         <ExamClasses
           examId={id}
           examName={exam.name}
@@ -198,7 +198,7 @@ export default function ExamManageTab() {
 
         {results.rows.length === 0 ? (
           <div className="mt-3">
-            <EmptyState title="Hələ heç kim işləməyib" text="Şagirdlər bitirdikcə nəticələr burada görünəcək." />
+            <EmptyState title="Hələ heç kim işləməyib" text={exam.trainingId ? 'Müəllimlər bitirdikcə nəticələr burada görünəcək.' : 'Şagirdlər bitirdikcə nəticələr burada görünəcək.'} />
           </div>
         ) : (
           <>

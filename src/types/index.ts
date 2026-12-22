@@ -245,6 +245,8 @@ export interface Training {
   /** Təlimin günləri (yyyy-MM-dd). Göstərilməyibsə null/undefined. */
   startDate?: string | null;
   endDate?: string | null;
+  /** Yekun imtahanı varsa — sertifikat imtahandan keçənə verilir. */
+  examId?: string | null;
 }
 
 export interface SyllabusItem {
@@ -302,6 +304,7 @@ export interface MyTraining {
   completedLessonCount: number;
   totalLessonCount: number;
   completedAt: string | null;
+  examId?: string | null;
 }
 
 /* ---------- Training lessons ---------- */
@@ -327,6 +330,23 @@ export interface TrainingLessons {
   progressPercent: number;
   status: EnrollmentStatus;
   certificateCode: string | null;
+  exam?: TrainingExam | null;
+}
+
+/** Təlimin yekun imtahanı — yazılmış müəllimin vəziyyəti ilə. */
+export interface TrainingExam {
+  examId: string;
+  questionCount: number;
+  durationMinutes: number;
+  passPercent: number;
+  /** Hələ bağlıdırsa səbəb. */
+  lockedReason: string | null;
+  attemptId: string | null;
+  inProgress: boolean;
+  passed: boolean;
+  scorePercent: number | null;
+  /** Keçməyibsə yenidən verə biləcəyi an. */
+  retryAt: string | null;
 }
 
 export interface LessonProgress {
@@ -342,6 +362,8 @@ export interface LessonProgress {
 }
 
 export interface LessonInput {
+  /** `replace` rejimində mövcud dərs — baxanların işarəsi itmir. */
+  id?: string;
   title: string;
   description: string;
   videoUrl?: string;
@@ -703,6 +725,8 @@ export interface Exam {
   /** Yalnız müəllimin sinfi üçün — kataloqda və moderasiyada yoxdur. */
   isPrivate?: boolean;
   rejectionReason?: string | null;
+  /** Təlimin yekun imtahanıdırsa təlimin id-si. */
+  trainingId?: string | null;
 }
 
 export interface ExamSectionSummary {
@@ -744,11 +768,13 @@ export interface CreateExamRequest {
   isPaid: boolean;
   price: number;
   isPrivate: boolean;
+  /** Təlimin yekun imtahanı (yalnız admin). */
+  trainingId?: string;
   sections: ExamSectionInput[];
 }
 
 /** Meta yeniləmə — suallara toxunmur. */
-export type UpdateExamRequest = Omit<CreateExamRequest, 'sections'>;
+export type UpdateExamRequest = Omit<CreateExamRequest, 'sections' | 'trainingId'>;
 
 export interface SaveExamSectionsRequest {
   sections: ExamSectionInput[];
@@ -832,6 +858,8 @@ export interface ExamResult {
   elapsedSeconds: number;
   sections: ExamResultSection[];
   certificateCode: string | null;
+  trainingId?: string | null;
+  retryAt?: string | null;
 }
 
 /* --- Müəllim: redaktə, siniflər, nəticələr --- */
@@ -859,6 +887,7 @@ export interface ExamContent {
   status: ResourceStatus;
   rejectionReason: string | null;
   attemptCount: number;
+  trainingId?: string | null;
   sections: { subject: string; questions: ExamContentQuestion[] }[];
 }
 

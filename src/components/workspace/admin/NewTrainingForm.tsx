@@ -32,6 +32,7 @@ const EMPTY = {
   startDate: '',
   endDate: '',
   syllabus: '',
+  videoUrl: '',
 };
 
 /** Yeni təlim: əsas məlumatlar + istəyə bağlı poster. Dərslər sonradan əlavə olunur. */
@@ -81,6 +82,11 @@ export function NewTrainingForm({
       return setError('Bitmə tarixi başlama tarixindən əvvəl ola bilməz.');
     }
 
+    const videoUrl = form.videoUrl.trim();
+    if (videoUrl && !/^https?:\/\/\S+$/i.test(videoUrl)) {
+      return setError('Video izahın tam linkini yazın (https:// ilə).');
+    }
+
     setSaving(true);
     try {
       let created = await trainingsApi.create({
@@ -94,6 +100,7 @@ export function NewTrainingForm({
         startDate: form.startDate || null,
         endDate: form.endDate || null,
         syllabus: syllabusLines(form.syllabus),
+        lessons: videoUrl ? [{ title: 'Video izah', description: '', videoUrl }] : [],
       });
 
       if (poster) {
@@ -209,6 +216,16 @@ export function NewTrainingForm({
             ? `${poster.name}|${poster.size}|${poster.lastModified}`
             : null
         }
+      />
+
+      <Input
+        name="new-video"
+        type="url"
+        label="Video izahın linki (istəyə bağlı)"
+        value={form.videoUrl}
+        onChange={set('videoUrl')}
+        placeholder="https://youtu.be/…"
+        hint="Yalnız təlimə yazılanlar görür. Sonra «Videolar» düyməsi ilə başqalarını da əlavə edə bilərsiniz."
       />
 
       <ErrorNote message={error} />
