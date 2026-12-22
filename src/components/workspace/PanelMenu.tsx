@@ -148,6 +148,13 @@ function AdminPanelMenu() {
             icon: 'certificate-outline',
             to: '/admin/sertifikatlar',
           },
+          {
+            key: 'ai',
+            label: 'AI xərci',
+            icon: 'chart-line',
+            hint: 'Test yoxlamanın xərci və müəllim limitləri',
+            to: '/admin/ai-xerci',
+          },
           { key: 'logs', label: 'Loglar', icon: 'text-box-search-outline', to: '/admin/loglar' },
         ]}
       />
