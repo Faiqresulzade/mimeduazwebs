@@ -72,9 +72,11 @@ interface Props {
   onDirtyChange: (dirty: boolean) => void;
   /** Təlim imtahanında nəticə dərhal çıxır — yazılı sual olmur. */
   allowWritten?: boolean;
+  /** DİM sınağında balı format müəyyən edir. */
+  fixedPoints?: boolean;
 }
 
-export function QuestionForm({ title, editing, onSave, onCancelEdit, onDirtyChange, allowWritten = true }: Props) {
+export function QuestionForm({ title, editing, onSave, onCancelEdit, onDirtyChange, allowWritten = true, fixedPoints = false }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const tools = useFormulaTools();
   const [state, setState] = useState(EMPTY);
@@ -301,11 +303,11 @@ export function QuestionForm({ title, editing, onSave, onCancelEdit, onDirtyChan
 
       {written && (
         <div className="space-y-4">
-          <PointsSelect
+          {!fixedPoints && <PointsSelect
             label="Ən yüksək bal:"
             value={state.points}
             onChange={(points) => setState((current) => ({ ...current, points }))}
-          />
+          />}
           <Textarea
             name="sampleAnswer"
             label="Nümunə cavab və ya meyar (istəyə bağlı)"

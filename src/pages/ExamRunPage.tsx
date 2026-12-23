@@ -113,6 +113,12 @@ export default function ExamRunPage() {
         <p className="mt-2 text-sm text-brand-muted">
           {run.questionCount} sual · {run.durationMinutes} dəqiqə
         </p>
+        {run.dimMax && (
+          <p className="mt-2 text-sm font-medium text-brand-slate">
+            DİM qəbul sınağı, ən çox {run.dimMax} bal. 4 səhv qapalı cavab 1 düzü aparır, boş sual bal aparmır. Seçimi geri
+            götürmək üçün ona yenidən toxunun.
+          </p>
+        )}
       </header>
 
       {/* Sayğac backend-in `remainingSeconds` dəyərindən qurulur, lokal saatdan yox. */}
@@ -166,6 +172,7 @@ export default function ExamRunPage() {
                           orderMatters: question.orderMatters,
                           matchKeys: question.matchKeys,
                     maxPoints: question.maxPoints,
+                          dim: Boolean(run.dimMax),
                           text: textOf(answers[question.id]),
                           onChange: (text) => setAnswers((current) => ({ ...current, [question.id]: text })),
                         }}
@@ -189,7 +196,7 @@ export default function ExamRunPage() {
                         onSelect={(optionIndex) =>
                           setAnswers((current) => ({
                             ...current,
-                            [question.id]: optionIndex,
+                            [question.id]: current[question.id] === optionIndex ? '' : optionIndex,
                           }))
                         }
                       />
@@ -206,7 +213,7 @@ export default function ExamRunPage() {
         </Button>
         {answeredCount < run.questionCount && (
           <p className="mt-2 text-center text-xs text-brand-faint">
-            Cavablanmamış suallar səhv sayılacaq.
+            {run.dimMax ? 'Cavablanmamış suallar bal aparmır.' : 'Cavablanmamış suallar səhv sayılacaq.'}
           </p>
         )}
       </div>

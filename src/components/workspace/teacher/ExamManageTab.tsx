@@ -14,6 +14,7 @@ import {
   questionPercent,
   statusText,
 } from '../../../lib/examExport';
+import { formatDim } from '../../../lib/dim';
 import { formatDate } from '../../../lib/format';
 import { safeFileName } from '../../../lib/ksqExport';
 import type { Exam, ExamResultRow, ExamResults } from '../../../types';
@@ -118,7 +119,7 @@ export default function ExamManageTab() {
       byName
         ? a.name.localeCompare(b.name, 'az')
         : Number(b.status === 'Submitted') - Number(a.status === 'Submitted') ||
-          b.scorePercent - a.scorePercent ||
+          (b.dimScore ?? b.scorePercent) - (a.dimScore ?? a.scorePercent) ||
           a.name.localeCompare(b.name, 'az'),
     );
   }, [results, group, byName]);
@@ -136,7 +137,12 @@ export default function ExamManageTab() {
   const done = rows.filter((row) => row.status === 'Submitted');
   const final = done.filter(isFinal);
   const toCheck = done.filter((row) => !isFinal(row));
-  const average = final.length ? Math.round(final.reduce((sum, row) => sum + row.scorePercent, 0) / final.length) : null;
+  const mean = (value: (row: ExamResultRow) => number) => final.reduce((sum, row) => sum + value(row), 0) / final.length;
+  const average = !final.length
+    ? '—'
+    : results.dimMax
+      ? formatDim(mean((row) => row.dimScore ?? 0))
+      : `${Math.round(mean((row) => row.scorePercent))}%`;
   const answersLink = (row: ExamResultRow) => `/panel/sinaqlarim/${id}/cavab/${row.classId ? 'sinif' : 'sayt'}/${row.id}`;
   const hasAccounts = results.rows.some((row) => row.classId === null);
   const isClass = Boolean(group && group !== ACCOUNTS);
@@ -203,6 +209,7 @@ export default function ExamManageTab() {
         <p className="mt-1 text-sm text-brand-muted">
           {!mine && `Müəllif: ${exam.authorName} · `}
           {exam.questionCount} sual · {exam.durationMinutes} dəq · keçid balı {exam.passPercent}%
+          {results.dimMax && ` · DİM qəbul sınağı, ${results.dimMax} bal`}
         </p>
         {exam.status === 'Rejected' && exam.rejectionReason && (
           <p className="mt-3 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text">
@@ -307,7 +314,7 @@ export default function ExamManageTab() {
                 </div>
                 <div className="mt-4 grid grid-cols-3 gap-3">
                   <StatCard label="Bitirib" value={`${done.length} / ${rows.length}`} />
-                  <StatCard label="Orta bal" value={average === null ? '—' : `${average}%`} />
+                  <StatCard label={results.dimMax ? `Orta DİM balı (${results.dimMax})` : 'Orta bal'} value={average} />
                   <StatCard label="Keçib" value={String(done.filter((row) => row.passed).length)} />
                 </div>
 
@@ -342,7 +349,7 @@ export default function ExamManageTab() {
                         <p className="text-[13px] text-brand-muted">
                           {formatDate(row.startedAt)}
                           {row.status === 'Submitted' &&
-                            ` · ${row.correctCount} / ${row.questionCount} düz · ${minutes(row.elapsedSeconds)} dəq`}
+                            ` · ${row.correctCount} / ${row.questionCount} düz${results.dimMax ? `, ${row.wrongCount ?? 0} səhv` : ''} · ${minutes(row.elapsedSeconds)} dəq`}
                         </p>
                       </div>
                       <span

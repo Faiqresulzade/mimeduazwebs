@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom';
 import { classExamsApi } from '../api';
 import { ApiError } from '../api/client';
+import { formatDim } from '../lib/dim';
 import { apiErrorMessage } from '../hooks/useApiError';
 import { formatCountdown, useExamCountdown } from '../hooks/useExamCountdown';
 import { AnswerPhotos } from '../components/exams/AnswerPhotos';
@@ -154,9 +155,17 @@ function ClassExamRoom({ code }: { code: string }) {
             </>
           ) : (
             <>
-              <p className="mt-3 font-heading text-6xl font-bold text-brand-navy">{finish.scorePercent}%</p>
+              {finish.dimMax ? (
+                <p className="mt-3 font-heading text-6xl font-bold text-brand-navy">
+                  {formatDim(finish.dimScore ?? 0)}
+                  <span className="block text-lg text-brand-muted">DİM balı, ən çox {finish.dimMax}</span>
+                </p>
+              ) : (
+                <p className="mt-3 font-heading text-6xl font-bold text-brand-navy">{finish.scorePercent}%</p>
+              )}
               <p className="mt-2 text-base text-brand-slate">
                 {finish.questionCount} sualdan {finish.correctCount} düz cavab
+                {finish.dimMax && `, ${finish.wrongCount ?? 0} səhv qapalı`}
               </p>
               <p className="mt-4 text-sm text-brand-muted">Nəticən müəlliminə göndərildi.</p>
             </>
@@ -214,6 +223,12 @@ function ClassExamRoom({ code }: { code: string }) {
           <p className="mt-2 text-sm text-brand-slate">
             {exam.questionCount} sual · {exam.durationMinutes} dəqiqə
           </p>
+          {exam.dimMax && (
+            <p className="mt-3 rounded-xl bg-brand-chipBg px-4 py-3 text-sm text-brand-slate">
+              DİM qəbul sınağı, ən çox {exam.dimMax} bal. <strong>4 səhv qapalı cavab 1 düzü aparır</strong>, boş buraxılan sual
+              bal aparmır.
+            </p>
+          )}
         </div>
         {exam.isOpen ? (
           <>
@@ -343,6 +358,11 @@ function Run({ attempt, onFinish }: { attempt: ClassAttempt; onFinish: (attempt:
         >
           {formatCountdown(remaining)}
         </span>
+        {run.dimMax && (
+          <p className="basis-full text-[13px] text-brand-muted">
+            4 səhv 1 düzü aparır. Seçimi geri götürmək üçün ona yenidən toxun.
+          </p>
+        )}
         {offline && (
           <p className="basis-full text-[13px] font-medium text-danger-text">
             İnternet yoxdur. Səhifəni bağlama — cavabların özü göndəriləcək.
@@ -382,13 +402,14 @@ function Run({ attempt, onFinish }: { attempt: ClassAttempt; onFinish: (attempt:
                     ) : undefined
                   }
                   disabled={sending}
-                  onSelect={(index) => setAnswer(question.id, index)}
+                  onSelect={(index) => setAnswer(question.id, answers[question.id] === index ? '' : index)}
                   open={{
                     kind: question.kind,
                     hint: question.answerHint,
                     orderMatters: question.orderMatters,
                     matchKeys: question.matchKeys,
                     maxPoints: question.maxPoints,
+                    dim: Boolean(run.dimMax),
                     text: typeof answers[question.id] === 'string' ? String(answers[question.id]) : '',
                     onChange: (text) => setAnswer(question.id, text),
                   }}

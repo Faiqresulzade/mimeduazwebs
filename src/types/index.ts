@@ -748,6 +748,7 @@ export interface ExamSectionSummary {
   orderIndex: number;
   subject: string;
   questionCount: number;
+  dimMax?: number | null;
 }
 
 export interface ExamDetail extends Exam {
@@ -785,6 +786,8 @@ export interface ExamQuestionInput extends OpenQuestionFields {
 
 export interface ExamSectionInput {
   subject: string;
+  /** DİM qəbul sınağı: 100 və ya 150; adi sınaqda null. */
+  dimMax?: number | null;
   questions: ExamQuestionInput[];
 }
 
@@ -853,6 +856,8 @@ export interface ExamRun {
   remainingSeconds: number;
   sections: ExamRunSection[];
   questionCount: number;
+  /** DİM qəbul sınağı: 4 səhv 1 düzü aparır. */
+  dimMax?: number | null;
 }
 
 export interface ExamAnswer {
@@ -891,6 +896,10 @@ export interface ExamResultSection {
   questionCount: number;
   scorePercent: number;
   questions: ExamResultQuestion[];
+  points?: number;
+  maxPoints?: number;
+  wrongCount?: number;
+  dimMax?: number | null;
 }
 
 export interface ExamResult {
@@ -914,6 +923,9 @@ export interface ExamResult {
   pendingCount?: number;
   points?: number;
   maxPoints?: number;
+  /** DİM sınağında doludur; onda `points` DİM balıdır. */
+  dimMax?: number | null;
+  wrongCount?: number;
 }
 
 /* --- Müəllim: redaktə, siniflər, nəticələr --- */
@@ -942,7 +954,7 @@ export interface ExamContent {
   rejectionReason: string | null;
   attemptCount: number;
   trainingId?: string | null;
-  sections: { subject: string; questions: ExamContentQuestion[] }[];
+  sections: { subject: string; questions: ExamContentQuestion[]; dimMax?: number | null }[];
 }
 
 export interface ExamClass {
@@ -984,6 +996,9 @@ export interface ExamResultRow {
   pendingCount?: number;
   /** Yazılı sual varsa hər sualdan qazanılan bal (null — yoxlanmayıb). */
   points?: (number | null)[] | null;
+  /** DİM sınağında balı. */
+  dimScore?: number | null;
+  wrongCount?: number;
 }
 
 export interface ExamResults {
@@ -1002,6 +1017,7 @@ export interface ExamResults {
     maxPoints?: number;
   }[];
   classes: ExamClass[];
+  dimMax?: number | null;
 }
 
 /* --- Şagird: sinif kodu ilə, hesabsız --- */
@@ -1015,6 +1031,7 @@ export interface ClassExam {
   questionCount: number;
   durationMinutes: number;
   isOpen: boolean;
+  dimMax?: number | null;
 }
 
 export interface ClassAttempt {
@@ -1031,6 +1048,9 @@ export interface ClassAttempt {
     /** Müəllim icazə veribsə doludur. */
     review: ExamResult | null;
     pendingCount?: number;
+    dimScore?: number | null;
+    dimMax?: number | null;
+    wrongCount?: number;
   } | null;
 }
 

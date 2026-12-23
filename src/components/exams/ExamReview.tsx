@@ -46,6 +46,7 @@ export function ExamReview({
                     isCorrect: question.isCorrect,
                     points: question.points,
                     maxPoints: question.maxPoints,
+                    dim: Boolean(section.dimMax),
                   }}
                   hasPhotos={Boolean(question.photos?.length)}
                   photos={<AnswerPhotos ids={question.photos ?? []} load={loadPhoto} />}

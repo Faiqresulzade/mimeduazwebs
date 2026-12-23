@@ -9,6 +9,7 @@ import { Button } from '../components/ui/Button';
 import { ErrorNote } from '../components/ui/ErrorNote';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { Spinner } from '../components/ui/Spinner';
+import { formatDim } from '../lib/dim';
 import { formatPoints } from '../lib/openAnswer';
 import { formatDateTime } from '../lib/format';
 import { formatCountdown } from '../hooks/useExamCountdown';
@@ -71,13 +72,18 @@ export default function ExamResultPage() {
                 pending ? 'text-brand-navy' : result.passed ? 'text-free-text' : 'text-danger-text'
               }`}
             >
-              {result.scorePercent}%
+              {result.dimMax ? `${formatDim(result.points ?? 0)} / ${result.dimMax}` : `${result.scorePercent}%`}
             </p>
+            {result.dimMax && (
+              <p className="mt-1 text-sm font-semibold text-brand-navy">
+                DİM balı ({result.scorePercent}%) · {result.wrongCount ?? 0} səhv qapalı cavab
+              </p>
+            )}
             <p className="mt-1 text-sm text-brand-muted">
               {result.correctCount} / {result.questionCount} doğru cavab · keçid balı{' '}
               {result.passPercent}%
             </p>
-            {Boolean(result.maxPoints) && result.maxPoints !== result.questionCount && (
+            {!result.dimMax && Boolean(result.maxPoints) && result.maxPoints !== result.questionCount && (
               <p className="mt-1 text-sm font-semibold text-brand-navy">
                 {formatPoints(result.points ?? 0)} / {result.maxPoints} bal
               </p>
@@ -121,7 +127,9 @@ export default function ExamResultPage() {
                 </span>
                 <span className="text-brand-muted">
                   {section.correctCount} / {section.questionCount} ·{' '}
-                  <strong className="text-brand-navy">{section.scorePercent}%</strong>
+                  <strong className="text-brand-navy">
+                    {section.dimMax ? `${formatDim(section.points ?? 0)} / ${section.dimMax}` : `${section.scorePercent}%`}
+                  </strong>
                 </span>
               </div>
               <div className="mt-2">

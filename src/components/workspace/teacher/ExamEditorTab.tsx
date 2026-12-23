@@ -5,6 +5,7 @@ import { apiErrorMessage } from '../../../hooks/useApiError';
 import { useAuth } from '../../../hooks/useAuth';
 import { useToast } from '../../../hooks/useToast';
 import { useSellerState } from '../../../hooks/useVerification';
+import { dimCounts, isDimFormat } from '../../../lib/dim';
 import { GRADES } from '../../../lib/constants';
 import { ANSWER_FORMAT, answerError, isOpen, isWritten, KIND_LABELS } from '../../../lib/openAnswer';
 import { Button } from '../../ui/Button';
@@ -33,6 +34,7 @@ import {
   type ExamDraft,
   type QuestionContent,
 } from './exams/draft';
+import { DimSetup } from './exams/DimSetup';
 import { ExamImportCard } from './exams/ExamImportCard';
 import { PointsSelect } from './exams/PointsSelect';
 import { QuestionImage } from './exams/QuestionImage';
@@ -308,6 +310,9 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
       return setError('Ödənişli satış üçün əvvəlcə müəllim təsdiqindən keçin və ya sınağı pulsuz edin.');
     if (paid && !(price > 0)) return setError('Ödənişli sınağın qiymətini yazın.');
     if (total === 0) return setError('Ən azı bir sual əlavə edin.');
+    const filled = draft.sections.filter((item) => item.questions.length > 0);
+    if (draft.isDim && filled.some((item) => !item.dimMax))
+      return setError('DİM sınağında fənnin ən yüksək balını seçin: 100 və ya 150.');
     if (questionDirty.current && !locked)
       return setError('Yazdığınız sual hələ siyahıya düşməyib. «Sualı əlavə et» basın və ya formanı təmizləyin.');
 
@@ -317,6 +322,8 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
         return setError(`Bu suallarda düzgün cavabı işarələyin və ya yazın: ${unanswered.join(', ')}.`);
       if (trainingId && questionNumbers(draft, (question) => isWritten(question.kind)).length)
         return setError('Təlimin imtahanında yazılı sual olmur, çünki nəticə dərhal çıxır. Yazılı sualları silin.');
+      const odd = draft.isDim && filled.some((item) => !isDimFormat(dimCounts(item.questions.map((question) => question.kind))));
+      if (odd && !window.confirm('Sualların sayı DİM formatından (22 qapalı, 5 kodlaşdırılan, 3 yazılı) fərqlidir. Yenə də saxlanılsın?')) return;
       const noImage = questionNumbers(draft, (question) => Boolean(question.needsImage));
       if (noImage.length && !window.confirm(`Bu suallarda cədvəl və ya qrafikin şəkli çatmır: ${noImage.join(', ')}. Yenə də saxlanılsın?`)) return;
     }
@@ -492,6 +499,20 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
           </div>
         </fieldset>}
 
+        {!trainingId && (
+          <DimSetup
+            draft={draft}
+            locked={locked}
+            onDim={(isDim) => change({ isDim })}
+            onMax={(key, dimMax) =>
+              change((current) => ({
+                ...current,
+                sections: current.sections.map((item) => (item.key === key ? { ...item, dimMax } : item)),
+              }))
+            }
+          />
+        )}
+
         {draft.isPrivate === false && (
           <>
             <Input
@@ -586,6 +607,7 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
 
           <QuestionForm
             allowWritten={!trainingId}
+            fixedPoints={draft.isDim}
             title={
               editing
                 ? 'Sualı düzəlt'
@@ -604,7 +626,7 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
       {total > 0 && (
         <div className="card">
           <h3 className="font-heading text-base font-bold text-brand-navy">Suallar ({total})</h3>
-          <label className="mt-3 flex items-start gap-3 rounded-xl border border-brand-border px-4 py-3">
+          {!draft.isDim && <label className="mt-3 flex items-start gap-3 rounded-xl border border-brand-border px-4 py-3">
             <input
               type="checkbox"
               className="mt-0.5 h-5 w-5 shrink-0 accent-brand-blue"
@@ -621,7 +643,7 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
                 Cəmi: <strong>{totalPoints(draft)} bal</strong>
               </span>
             </span>
-          </label>
+          </label>}
           <div className="mt-4 space-y-5">
             {draft.sections
               .filter((item) => item.questions.length > 0)
@@ -643,7 +665,7 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
                               pages={pages}
                               onChange={(patch) => patchQuestion(item.key, question.key, patch)}
                             />
-                            {(draft.customPoints || isWritten(question.kind)) && (
+                            {!draft.isDim && (draft.customPoints || isWritten(question.kind)) && (
                               <div className="mt-2">
                                 <PointsSelect
                                   label={isWritten(question.kind) ? 'Ən yüksək bal:' : 'Bal:'}

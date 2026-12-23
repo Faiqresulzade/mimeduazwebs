@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { fileUrl } from '../../api';
+import { dimMark } from '../../lib/dim';
 import { defaultHint, formatPoints, isOpen, isWritten, MAX_WRITTEN } from '../../lib/openAnswer';
 import type { ExamQuestionKind } from '../../types';
 import { MathText } from '../ui/MathText';
@@ -31,6 +32,8 @@ interface ExamQuestionCardProps {
     /** Yazılı sual: qazanılan bal (null — yoxlanmayıb) və ən yüksək bal. */
     points?: number | null;
     maxPoints?: number;
+    /** DİM sınağı: yazılı cavab 0–1 şkalası ilə göstərilir. */
+    dim?: boolean;
   };
   /** Yazılı cavabın şəkilləri (yükləmək və ya baxmaq). */
   photos?: ReactNode;
@@ -66,7 +69,7 @@ export function ExamQuestionCard({
           {index + 1}
         </span>
         <div className="min-w-0 flex-1">
-          {(open?.maxPoints ?? 1) > 1 && (
+          {(open?.maxPoints ?? 1) > 1 && !open?.dim && (
             <span className="mb-1 block text-[13px] font-semibold text-brand-muted">{open?.maxPoints} bal</span>
           )}
           {questionText && (
@@ -161,7 +164,9 @@ export function ExamQuestionCard({
             <p className="font-heading text-sm font-bold text-brand-navy">
               {open.points === null || open.points === undefined
                 ? 'Müəllim hələ yoxlamayıb'
-                : `${formatPoints(open.points)} / ${open.maxPoints ?? 1} bal`}
+                : open.dim
+                  ? `Qiymət: ${dimMark(open.points)}`
+                  : `${formatPoints(open.points)} / ${open.maxPoints ?? 1} bal`}
             </p>
           )}
         </div>

@@ -4,6 +4,7 @@ import { examsApi } from '../../../api';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import { useToast } from '../../../hooks/useToast';
 import { byName } from '../../../lib/examExport';
+import { formatDim } from '../../../lib/dim';
 import { formatPoints } from '../../../lib/openAnswer';
 import type { ExamResult, ExamResultQuestion, ExamResultRow } from '../../../types';
 import { ExamReview } from '../../exams/ExamReview';
@@ -98,7 +99,9 @@ export default function ExamAnswersTab() {
       toast(
         data.pendingCount
           ? `Saxlanıldı. ${data.pendingCount} cavab hələ balsızdır.`
-          : `Yekun nəticə: ${data.scorePercent}%.`,
+          : data.dimMax
+            ? `DİM balı: ${formatDim(data.points ?? 0)} / ${data.dimMax}.`
+            : `Yekun nəticə: ${data.scorePercent}%.`,
       );
     } catch (err) {
       setSaveError(apiErrorMessage(err, 'Ballar saxlanmadı.'));
@@ -129,6 +132,10 @@ export default function ExamAnswersTab() {
             {result.examName} ·{' '}
             {result.pendingCount ? (
               <strong className="text-paid-text">{result.pendingCount} yazılı cavab yoxlanmayıb</strong>
+            ) : result.dimMax ? (
+              <strong className="text-brand-navy">
+                DİM balı: {formatDim(result.points ?? 0)} / {result.dimMax}
+              </strong>
             ) : (
               <>
                 <strong className="text-brand-navy">{result.scorePercent}%</strong>
@@ -136,6 +143,7 @@ export default function ExamAnswersTab() {
               </>
             )}{' '}
             · {result.correctCount} / {result.questionCount} düz cavab
+            {result.dimMax && ` · ${result.wrongCount ?? 0} səhv qapalı`}
           </p>
           <div className="mt-5">
             <ExamReview
@@ -146,6 +154,7 @@ export default function ExamAnswersTab() {
                   <PointsPicker
                     label={`Sual ${question.orderIndex + 1}`}
                     max={question.maxPoints ?? 1}
+                    dim={Boolean(result.dimMax)}
                     value={marks[question.questionId] ?? ''}
                     onChange={(value) => setMarks((current) => ({ ...current, [question.questionId]: value }))}
                   />

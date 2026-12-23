@@ -86,6 +86,11 @@ export default function ExamDetailPage() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge tone="info">{exam.durationMinutes} dəqiqə</StatusBadge>
+            {exam.sections.some((section) => section.dimMax) && (
+              <StatusBadge tone="info">
+                DİM qəbul sınağı · {exam.sections.reduce((sum, section) => sum + (section.dimMax ?? 0), 0)} bal
+              </StatusBadge>
+            )}
             {!exam.trainingId && <PriceBadge isPaid={exam.isPaid} price={exam.price} />}
             {exam.status !== 'Approved' && (
               <StatusBadge tone={exam.status === 'Pending' ? 'info' : 'danger'}>

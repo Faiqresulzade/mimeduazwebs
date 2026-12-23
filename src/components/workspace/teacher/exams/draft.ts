@@ -1,4 +1,5 @@
 import { answerError, isOpen, isWritten } from '../../../../lib/openAnswer';
+import { DIM_WRITTEN_POINTS } from '../../../../lib/dim';
 import type { ExamContent, ExamSectionInput, OpenQuestionFields } from '../../../../types';
 
 export interface QuestionContent extends OpenQuestionFields {
@@ -20,6 +21,8 @@ export interface DraftQuestion extends QuestionContent {
 export interface DraftSection {
   key: number;
   subject: string;
+  /** DİM sınağında fənnin ən yüksək balı (100/150). */
+  dimMax?: number | null;
   questions: DraftQuestion[];
 }
 
@@ -36,6 +39,8 @@ export interface ExamDraft {
   price: string;
   /** Müəllim hər sualın balını özü seçir; yoxsa yazılıdan başqa hər sual 1 baldır. */
   customPoints: boolean;
+  /** DİM qəbul sınağı: suallar 1, yazılı 2 xam baldır, 4 səhv 1 düzü aparır. */
+  isDim: boolean;
   sections: DraftSection[];
   nextKey: number;
 }
@@ -56,6 +61,7 @@ export const emptyDraft = (): ExamDraft => ({
   isPaid: false,
   price: '5',
   customPoints: false,
+  isDim: false,
   sections: [{ key: 1, subject: '', questions: [] }],
   nextKey: 2,
 });
@@ -65,6 +71,7 @@ export function draftFrom(content: ExamContent, copy: boolean): ExamDraft {
   const sections = content.sections.map((section) => ({
     key: key++,
     subject: section.subject,
+    dimMax: section.dimMax ?? null,
     questions: section.questions.map((question) => ({
       key: key++,
       questionText: question.questionText,
@@ -85,6 +92,7 @@ export function draftFrom(content: ExamContent, copy: boolean): ExamDraft {
     isPrivate: content.isPrivate,
     isPaid: content.isPaid,
     price: String(content.price || 5),
+    isDim: content.sections.some((section) => section.dimMax),
     customPoints: content.sections.some((section) =>
       section.questions.some((question) => !isWritten(question.kind) && (question.points ?? 1) > 1),
     ),
@@ -114,7 +122,7 @@ export const isUnanswered = (question: QuestionContent) =>
 
 /** Sualın balı: seçim söndürülübsə yalnız yazılı sualın balı sayılır. */
 export const pointsOf = (draft: ExamDraft, question: QuestionContent) =>
-  isWritten(question.kind) ? (question.points ?? DEFAULT_POINTS) : draft.customPoints ? (question.points ?? 1) : 1;
+  draft.isDim ? (isWritten(question.kind) ? DIM_WRITTEN_POINTS : 1) : isWritten(question.kind) ? (question.points ?? DEFAULT_POINTS) : draft.customPoints ? (question.points ?? 1) : 1;
 
 export const totalPoints = (draft: ExamDraft) =>
   draft.sections.reduce(
@@ -137,6 +145,7 @@ export const toSections = (draft: ExamDraft): ExamSectionInput[] =>
     .filter((section) => section.questions.length > 0)
     .map((section) => ({
       subject: section.subject.trim() || draft.subject.trim(),
+      dimMax: draft.isDim ? (section.dimMax ?? null) : null,
       questions: section.questions.map((question) => ({
         questionText: question.questionText,
         imagePath: question.image?.path ?? null,

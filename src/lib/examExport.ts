@@ -1,4 +1,5 @@
 import type { ExamResultRow, ExamResults } from '../types';
+import { formatDim } from './dim';
 import { formatDate } from './format';
 import { isOpen, isWritten } from './openAnswer';
 import { grade } from './ksqAnalysis';
@@ -16,7 +17,9 @@ export const statusText = (row: ExamResultRow) =>
       ? 'Vaxtı bitib'
       : row.pendingCount
         ? 'Yoxlanmayıb'
-        : `${row.scorePercent}%`;
+        : typeof row.dimScore === 'number'
+          ? formatDim(row.dimScore)
+          : `${row.scorePercent}%`;
 
 /** Qiymət KSQ-dakı şkala ilədir: 0–30% → 2, 31–60% → 3, 61–80% → 4, 81–100% → 5. */
 const mark = (row: ExamResultRow) => grade({ bal: row.scorePercent, max: 100 });
@@ -41,7 +44,9 @@ export function questionPercent(rows: ExamResultRow[], index: number, question: 
 /** Nəticələr cədvəli: hər şagirdin hər sualda seçdiyi hərf, düz (yaşıl) və səhv (qırmızı). */
 export function buildExamXlsx(results: ExamResults, rows: ExamResultRow[], title: string): Promise<Blob> {
   const sheet: Cell[][] = [];
-  const head = ['№', 'Ad və soyad', 'Sinif', 'Bal (%)', 'Qiymət', 'Düz cavab', 'Vaxt (dəq)'];
+  const dim = Boolean(results.dimMax);
+  // KSQ qiymət şkalası DİM balına aid deyil: əvəzinə səhv qapalı cavabların sayı.
+  const head = ['№', 'Ad və soyad', 'Sinif', dim ? 'DİM balı' : 'Bal (%)', dim ? 'Səhv' : 'Qiymət', 'Düz cavab', 'Vaxt (dəq)'];
   const first = head.length;
 
   sheet.push([{ v: title, st: 9 }]);
@@ -63,8 +68,8 @@ export function buildExamXlsx(results: ExamResults, rows: ExamResultRow[], title
       { v: index + 1, st: 2 },
       { v: row.name, st: 3 },
       { v: row.className ?? 'sayt', st: 2 },
-      { v: final ? row.scorePercent : statusText(row), st: 8 },
-      { v: final ? mark(row) : '', st: 8 },
+      { v: final ? (row.dimScore ?? row.scorePercent) : statusText(row), st: 8 },
+      { v: final ? (dim ? (row.wrongCount ?? 0) : mark(row)) : '', st: 8 },
       { v: done ? row.correctCount : '', st: 2 },
       { v: done ? minutes(row.elapsedSeconds) : '', st: 2 },
       ...results.questions.map((question, i) => {
@@ -120,7 +125,13 @@ interface ExamDocInput {
 /** Bir sinfin nəticəsi Word-də: ümumi göstəricilər, şagirdlər və suallar üzrə cədvəl. */
 export function buildExamResultsDocx({ results, rows, sinif, teacher }: ExamDocInput): Promise<Blob> {
   const done = rows.filter(isFinal);
-  const average = done.length ? Math.round(done.reduce((a, row) => a + row.scorePercent, 0) / done.length) : 0;
+  const dim = Boolean(results.dimMax);
+  const mean = (value: (row: ExamResultRow) => number) => done.reduce((a, row) => a + value(row), 0) / done.length;
+  const average = !done.length
+    ? '—'
+    : dim
+      ? `${formatDim(mean((row) => row.dimScore ?? 0))} / ${results.dimMax}`
+      : `${Math.round(mean((row) => row.scorePercent))}%`;
   const marks = done.map(mark);
   const share = (from: number) =>
     done.length ? `${Math.round((marks.filter((value) => value >= from).length * 100) / done.length)}%` : '—';
@@ -140,15 +151,15 @@ export function buildExamResultsDocx({ results, rows, sinif, teacher }: ExamDocI
           { t: `Müəllim: ${teacher}`, b: true },
           { t: `Sual sayı: ${results.questionCount}`, b: true },
         ],
-        [`Bitirən şagird: ${rows.filter((row) => row.status === 'Submitted').length}`, `Orta bal: ${done.length ? `${average}%` : '—'}`],
-        [`Müvəffəqiyyət (3, 4, 5): ${share(3)}`, `Keyfiyyət (4 və 5): ${share(4)}`],
+        [`Bitirən şagird: ${rows.filter((row) => row.status === 'Submitted').length}`, `${dim ? 'Orta DİM balı' : 'Orta bal'}: ${average}`],
+        ...(dim ? [] : [[`Müvəffəqiyyət (3, 4, 5): ${share(3)}`, `Keyfiyyət (4 və 5): ${share(4)}`]]),
       ],
       [4800, 4800],
       { head: false },
     ),
     wtable(
       [
-        [c('№'), 'Şagirdin adı və soyadı', c('Düz cavab'), c('Bal'), c('Qiymət')],
+        [c('№'), 'Şagirdin adı və soyadı', c('Düz cavab'), c(dim ? 'DİM balı' : 'Bal'), c(dim ? 'Səhv' : 'Qiymət')],
         ...rows.map((row, index) => {
           const ok = isFinal(row);
           return [
@@ -156,7 +167,7 @@ export function buildExamResultsDocx({ results, rows, sinif, teacher }: ExamDocI
             row.name,
             c(ok ? `${row.correctCount} / ${row.questionCount}` : '—'),
             c(statusText(row)),
-            ok ? { t: mark(row), b: true, c: true } : c('—'),
+            ok ? { t: dim ? (row.wrongCount ?? 0) : mark(row), b: true, c: true } : c('—'),
           ];
         }),
       ],
