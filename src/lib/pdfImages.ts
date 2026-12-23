@@ -45,6 +45,7 @@ export const pdfToImages = (
   file: Blob,
   max: number,
   confirmPages: (total: number) => boolean,
+  side = PAGE_SIDE,
 ): Promise<Blob[] | null> =>
   withPdf(file, async (pdf) => {
     if (pdf.numPages > max && !confirmPages(pdf.numPages)) return null;
@@ -52,7 +53,7 @@ export const pdfToImages = (
     for (let number = 1; number <= Math.min(pdf.numPages, max); number += 1) {
       const page = await pdf.getPage(number);
       const size = page.getViewport({ scale: 1 });
-      const viewport = page.getViewport({ scale: PAGE_SIDE / Math.max(size.width, size.height) });
+      const viewport = page.getViewport({ scale: side / Math.max(size.width, size.height) });
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(viewport.width);
       canvas.height = Math.round(viewport.height);

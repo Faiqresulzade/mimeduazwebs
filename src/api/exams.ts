@@ -67,6 +67,7 @@ export const examsApi = {
     const form = new FormData();
     images.forEach((image, index) => form.append('images', image, `sehife-${index + 1}.jpg`));
     if (text) form.append('text', text);
+    form.append('written', 'true');
     const { data } = await api.post<ExamImport>('/exams/ai/import', form, { timeout: 200_000 });
     return data;
   },
@@ -93,6 +94,15 @@ export const examsApi = {
 
   async classAttempt(attemptId: string) {
     const { data } = await api.get<ExamResult>(`/exams/class-attempts/${attemptId}`);
+    return data;
+  },
+
+  /** Yazılı cavablara bal; bal `null` olsa, yoxlanmamış sayılır. */
+  async grade(kind: 'sinif' | 'sayt', attemptId: string, grades: { questionId: string; points: number | null }[]) {
+    const { data } = await api.put<ExamResult>(
+      `/exams/${kind === 'sinif' ? 'class-attempts' : 'attempts'}/${attemptId}/grades`,
+      { grades },
+    );
     return data;
   },
 
@@ -138,6 +148,21 @@ export const examsApi = {
     return data;
   },
 
+  /* Yazılı cavabın şəkilləri: açıq ünvanı yoxdur, girişlə oxunur. */
+  async addPhoto(attemptId: string, questionId: string, image: Blob) {
+    const { data } = await api.post<{ id: string }>(`/exams/attempts/${attemptId}/questions/${questionId}/photos`, photoForm(image));
+    return data.id;
+  },
+
+  async removePhoto(attemptId: string, photoId: string) {
+    await api.delete(`/exams/attempts/${attemptId}/photos/${photoId}`);
+  },
+
+  async answerPhoto(photoId: string) {
+    const { data } = await api.get<Blob>(`/exams/answer-photos/${photoId}`, { responseType: 'blob' });
+    return data;
+  },
+
   async result(attemptId: string) {
     const { data } = await api.get<ExamResult>(`/exams/attempts/${attemptId}`);
     return data;
@@ -148,6 +173,12 @@ export const examsApi = {
     return data;
   },
 };
+
+function photoForm(image: Blob) {
+  const form = new FormData();
+  form.append('file', image, 'cavab.jpg');
+  return form;
+}
 
 const toAnswer = (questionId: string, value: number | string | undefined): ExamAnswer =>
   typeof value === 'string'
@@ -178,6 +209,23 @@ export const classExamsApi = {
   /** Aralıq saxlama — internet kəsilsə cavab itmir. */
   async save(token: string, answers: ExamAnswers) {
     await api.put(`/class-exams/attempts/${token}/answers`, answerPayload(answers));
+  },
+
+  async addPhoto(token: string, questionId: string, image: Blob) {
+    const { data } = await api.post<{ id: string }>(
+      `/class-exams/attempts/${token}/questions/${questionId}/photos`,
+      photoForm(image),
+    );
+    return data.id;
+  },
+
+  async removePhoto(token: string, photoId: string) {
+    await api.delete(`/class-exams/attempts/${token}/photos/${photoId}`);
+  },
+
+  async photo(token: string, photoId: string) {
+    const { data } = await api.get<Blob>(`/class-exams/attempts/${token}/photos/${photoId}`, { responseType: 'blob' });
+    return data;
   },
 
   async submit(token: string, answers: ExamAnswers) {

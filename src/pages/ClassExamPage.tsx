@@ -4,6 +4,7 @@ import { classExamsApi } from '../api';
 import { ApiError } from '../api/client';
 import { apiErrorMessage } from '../hooks/useApiError';
 import { formatCountdown, useExamCountdown } from '../hooks/useExamCountdown';
+import { AnswerPhotos } from '../components/exams/AnswerPhotos';
 import { ExamQuestionCard } from '../components/exams/ExamQuestionCard';
 import { ExamReview } from '../components/exams/ExamReview';
 import { Button } from '../components/ui/Button';
@@ -139,11 +140,27 @@ function ClassExamRoom({ code }: { code: string }) {
           <p className="text-sm text-brand-muted">
             {attempt.studentName} · {attempt.className}
           </p>
-          <p className="mt-3 font-heading text-6xl font-bold text-brand-navy">{finish.scorePercent}%</p>
-          <p className="mt-2 text-base text-brand-slate">
-            {finish.questionCount} sualdan {finish.correctCount} düz cavab
-          </p>
-          <p className="mt-4 text-sm text-brand-muted">Nəticən müəlliminə göndərildi.</p>
+          {finish.pendingCount ? (
+            <>
+              <p className="mt-3 font-heading text-2xl font-bold text-brand-navy">Cavabların göndərildi</p>
+              <p className="mt-2 text-base text-brand-slate">
+                {finish.pendingCount} yazılı cavabını müəllim yoxlayacaq. Yekun balın ondan sonra bu səhifədə görünəcək.
+              </p>
+              <div className="mt-4">
+                <Button variant="secondary" onClick={load}>
+                  Balımı yoxla
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="mt-3 font-heading text-6xl font-bold text-brand-navy">{finish.scorePercent}%</p>
+              <p className="mt-2 text-base text-brand-slate">
+                {finish.questionCount} sualdan {finish.correctCount} düz cavab
+              </p>
+              <p className="mt-4 text-sm text-brand-muted">Nəticən müəlliminə göndərildi.</p>
+            </>
+          )}
           <div className="mt-5">
             <Button
               variant="secondary"
@@ -161,7 +178,11 @@ function ClassExamRoom({ code }: { code: string }) {
         {finish.review && (
           <div className="mt-8">
             <h2 className="mb-4 font-heading text-xl font-bold text-brand-navy">Cavabların</h2>
-            <ExamReview sections={finish.review.sections} pickLabel="Sənin cavabın" />
+            <ExamReview
+              sections={finish.review.sections}
+              pickLabel="Sənin cavabın"
+              loadPhoto={(photoId) => classExamsApi.photo(attempt.token, photoId)}
+            />
           </div>
         )}
       </div>
@@ -224,6 +245,12 @@ function ClassExamRoom({ code }: { code: string }) {
 function Run({ attempt, onFinish }: { attempt: ClassAttempt; onFinish: (attempt: ClassAttempt) => void }) {
   const run = attempt.run!;
   const [answers, setAnswers] = useState<ExamAnswers>({ ...attempt.savedAnswers, ...attempt.savedTexts });
+  const [photos, setPhotos] = useState<Record<string, string[]>>(() =>
+    Object.fromEntries(
+      run.sections.flatMap((section) => section.questions.map((question) => [question.id, question.photos ?? []])),
+    ),
+  );
+  const [uploading, setUploading] = useState(0);
   const [offline, setOffline] = useState(false);
   const [sending, setSending] = useState(false);
   const latest = useRef(answers);
@@ -279,7 +306,9 @@ function Run({ attempt, onFinish }: { attempt: ClassAttempt; onFinish: (attempt:
   }, [attempt.token, onFinish]);
 
   const remaining = useExamCountdown(run.remainingSeconds, submit);
-  const answered = Object.values(answers).filter((value) => value !== '').length;
+  const answered = run.sections
+    .flatMap((section) => section.questions)
+    .filter(({ id }) => (answers[id] !== undefined && answers[id] !== '') || photos[id]?.length).length;
   const urgent = remaining <= 60;
   let number = 0;
 
@@ -336,6 +365,22 @@ function Run({ attempt, onFinish }: { attempt: ClassAttempt; onFinish: (attempt:
                   imageUrl={question.imageUrl}
                   options={question.options}
                   selectedIndex={typeof answers[question.id] === 'number' ? Number(answers[question.id]) : null}
+                  hasPhotos={Boolean(photos[question.id]?.length)}
+                  photos={
+                    question.kind === 'Written' ? (
+                      <AnswerPhotos
+                        ids={photos[question.id] ?? []}
+                        load={(photoId) => classExamsApi.photo(attempt.token, photoId)}
+                        edit={{
+                          add: (image) => classExamsApi.addPhoto(attempt.token, question.id, image),
+                          remove: (photoId) => classExamsApi.removePhoto(attempt.token, photoId),
+                          onChange: (ids) => setPhotos((current) => ({ ...current, [question.id]: ids })),
+                          onBusy: (busy) => setUploading((count) => count + (busy ? 1 : -1)),
+                          disabled: sending,
+                        }}
+                      />
+                    ) : undefined
+                  }
                   disabled={sending}
                   onSelect={(index) => setAnswer(question.id, index)}
                   open={{
@@ -343,6 +388,7 @@ function Run({ attempt, onFinish }: { attempt: ClassAttempt; onFinish: (attempt:
                     hint: question.answerHint,
                     orderMatters: question.orderMatters,
                     matchKeys: question.matchKeys,
+                    maxPoints: question.maxPoints,
                     text: typeof answers[question.id] === 'string' ? String(answers[question.id]) : '',
                     onChange: (text) => setAnswer(question.id, text),
                   }}
@@ -354,8 +400,8 @@ function Run({ attempt, onFinish }: { attempt: ClassAttempt; onFinish: (attempt:
       </div>
 
       <div className="mt-8">
-        <Button fullWidth disabled={sending} onClick={finish}>
-          {sending ? 'Göndərilir…' : 'Bitir'}
+        <Button fullWidth disabled={sending || uploading > 0} onClick={finish}>
+          {uploading > 0 ? 'Şəkil yüklənir…' : sending ? 'Göndərilir…' : 'Bitir'}
         </Button>
       </div>
     </div>

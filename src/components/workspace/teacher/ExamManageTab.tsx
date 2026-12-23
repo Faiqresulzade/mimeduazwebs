@@ -9,6 +9,7 @@ import {
   buildExamResultsDocx,
   buildExamXlsx,
   byName as sortByName,
+  isFinal,
   minutes,
   questionPercent,
   statusText,
@@ -133,7 +134,10 @@ export default function ExamManageTab() {
     ? exam.status !== 'Rejected' && !exam.trainingId
     : exam.status === 'Approved' && !exam.isPaid;
   const done = rows.filter((row) => row.status === 'Submitted');
-  const average = done.length ? Math.round(done.reduce((sum, row) => sum + row.scorePercent, 0) / done.length) : null;
+  const final = done.filter(isFinal);
+  const toCheck = done.filter((row) => !isFinal(row));
+  const average = final.length ? Math.round(final.reduce((sum, row) => sum + row.scorePercent, 0) / final.length) : null;
+  const answersLink = (row: ExamResultRow) => `/panel/sinaqlarim/${id}/cavab/${row.classId ? 'sinif' : 'sayt'}/${row.id}`;
   const hasAccounts = results.rows.some((row) => row.classId === null);
   const isClass = Boolean(group && group !== ACCOUNTS);
 
@@ -307,6 +311,17 @@ export default function ExamManageTab() {
                   <StatCard label="Keçib" value={String(done.filter((row) => row.passed).length)} />
                 </div>
 
+                {toCheck.length > 0 && (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-paid-text bg-paid-bg px-4 py-3">
+                    <p className="text-sm font-semibold text-paid-text">
+                      {toCheck.length} nəfərin yazılı cavabı yoxlanmayıb. Bal verəndən sonra yekun nəticə çıxacaq.
+                    </p>
+                    <Link to={answersLink(toCheck[0])}>
+                      <Button size="sm">Yoxlamağa başla</Button>
+                    </Link>
+                  </div>
+                )}
+
                 <div className="mt-4 flex justify-end">
                   <button
                     type="button"
@@ -332,7 +347,7 @@ export default function ExamManageTab() {
                       </div>
                       <span
                         className={`font-heading text-lg font-bold ${
-                          row.status !== 'Submitted'
+                          !isFinal(row)
                             ? '!text-sm text-brand-faint'
                             : row.passed
                               ? 'text-free-text'
@@ -342,9 +357,9 @@ export default function ExamManageTab() {
                         {statusText(row)}
                       </span>
                       {row.status !== 'InProgress' && (
-                        <Link to={`/panel/sinaqlarim/${id}/cavab/${row.classId ? 'sinif' : 'sayt'}/${row.id}`}>
-                          <Button size="sm" variant="secondary">
-                            Cavablar
+                        <Link to={answersLink(row)}>
+                          <Button size="sm" variant={row.pendingCount ? 'primary' : 'secondary'}>
+                            {row.pendingCount ? 'Yoxla' : 'Cavablar'}
                           </Button>
                         </Link>
                       )}
@@ -370,7 +385,7 @@ export default function ExamManageTab() {
           <p className="mt-1 text-sm text-brand-muted">Düz cavab verənlərin faizi. Aşağı faiz — mövzunu təkrar edin.</p>
           <ol className="card mt-3 space-y-4">
             {results.questions.map((question, index) => {
-              const percent = questionPercent(rows, index, question.correctOptionIndex) ?? 0;
+              const percent = questionPercent(rows, index, question);
               return (
                 <li key={index}>
                   <div className="flex items-start justify-between gap-3 text-sm">
@@ -384,10 +399,12 @@ export default function ExamManageTab() {
                         )
                       )}
                     </span>
-                    <strong className={percent < 50 ? 'text-danger-text' : 'text-brand-navy'}>{percent}%</strong>
+                    <strong className={percent !== null && percent < 50 ? 'text-danger-text' : 'text-brand-navy'}>
+                      {percent === null ? 'yoxlanmayıb' : `${percent}%`}
+                    </strong>
                   </div>
                   <div className="mt-1.5">
-                    <ProgressBar value={percent} />
+                    <ProgressBar value={percent ?? 0} />
                   </div>
                 </li>
               );

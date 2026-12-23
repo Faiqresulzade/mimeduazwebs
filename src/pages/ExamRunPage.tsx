@@ -4,6 +4,7 @@ import { examsApi } from '../api';
 import { apiErrorMessage } from '../hooks/useApiError';
 import { useToast } from '../hooks/useToast';
 import { formatCountdown, useExamCountdown } from '../hooks/useExamCountdown';
+import { AnswerPhotos } from '../components/exams/AnswerPhotos';
 import { ExamQuestionCard } from '../components/exams/ExamQuestionCard';
 import { Button } from '../components/ui/Button';
 import { ErrorNote } from '../components/ui/ErrorNote';
@@ -23,6 +24,8 @@ export default function ExamRunPage() {
 
   const [run, setRun] = useState<ExamRun | null>(null);
   const [answers, setAnswers] = useState<ExamAnswers>({});
+  const [photos, setPhotos] = useState<Record<string, string[]>>({});
+  const [uploading, setUploading] = useState(0);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +38,16 @@ export default function ExamRunPage() {
     // `start` idempotentdir — səhifə yenilənsə eyni cəhd qayıdır, vaxt sıfırlanmır.
     examsApi
       .start(id)
-      .then((data) => !cancelled && setRun(data))
+      .then((data) => {
+        if (cancelled) return;
+        setRun(data);
+        // Səhifə yenilənibsə, yüklənmiş şəkillər yerində qalır.
+        setPhotos(
+          Object.fromEntries(
+            data.sections.flatMap((section) => section.questions.map((question) => [question.id, question.photos ?? []])),
+          ),
+        );
+      })
       .catch((err) => !cancelled && setError(apiErrorMessage(err, 'Sınaq açılmadı.')))
       .finally(() => !cancelled && setLoading(false));
 
@@ -86,7 +98,9 @@ export default function ExamRunPage() {
     );
   }
 
-  const answeredCount = Object.values(answers).filter((value) => value !== '').length;
+  const answeredCount = run.sections
+    .flatMap((section) => section.questions)
+    .filter(({ id: key }) => (answers[key] !== undefined && answers[key] !== '') || photos[key]?.length).length;
   const urgent = remaining <= WARNING_SECONDS;
   let questionNumber = 0;
 
@@ -151,9 +165,26 @@ export default function ExamRunPage() {
                           hint: question.answerHint,
                           orderMatters: question.orderMatters,
                           matchKeys: question.matchKeys,
+                    maxPoints: question.maxPoints,
                           text: textOf(answers[question.id]),
                           onChange: (text) => setAnswers((current) => ({ ...current, [question.id]: text })),
                         }}
+                  hasPhotos={Boolean(photos[question.id]?.length)}
+                  photos={
+                    question.kind === 'Written' ? (
+                      <AnswerPhotos
+                        ids={photos[question.id] ?? []}
+                        load={examsApi.answerPhoto}
+                        edit={{
+                          add: (image) => examsApi.addPhoto(run.attemptId, question.id, image),
+                          remove: (photoId) => examsApi.removePhoto(run.attemptId, photoId),
+                          onChange: (ids) => setPhotos((current) => ({ ...current, [question.id]: ids })),
+                          onBusy: (busy) => setUploading((count) => count + (busy ? 1 : -1)),
+                          disabled: submitting,
+                        }}
+                      />
+                    ) : undefined
+                  }
                         disabled={submitting}
                         onSelect={(optionIndex) =>
                           setAnswers((current) => ({
@@ -170,8 +201,8 @@ export default function ExamRunPage() {
       </div>
 
       <div className="sticky bottom-4 mt-8">
-        <Button fullWidth disabled={submitting} onClick={() => submit(false)}>
-          {submitting ? 'Göndərilir…' : 'Sınağı bitir və təqdim et'}
+        <Button fullWidth disabled={submitting || uploading > 0} onClick={() => submit(false)}>
+          {uploading > 0 ? 'Şəkil yüklənir…' : submitting ? 'Göndərilir…' : 'Sınağı bitir və təqdim et'}
         </Button>
         {answeredCount < run.questionCount && (
           <p className="mt-2 text-center text-xs text-brand-faint">

@@ -9,6 +9,7 @@ import { Button } from '../components/ui/Button';
 import { ErrorNote } from '../components/ui/ErrorNote';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { Spinner } from '../components/ui/Spinner';
+import { formatPoints } from '../lib/openAnswer';
 import { formatDateTime } from '../lib/format';
 import { formatCountdown } from '../hooks/useExamCountdown';
 import type { ExamResult } from '../types';
@@ -46,6 +47,8 @@ export default function ExamResultPage() {
   }
 
   const expired = result.status === 'Expired';
+  /** Yazılı cavab yoxlanmayıbsa bal yekun deyil. */
+  const pending = !expired && Boolean(result.pendingCount);
 
   return (
     <div className="page max-w-3xl">
@@ -65,7 +68,7 @@ export default function ExamResultPage() {
           <div>
             <p
               className={`font-heading text-4xl font-bold ${
-                result.passed ? 'text-free-text' : 'text-danger-text'
+                pending ? 'text-brand-navy' : result.passed ? 'text-free-text' : 'text-danger-text'
               }`}
             >
               {result.scorePercent}%
@@ -74,9 +77,20 @@ export default function ExamResultPage() {
               {result.correctCount} / {result.questionCount} doğru cavab · keçid balı{' '}
               {result.passPercent}%
             </p>
+            {Boolean(result.maxPoints) && result.maxPoints !== result.questionCount && (
+              <p className="mt-1 text-sm font-semibold text-brand-navy">
+                {formatPoints(result.points ?? 0)} / {result.maxPoints} bal
+              </p>
+            )}
+            {pending && (
+              <p className="mt-2 text-sm font-medium text-brand-slate">
+                Bu, hələlik nəticədir: {result.pendingCount} yazılı cavabınızı müəllim yoxlayacaq. Yoxlanandan sonra sayt
+                bildirişi gələcək.
+              </p>
+            )}
           </div>
-          <StatusBadge tone={result.passed ? 'free' : 'danger'}>
-            {expired ? 'Vaxt bitdi' : result.passed ? 'Keçdiniz' : 'Keçmədiniz'}
+          <StatusBadge tone={pending ? 'info' : result.passed ? 'free' : 'danger'}>
+            {pending ? 'Yoxlanılır' : expired ? 'Vaxt bitdi' : result.passed ? 'Keçdiniz' : 'Keçmədiniz'}
           </StatusBadge>
         </div>
 

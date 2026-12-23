@@ -1,13 +1,22 @@
 import type { ExamResultRow, ExamResults } from '../types';
 import { formatDate } from './format';
-import { isOpen } from './openAnswer';
+import { isOpen, isWritten } from './openAnswer';
 import { grade } from './ksqAnalysis';
 import { colName, packDocx, packSheet, wp, wtable, type Cell } from './ksqExport';
 
 const LETTERS = 'ABCDEFGHIJ';
 
+/** Bitirib və bütün yazılı cavabları yoxlanıb — balı yekundur. */
+export const isFinal = (row: ExamResultRow) => row.status === 'Submitted' && !row.pendingCount;
+
 export const statusText = (row: ExamResultRow) =>
-  row.status === 'InProgress' ? 'İşləyir' : row.status === 'Expired' ? 'Vaxtı bitib' : `${row.scorePercent}%`;
+  row.status === 'InProgress'
+    ? 'İşləyir'
+    : row.status === 'Expired'
+      ? 'Vaxtı bitib'
+      : row.pendingCount
+        ? 'Yoxlanmayıb'
+        : `${row.scorePercent}%`;
 
 /** Qiymət KSQ-dakı şkala ilədir: 0–30% → 2, 31–60% → 3, 61–80% → 4, 81–100% → 5. */
 const mark = (row: ExamResultRow) => grade({ bal: row.scorePercent, max: 100 });
@@ -17,11 +26,16 @@ export const byName = (a: ExamResultRow, b: ExamResultRow) => a.name.localeCompa
 
 export const minutes = (seconds: number) => Math.max(1, Math.round(seconds / 60));
 
-/** Sualı düz cavablandıranların faizi — yalnız bitirənlər üzrə. */
-export function questionPercent(rows: ExamResultRow[], index: number, correct: number) {
+/** Sualı düz cavablandıranların faizi — yalnız bitirənlər üzrə. Yazılı sualda yığılan balın orta faizi. */
+export function questionPercent(rows: ExamResultRow[], index: number, question: ExamResults['questions'][number]) {
   const done = rows.filter((row) => row.status === 'Submitted');
+  if (isWritten(question.kind)) {
+    const points = done.map((row) => row.points?.[index]).filter((value): value is number => typeof value === 'number');
+    if (points.length === 0) return null;
+    return Math.round((points.reduce((a, b) => a + b, 0) * 100) / (points.length * (question.maxPoints ?? 1)));
+  }
   if (done.length === 0) return null;
-  return Math.round((done.filter((row) => row.answers[index] === correct).length * 100) / done.length);
+  return Math.round((done.filter((row) => row.answers[index] === question.correctOptionIndex).length * 100) / done.length);
 }
 
 /** Nəticələr cədvəli: hər şagirdin hər sualda seçdiyi hərf, düz (yaşıl) və səhv (qırmızı). */
@@ -37,23 +51,30 @@ export function buildExamXlsx(results: ExamResults, rows: ExamResultRow[], title
     { v: 'Düzgün cavab', st: 7 },
     ...Array.from({ length: first - 2 }, () => ({ v: '', st: 6 })),
     ...results.questions.map((question) => ({
-      v: isOpen(question.kind) ? (question.correctAnswer ?? '') : (LETTERS[question.correctOptionIndex] ?? ''),
+      v: isWritten(question.kind) ? `ən çox ${question.maxPoints} bal` : isOpen(question.kind) ? (question.correctAnswer ?? '') : (LETTERS[question.correctOptionIndex] ?? ''),
       st: 6,
     })),
   ]);
 
   rows.forEach((row, index) => {
     const done = row.status === 'Submitted';
+    const final = isFinal(row);
     sheet.push([
       { v: index + 1, st: 2 },
       { v: row.name, st: 3 },
       { v: row.className ?? 'sayt', st: 2 },
-      { v: done ? row.scorePercent : statusText(row), st: 8 },
-      { v: done ? mark(row) : '', st: 8 },
+      { v: final ? row.scorePercent : statusText(row), st: 8 },
+      { v: final ? mark(row) : '', st: 8 },
       { v: done ? row.correctCount : '', st: 2 },
       { v: done ? minutes(row.elapsedSeconds) : '', st: 2 },
       ...results.questions.map((question, i) => {
         const picked = row.answers[i];
+        if (isWritten(question.kind)) {
+          const points = row.points?.[i];
+          return typeof points === 'number' && done
+            ? { v: points, st: points === question.maxPoints ? 4 : 5 }
+            : { v: done ? 'yoxlanmayıb' : '–', st: 2 };
+        }
         const given = isOpen(question.kind) ? row.texts?.[i] : LETTERS[picked];
         return { v: picked >= 0 ? (given ?? '') : '–', st: picked === question.correctOptionIndex ? 4 : 5 };
       }),
@@ -65,7 +86,7 @@ export function buildExamXlsx(results: ExamResults, rows: ExamResultRow[], title
     { v: 'Düz cavab verənlər (%)', st: 7 },
     ...Array.from({ length: first - 2 }, () => ({ v: '', st: 6 })),
     ...results.questions.map((question, i) => ({
-      v: questionPercent(rows, i, question.correctOptionIndex) ?? '',
+      v: questionPercent(rows, i, question) ?? '',
       st: 6,
     })),
   ]);
@@ -80,7 +101,7 @@ export function buildExamXlsx(results: ExamResults, rows: ExamResultRow[], title
       '<col min="3" max="7" width="9" customWidth="1"/>',
       ...results.questions.map(
         (question, i) =>
-          `<col min="${first + 1 + i}" max="${first + 1 + i}" width="${isOpen(question.kind) ? 16 : 5}" customWidth="1"/>`,
+          `<col min="${first + 1 + i}" max="${first + 1 + i}" width="${isOpen(question.kind) || isWritten(question.kind) ? 16 : 5}" customWidth="1"/>`,
       ),
     ].join(''),
     xSplit: 2,
@@ -98,7 +119,7 @@ interface ExamDocInput {
 
 /** Bir sinfin nəticəsi Word-də: ümumi göstəricilər, şagirdlər və suallar üzrə cədvəl. */
 export function buildExamResultsDocx({ results, rows, sinif, teacher }: ExamDocInput): Promise<Blob> {
-  const done = rows.filter((row) => row.status === 'Submitted');
+  const done = rows.filter(isFinal);
   const average = done.length ? Math.round(done.reduce((a, row) => a + row.scorePercent, 0) / done.length) : 0;
   const marks = done.map(mark);
   const share = (from: number) =>
@@ -119,7 +140,7 @@ export function buildExamResultsDocx({ results, rows, sinif, teacher }: ExamDocI
           { t: `Müəllim: ${teacher}`, b: true },
           { t: `Sual sayı: ${results.questionCount}`, b: true },
         ],
-        [`Bitirən şagird: ${done.length}`, `Orta bal: ${done.length ? `${average}%` : '—'}`],
+        [`Bitirən şagird: ${rows.filter((row) => row.status === 'Submitted').length}`, `Orta bal: ${done.length ? `${average}%` : '—'}`],
         [`Müvəffəqiyyət (3, 4, 5): ${share(3)}`, `Keyfiyyət (4 və 5): ${share(4)}`],
       ],
       [4800, 4800],
@@ -129,7 +150,7 @@ export function buildExamResultsDocx({ results, rows, sinif, teacher }: ExamDocI
       [
         [c('№'), 'Şagirdin adı və soyadı', c('Düz cavab'), c('Bal'), c('Qiymət')],
         ...rows.map((row, index) => {
-          const ok = row.status === 'Submitted';
+          const ok = isFinal(row);
           return [
             c(index + 1),
             row.name,
@@ -145,14 +166,14 @@ export function buildExamResultsDocx({ results, rows, sinif, teacher }: ExamDocI
       ? wp('Suallar üzrə', { b: true, sz: 24, before: 120, after: 80 }) +
         wtable(
           [
-            [c('Sual №'), c('Düz cavab verən'), c('Səhv və ya cavabsız'), c('Uğur faizi')],
+            [c('Sual №'), c('Tam düz cavab'), c('Səhv, natamam, boş'), c('Uğur faizi')],
             ...results.questions.map((question, i) => {
               const right = done.filter((row) => row.answers[i] === question.correctOptionIndex).length;
               return [
                 c(i + 1),
                 c(right),
                 c(done.length - right),
-                c(`${questionPercent(rows, i, question.correctOptionIndex) ?? 0}%`),
+                c(`${questionPercent(done, i, question) ?? 0}%`),
               ];
             }),
           ],

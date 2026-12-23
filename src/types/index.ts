@@ -751,9 +751,10 @@ export interface ExamDetail extends Exam {
   authorVerified?: boolean;
 }
 
-/** Sualın tipi (DİM formatı). Açıq tipləri də sistem yoxlayır. */
-export type ExamQuestionKind = 'Closed' | 'Number' | 'Choice' | 'Match';
-export type OpenQuestionKind = Exclude<ExamQuestionKind, 'Closed'>;
+/** Sualın tipi (DİM formatı). `Written`-dən başqa hamısını sistem yoxlayır; `Written`-ə balı müəllim verir. */
+export type ExamQuestionKind = 'Closed' | 'Number' | 'Choice' | 'Match' | 'Written';
+/** Cavabı kodla yazılan və sistemin yoxladığı tiplər. */
+export type OpenQuestionKind = Exclude<ExamQuestionKind, 'Closed' | 'Written'>;
 
 export interface OpenQuestionFields {
   kind?: ExamQuestionKind;
@@ -762,6 +763,8 @@ export interface OpenQuestionFields {
   answerHint?: string | null;
   /** Yalnız «Seçim»: ardıcıllıq vacibdir. */
   orderMatters?: boolean;
+  /** Sualın balı; müəllim bal təyin etməyibsə 1. */
+  points?: number;
 }
 
 export interface ExamQuestionInput extends OpenQuestionFields {
@@ -819,6 +822,9 @@ export interface ExamRunQuestion {
   orderMatters?: boolean;
   /** Uyğunluqda sol bəndlər — hərəsi üçün bir xana. */
   matchKeys?: string[] | null;
+  maxPoints?: number;
+  /** Yazılı cavaba yüklənmiş şəkillər. */
+  photos?: string[] | null;
 }
 
 export interface ExamRunSection {
@@ -864,6 +870,10 @@ export interface ExamResultQuestion {
   kind?: ExamQuestionKind;
   answerText?: string | null;
   correctAnswer?: string | null;
+  /** Qazanılan bal; null — müəllim hələ yoxlamayıb. */
+  points?: number | null;
+  maxPoints?: number;
+  photos?: string[] | null;
 }
 
 export interface ExamResultSection {
@@ -892,6 +902,10 @@ export interface ExamResult {
   certificateCode: string | null;
   trainingId?: string | null;
   retryAt?: string | null;
+  /** 0-dan böyükdürsə bal yekun deyil: müəllim bu qədər yazılı cavabı yoxlamayıb. */
+  pendingCount?: number;
+  points?: number;
+  maxPoints?: number;
 }
 
 /* --- Müəllim: redaktə, siniflər, nəticələr --- */
@@ -958,6 +972,10 @@ export interface ExamResultRow {
   answers: number[];
   /** Açıq suallarda yazılan cavab; açıq sual yoxdursa null. */
   texts?: string[] | null;
+  /** Yoxlanmamış yazılı cavabların sayı. */
+  pendingCount?: number;
+  /** Yazılı sual varsa hər sualdan qazanılan bal (null — yoxlanmayıb). */
+  points?: (number | null)[] | null;
 }
 
 export interface ExamResults {
@@ -973,6 +991,7 @@ export interface ExamResults {
     correctOptionIndex: number;
     kind?: ExamQuestionKind;
     correctAnswer?: string | null;
+    maxPoints?: number;
   }[];
   classes: ExamClass[];
 }
@@ -1003,6 +1022,7 @@ export interface ClassAttempt {
     questionCount: number;
     /** Müəllim icazə veribsə doludur. */
     review: ExamResult | null;
+    pendingCount?: number;
   } | null;
 }
 
@@ -1019,6 +1039,7 @@ export interface ExamAttemptSummary {
   expiresAt: string;
   submittedAt: string | null;
   certificateCode: string | null;
+  pendingCount?: number;
 }
 
 export interface ExamQuery {
@@ -1349,9 +1370,23 @@ export interface ExamImport {
     kind?: ExamQuestionKind;
     correctAnswer?: string | null;
     orderMatters?: boolean;
+    /** Word faylındakı cədvəl: [CƏDVƏL n]. */
+    tableNo?: number | null;
+    /** Cədvəlin və ya qrafikin səhifə şəklindəki yeri. */
+    area?: ExamImportArea | null;
+    points?: number | null;
   }[];
   skippedOpen: number;
   note: string;
+}
+
+/** Səhifədəki sahə: `page` 1-dən, koordinatlar 0–1000. */
+export interface ExamImportArea {
+  page: number;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
 }
 
 /* ---------- AI limitləri və xərci ---------- */

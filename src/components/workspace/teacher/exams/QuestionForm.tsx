@@ -7,6 +7,7 @@ import {
   answerError,
   defaultHint,
   isOpen,
+  isWritten,
   KIND_LABELS,
   parseMatch,
   revealsAnswer,
@@ -19,7 +20,8 @@ import { ErrorNote } from '../../../ui/ErrorNote';
 import { Input } from '../../../ui/Input';
 import { MathText } from '../../../ui/MathText';
 import { Textarea } from '../../../ui/Textarea';
-import { letter, type QuestionContent } from './draft';
+import { DEFAULT_POINTS, letter, type QuestionContent } from './draft';
+import { PointsSelect } from './PointsSelect';
 import { useFormulaTools } from './useFormulaTools';
 
 const MAX_IMAGE_MB = 5;
@@ -33,6 +35,7 @@ const EMPTY = {
   answer: '',
   hint: '',
   orderMatters: false,
+  points: DEFAULT_POINTS,
 };
 
 const KINDS: { kind: ExamQuestionKind; info: string; placeholder: string }[] = [
@@ -52,6 +55,11 @@ const KINDS: { kind: ExamQuestionKind; info: string; placeholder: string }[] = [
     info: 'Şagird hər rəqəmin yanına uyğun hərfləri yazır. Hər iki sütunu sualda yazın.',
     placeholder: 'Uyğunluğu müəyyən edin:\n1. Oksid\n2. Turşu\na) HCl\nb) CO2',
   },
+  {
+    kind: 'Written',
+    info: 'Şagird cavabını yazır və ya dəftərdə yazıb şəklini yükləyir. Siz oxuyub balını verirsiniz, nəticə özü hesablanır. Situasiya, izah və həll sualları üçündür.',
+    placeholder: 'Situasiyanı və sualı yazın.',
+  },
 ];
 
 interface Props {
@@ -62,9 +70,11 @@ interface Props {
   onCancelEdit: () => void;
   /** Yarımçıq sual varmı — sınaq saxlanmazdan əvvəl xəbərdarlıq üçün. */
   onDirtyChange: (dirty: boolean) => void;
+  /** Təlim imtahanında nəticə dərhal çıxır — yazılı sual olmur. */
+  allowWritten?: boolean;
 }
 
-export function QuestionForm({ title, editing, onSave, onCancelEdit, onDirtyChange }: Props) {
+export function QuestionForm({ title, editing, onSave, onCancelEdit, onDirtyChange, allowWritten = true }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const tools = useFormulaTools();
   const [state, setState] = useState(EMPTY);
@@ -85,6 +95,7 @@ export function QuestionForm({ title, editing, onSave, onCancelEdit, onDirtyChan
             answer: editing.correctAnswer ?? '',
             hint: editing.answerHint ?? '',
             orderMatters: Boolean(editing.orderMatters),
+            points: isWritten(editing.kind) ? (editing.points ?? DEFAULT_POINTS) : DEFAULT_POINTS,
           }
         : EMPTY,
     );
@@ -123,6 +134,18 @@ export function QuestionForm({ title, editing, onSave, onCancelEdit, onDirtyChan
     // Klaviatura açıqkən «Əlavə et» basılarsa sahədən çıxış hadisəsi gecikə bilər.
     const text = tools.convert('question', state.text.trim());
     if (!text && !state.image) return setError('Sualı yazın və ya şəkil əlavə edin.');
+    if (isWritten(state.kind)) {
+      onSave({
+        questionText: text,
+        image: state.image,
+        options: [],
+        correctOptionIndex: -1,
+        kind: 'Written',
+        correctAnswer: tools.convert('sample', state.answer.trim()) || null,
+        points: state.points,
+      });
+      return clear(state.kind);
+    }
     if (isOpen(state.kind)) {
       const problem = answerError(state.kind, state.answer);
       if (problem) return setError(problem);
@@ -167,8 +190,9 @@ export function QuestionForm({ title, editing, onSave, onCancelEdit, onDirtyChan
 
   const info = KINDS.find((item) => item.kind === state.kind)!;
   const openKind = isOpen(state.kind) ? state.kind : null;
+  const written = isWritten(state.kind);
 
-  const preview = [state.text, ...(openKind ? [] : state.options)].some((value) => value.includes('$'));
+  const preview = [state.text, ...(written ? [state.answer] : openKind ? [] : state.options)].some((value) => value.includes('$'));
 
   return (
     <div className="card space-y-4" id="sual-formasi">
@@ -176,7 +200,7 @@ export function QuestionForm({ title, editing, onSave, onCancelEdit, onDirtyChan
 
       <div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Sualın tipi">
-          {KINDS.map((item) => (
+          {KINDS.filter((item) => allowWritten || item.kind !== 'Written').map((item) => (
             <Chip
               key={item.kind}
               active={item.kind === state.kind}
@@ -194,7 +218,7 @@ export function QuestionForm({ title, editing, onSave, onCancelEdit, onDirtyChan
       <Textarea
         name="questionText"
         label="Sual"
-        rows={openKind === 'Choice' || openKind === 'Match' ? 6 : 3}
+        rows={openKind === 'Choice' || openKind === 'Match' || written ? 6 : 3}
         maxLength={2000}
         {...tools.bind('question', state.text, (text) => setState((current) => ({ ...current, text })))}
         placeholder={info.placeholder}
@@ -275,7 +299,25 @@ export function QuestionForm({ title, editing, onSave, onCancelEdit, onDirtyChan
         </div>
       )}
 
-      {!openKind && (
+      {written && (
+        <div className="space-y-4">
+          <PointsSelect
+            label="Ən yüksək bal:"
+            value={state.points}
+            onChange={(points) => setState((current) => ({ ...current, points }))}
+          />
+          <Textarea
+            name="sampleAnswer"
+            label="Nümunə cavab və ya meyar (istəyə bağlı)"
+            rows={4}
+            maxLength={2000}
+            {...tools.bind('sample', state.answer, (answer) => setState((current) => ({ ...current, answer })))}
+            hint="Yoxlayanda yanınızda görünəcək. Şagird sınaq vaxtı bunu görmür."
+          />
+        </div>
+      )}
+
+      {!openKind && !written && (
         <fieldset>
           <legend className="font-heading text-[13px] font-semibold text-brand-slate">
             Variantlar — düzgün cavabın hərfinə toxunun
@@ -325,7 +367,7 @@ export function QuestionForm({ title, editing, onSave, onCancelEdit, onDirtyChan
         <div className="space-y-1 rounded-xl bg-brand-chipBg px-4 py-3 text-sm text-brand-navy">
           <span className="block text-xs font-semibold text-brand-faint">Şagird belə görəcək</span>
           <MathText text={state.text} className="block whitespace-pre-line" />
-          {(openKind ? [] : state.options).map((option, index) =>
+          {(openKind || written ? [] : state.options).map((option, index) =>
             option ? (
               <span key={index} className="block">
                 {letter(index)}) <MathText text={option} />

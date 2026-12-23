@@ -1,4 +1,4 @@
-import { answerError, isOpen } from '../../../../lib/openAnswer';
+import { answerError, isOpen, isWritten } from '../../../../lib/openAnswer';
 import type { ExamContent, ExamSectionInput, OpenQuestionFields } from '../../../../types';
 
 export interface QuestionContent extends OpenQuestionFields {
@@ -13,6 +13,8 @@ export interface DraftQuestion extends QuestionContent {
   key: number;
   /** Fayldan oxunan sualın şəkli əl ilə əlavə olunmalıdır. */
   needsImage?: boolean;
+  /** Şəkli sistem səhifədən özü kəsib — müəllim baxmalıdır. */
+  autoCropped?: boolean;
 }
 
 export interface DraftSection {
@@ -32,9 +34,14 @@ export interface ExamDraft {
   isPrivate: boolean | null;
   isPaid: boolean;
   price: string;
+  /** Müəllim hər sualın balını özü seçir; yoxsa yazılıdan başqa hər sual 1 baldır. */
+  customPoints: boolean;
   sections: DraftSection[];
   nextKey: number;
 }
+
+/** Yazılı sualın susmaya görə balı: açıq sual qapalıdan ağırdır. */
+export const DEFAULT_POINTS = 2;
 
 export const letter = (index: number) => String.fromCharCode(65 + index);
 
@@ -48,6 +55,7 @@ export const emptyDraft = (): ExamDraft => ({
   isPrivate: null,
   isPaid: false,
   price: '5',
+  customPoints: false,
   sections: [{ key: 1, subject: '', questions: [] }],
   nextKey: 2,
 });
@@ -64,6 +72,7 @@ export function draftFrom(content: ExamContent, copy: boolean): ExamDraft {
       options: question.options,
       correctOptionIndex: question.correctOptionIndex,
       ...openFields(question),
+      points: question.points,
     })),
   }));
   return {
@@ -76,19 +85,42 @@ export function draftFrom(content: ExamContent, copy: boolean): ExamDraft {
     isPrivate: content.isPrivate,
     isPaid: content.isPaid,
     price: String(content.price || 5),
+    customPoints: content.sections.some((section) =>
+      section.questions.some((question) => !isWritten(question.kind) && (question.points ?? 1) > 1),
+    ),
     sections,
     nextKey: key,
   };
 }
 
-export const openFields = ({ kind, correctAnswer, answerHint, orderMatters }: OpenQuestionFields): OpenQuestionFields =>
-  isOpen(kind) ? { kind, correctAnswer, answerHint: answerHint?.trim() || null, orderMatters: Boolean(orderMatters) } : {};
+export const openFields = ({
+  kind,
+  correctAnswer,
+  answerHint,
+  orderMatters,
+  points,
+}: OpenQuestionFields): OpenQuestionFields =>
+  isWritten(kind)
+    ? { kind, correctAnswer: correctAnswer?.trim() || null, points: points ?? DEFAULT_POINTS }
+    : isOpen(kind) ? { kind, correctAnswer, answerHint: answerHint?.trim() || null, orderMatters: Boolean(orderMatters) } : {};
 
 /** Düzgün cavabı hələ yoxdur (fayldan oxunan sual). */
 export const isUnanswered = (question: QuestionContent) =>
-  isOpen(question.kind)
+  isWritten(question.kind)
+    ? false
+    : isOpen(question.kind)
     ? answerError(question.kind, question.correctAnswer ?? '') !== null
     : question.correctOptionIndex < 0;
+
+/** Sualın balı: seçim söndürülübsə yalnız yazılı sualın balı sayılır. */
+export const pointsOf = (draft: ExamDraft, question: QuestionContent) =>
+  isWritten(question.kind) ? (question.points ?? DEFAULT_POINTS) : draft.customPoints ? (question.points ?? 1) : 1;
+
+export const totalPoints = (draft: ExamDraft) =>
+  draft.sections.reduce(
+    (sum, section) => sum + section.questions.reduce((all, question) => all + pointsOf(draft, question), 0),
+    0,
+  );
 
 export const countQuestions = (draft: ExamDraft) =>
   draft.sections.reduce((sum, section) => sum + section.questions.length, 0);
@@ -111,6 +143,7 @@ export const toSections = (draft: ExamDraft): ExamSectionInput[] =>
         options: question.options,
         correctOptionIndex: question.correctOptionIndex,
         ...openFields(question),
+        points: pointsOf(draft, question),
       })),
     }));
 

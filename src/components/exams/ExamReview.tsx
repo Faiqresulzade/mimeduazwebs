@@ -1,8 +1,23 @@
-import type { ExamResultSection } from '../../types';
+import type { ReactNode } from 'react';
+import type { ExamResultQuestion, ExamResultSection } from '../../types';
+import { examsApi } from '../../api';
+import { AnswerPhotos } from './AnswerPhotos';
 import { ExamQuestionCard } from './ExamQuestionCard';
 
 /** Sual-sual cavab açarı: iştirakçının nəticəsi, müəllimin baxışı və sinif sınağı üçün. */
-export function ExamReview({ sections, pickLabel }: { sections: ExamResultSection[]; pickLabel?: string }) {
+export function ExamReview({
+  sections,
+  pickLabel,
+  grading,
+  loadPhoto = examsApi.answerPhoto,
+}: {
+  sections: ExamResultSection[];
+  pickLabel?: string;
+  /** Yazılı cavabın altında müəllimin bal xanası. */
+  grading?: (question: ExamResultQuestion) => ReactNode;
+  /** Hesabsız şagird şəklini cəhdin açarı ilə oxuyur. */
+  loadPhoto?: (id: string) => Promise<Blob>;
+}) {
   let number = 0;
   return (
     <div className="space-y-8">
@@ -29,7 +44,12 @@ export function ExamReview({ sections, pickLabel }: { sections: ExamResultSectio
                     text: question.answerText ?? '',
                     correctAnswer: question.correctAnswer,
                     isCorrect: question.isCorrect,
+                    points: question.points,
+                    maxPoints: question.maxPoints,
                   }}
+                  hasPhotos={Boolean(question.photos?.length)}
+                  photos={<AnswerPhotos ids={question.photos ?? []} load={loadPhoto} />}
+                  grading={question.kind === 'Written' ? grading?.(question) : undefined}
                   disabled
                 />
               ))}

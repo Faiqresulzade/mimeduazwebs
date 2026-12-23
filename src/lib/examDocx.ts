@@ -2,13 +2,29 @@ import type JSZip from 'jszip';
 
 /**
  * Word testinin AI üçün mətni. Adi mətndən fərqi: indeks/qüvvət (`_{2}`, `^{5}`), Word düsturları (LaTeX),
- * avtomatik nömrələr (1., A)), rənglə/qalınla işarələnmiş cavab (⟦…⟧) və şəkillərin yeri ([ŞƏKİL n]) itmir.
+ * avtomatik nömrələr (1., A)), rənglə/qalınla işarələnmiş cavab (⟦…⟧), şəkillərin ([ŞƏKİL n]) və cədvəllərin
+ * ([CƏDVƏL n]) yeri itmir.
  * Yalnız sətir emalıdır (DOMParser yoxdur) — sayt və tətbiq eyni faylı işlədir.
  */
 export interface ExamDocx {
   text: string;
   /** Şəklin nömrəsi → zip-dəki yolu (yalnız PNG/JPEG/WEBP). */
   pictures: Record<number, string>;
+  /** Cədvəlin nömrəsi → xanaları; şəkil kimi çəkmək üçün (`tableImage.ts`). */
+  tables: Record<number, DocxTable>;
+}
+
+export interface DocxTable {
+  /** Sütunların Word-dəki eni (nisbi); məlum deyilsə boş. */
+  widths: number[];
+  rows: DocxCell[][];
+}
+
+export interface DocxCell {
+  /** Xananın abzasları — `text`-dəki işarələrlə. */
+  lines: string[];
+  span: number;
+  merge?: 'restart' | 'continue';
 }
 
 export class ExamDocxError extends Error {}
@@ -186,6 +202,8 @@ export async function readExamDocx(zip: JSZip): Promise<ExamDocx> {
   const label = numbering(await read('word/numbering.xml'));
 
   const pictures: Record<number, string> = {};
+  const tables: Record<number, DocxTable> = {};
+  let tableCount = 0;
   let pictureCount = 0;
   let unreadable = 0;
   const out: string[] = [];
@@ -237,6 +255,12 @@ export async function readExamDocx(zip: JSZip): Promise<ExamDocx> {
       }
       case 'a:blip':
         return picture(node.attrs['r:embed']);
+      case 'a:graphicData':
+        // Word-ün öz qrafiki, sxemi və ya fiqurlardan yığılmış çertyoju: şəkil faylı yoxdur, çəkmək olmur.
+        return /\/(chart|chartex|diagram|wordprocessingGroup|wordprocessingCanvas)$/.test(node.attrs.uri ?? '') &&
+          findAll(node, 'a:blip').length === 0
+          ? ' [OXUNMAYAN ŞƏKİL] '
+          : node.children.map(inline).join('');
       case 'v:imagedata':
         return picture(node.attrs['r:id']);
       case 'mc:AlternateContent':
@@ -269,18 +293,43 @@ export async function readExamDocx(zip: JSZip): Promise<ExamDocx> {
     return (numId && numId !== '0' ? label(numId, Number(val(child(list, 'w:ilvl')) ?? 0)) : '') + text;
   }
 
+  function tableCell(cell: Node): DocxCell {
+    const props = child(cell, 'w:tcPr');
+    const merge = child(props, 'w:vMerge');
+    return {
+      lines: findAll(cell, 'w:p').map(paragraph).filter(Boolean),
+      span: Math.max(1, Number(val(child(props, 'w:gridSpan'))) || 1),
+      ...(merge ? { merge: val(merge) === 'restart' ? 'restart' : 'continue' } : {}),
+    };
+  }
+
   function block(node: Node) {
     for (const item of node.children) {
       if (item.name === 'w:p') {
         const text = paragraph(item);
         if (text) out.push(text);
       } else if (item.name === 'w:tbl') {
-        for (const line of item.children.filter((row) => row.name === 'w:tr')) {
-          const cells = line.children.filter((cell) => cell.name === 'w:tc').map((cell) =>
-            findAll(cell, 'w:p').map(paragraph).filter(Boolean).join(' ').replace(/\n/g, ' '),
-          );
-          if (cells.some(Boolean)) out.push(`| ${cells.join(' | ')} |`);
+        const rows = item.children
+          .filter((row) => row.name === 'w:tr')
+          .map((row) => row.children.filter((cell) => cell.name === 'w:tc').map(tableCell));
+        const lines = rows
+          .map((cells) => cells.map((cell) => cell.lines.join(' ').replace(/\n/g, ' ')))
+          .filter((cells) => cells.some(Boolean))
+          .map((cells) => `| ${cells.join(' | ')} |`);
+        // Bir xanalı «cədvəl» sadəcə çərçivədir.
+        if (rows.length > 1 || (rows[0]?.length ?? 0) > 1) {
+          tableCount += 1;
+          out.push(`[CƏDVƏL ${tableCount}]`);
+          // İç-içə cədvəl düzgün çəkilmir — belə sualda şəkli müəllim əlavə edir.
+          if (!findAll(item, 'w:tbl').length) {
+            const grid = child(item, 'w:tblGrid');
+            tables[tableCount] = {
+              widths: (grid?.children ?? []).filter((column) => column.name === 'w:gridCol').map((column) => Number(column.attrs['w:w']) || 0),
+              rows,
+            };
+          }
         }
+        out.push(...lines);
       } else if (item.name === 'w:sdt' || item.name === 'w:sdtContent' || item.name === 'w:ins') block(item);
     }
   }
@@ -295,5 +344,5 @@ export async function readExamDocx(zip: JSZip): Promise<ExamDocx> {
   const text = out.join('\n');
   if (text.length < 20) throw new ExamDocxError('Word faylında mətn tapılmadı. Səhifələrin şəklini və ya PDF-ini seçin.');
   if (text.length > MAX_TEXT) throw new ExamDocxError('Fayl çox uzundur. Testi iki hissəyə bölüb ayrı-ayrı seçin.');
-  return { text, pictures };
+  return { text, pictures, tables };
 }

@@ -160,7 +160,8 @@ export default function ExamDetailPage() {
               {attempt && attempt.status !== 'InProgress' ? (
                 <>
                   <p className="mb-3 text-sm text-brand-slate">
-                    Bu sınağı vermisiniz — nəticə: <strong>{attempt.scorePercent}%</strong>
+                    Bu sınağı vermisiniz — nəticə:{' '}
+                    <strong>{attempt.pendingCount ? 'müəllim yoxlayır' : `${attempt.scorePercent}%`}</strong>
                   </p>
                   <Link to={`/sinaq-neticesi/${attempt.id}`}>
                     <Button fullWidth>Nəticəyə bax</Button>

@@ -46,11 +46,11 @@ export default function PrivacyPage() {
               <strong>Platformadakı fəaliyyət:</strong> səbət, sifarişlər, təlimlərə yazılma və
               dərs irəliləyişi, sınaq və test nəticələri, verilən sertifikatlar, müəllimlərin
               yüklədiyi materiallar, sizə göndərilən bildirişlər və onların oxunub-oxunmadığı. Sınağın
-              müəllifi onu işləyənlərin adını və nəticəsini görür.
+              müəllifi onu işləyənlərin adını, nəticəsini, cavablarını və yazılı cavaba yüklənən şəkilləri görür.
             </li>
             <li>
               <strong>Sinif kodu ilə sınaq:</strong> şagird hesab açmır, e-poçt və şifrə istənilmir.
-              Yalnız yazdığı ad, cavabları, nəticəsi və sınağın vaxtı saxlanılır. Bunları yalnız
+              Yalnız yazdığı ad, cavabları (özü yükləsə, yazılı cavabının şəkli də), nəticəsi və sınağın vaxtı saxlanılır. Bunları yalnız
               sinfin müəllimi görür (sınağı başqa müəllim hazırlayıbsa, o görmür); müəllim istənilən vaxt həmişəlik silə bilər.
             </li>
             <li>

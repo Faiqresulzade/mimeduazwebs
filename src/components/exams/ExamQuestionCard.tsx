@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react';
 import { fileUrl } from '../../api';
-import { defaultHint, isOpen } from '../../lib/openAnswer';
+import { defaultHint, formatPoints, isOpen, isWritten, MAX_WRITTEN } from '../../lib/openAnswer';
 import type { ExamQuestionKind } from '../../types';
 import { MathText } from '../ui/MathText';
 import { OpenAnswerField } from './OpenAnswerField';
@@ -27,7 +28,15 @@ interface ExamQuestionCardProps {
     /** Nəticə ekranında doludur. */
     correctAnswer?: string | null;
     isCorrect?: boolean;
+    /** Yazılı sual: qazanılan bal (null — yoxlanmayıb) və ən yüksək bal. */
+    points?: number | null;
+    maxPoints?: number;
   };
+  /** Yazılı cavabın şəkilləri (yükləmək və ya baxmaq). */
+  photos?: ReactNode;
+  hasPhotos?: boolean;
+  /** Müəllimin bal xanası (yazılı cavabın altında). */
+  grading?: ReactNode;
 }
 
 export function ExamQuestionCard({
@@ -41,10 +50,14 @@ export function ExamQuestionCard({
   disabled = false,
   onSelect,
   open,
+  photos,
+  hasPhotos = false,
+  grading,
 }: ExamQuestionCardProps) {
   const reviewing = correctOptionIndex !== undefined;
   const openKind = isOpen(open?.kind) ? open.kind : null;
-  const empty = openKind ? !open?.text : selectedIndex === null;
+  const written = isWritten(open?.kind);
+  const empty = openKind || written ? !open?.text && !hasPhotos : selectedIndex === null;
 
   return (
     <article className="card">
@@ -53,6 +66,9 @@ export function ExamQuestionCard({
           {index + 1}
         </span>
         <div className="min-w-0 flex-1">
+          {(open?.maxPoints ?? 1) > 1 && (
+            <span className="mb-1 block text-[13px] font-semibold text-brand-muted">{open?.maxPoints} bal</span>
+          )}
           {questionText && (
             <MathText
               text={questionText}
@@ -106,6 +122,49 @@ export function ExamQuestionCard({
             </div>
           )}
         </dl>
+      )}
+
+      {open && written && !reviewing && (
+        <div className="mt-4">
+          <textarea
+            aria-label={`Sual ${index + 1}, yazılı cavab`}
+            rows={6}
+            maxLength={MAX_WRITTEN}
+            disabled={disabled}
+            className="w-full rounded-xl border border-brand-border bg-white px-4 py-3 text-base leading-relaxed text-brand-ink placeholder:text-brand-faint focus:border-brand-blue disabled:opacity-80"
+            placeholder="Cavabını bura yaz"
+            value={open.text}
+            onChange={(event) => open.onChange?.(event.target.value)}
+          />
+          <p className="mt-1.5 text-[13px] text-brand-muted">
+            Bura yaz və ya dəftərdə yazıb şəklini yüklə (ən çox 3 şəkil). Cavabı müəllim oxuyub qiymətləndirir.
+          </p>
+          {photos}
+        </div>
+      )}
+      {open && written && reviewing && (
+        <div className="mt-4 space-y-3 text-sm">
+          {open.text && (
+            <div className="rounded-xl border border-brand-border bg-white px-4 py-3">
+              <p className="font-heading text-[13px] font-bold text-brand-faint">{pickLabel}</p>
+              <p className="mt-1 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-brand-ink">{open.text}</p>
+            </div>
+          )}
+          {photos}
+          {open.correctAnswer && (
+            <div className="rounded-xl bg-free-bg px-4 py-3 text-free-text">
+              <p className="font-heading text-[13px] font-bold">Nümunə cavab</p>
+              <MathText text={open.correctAnswer} className="mt-1 block whitespace-pre-line" />
+            </div>
+          )}
+          {grading ?? (
+            <p className="font-heading text-sm font-bold text-brand-navy">
+              {open.points === null || open.points === undefined
+                ? 'Müəllim hələ yoxlamayıb'
+                : `${formatPoints(open.points)} / ${open.maxPoints ?? 1} bal`}
+            </p>
+          )}
+        </div>
       )}
 
       {options.length > 0 && (

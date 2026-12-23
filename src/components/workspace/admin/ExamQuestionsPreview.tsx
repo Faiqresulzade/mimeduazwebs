@@ -3,7 +3,7 @@ import { examsApi } from '../../../api';
 import { fileUrl } from '../../../api/client';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import type { ExamContent } from '../../../types';
-import { isOpen, KIND_LABELS } from '../../../lib/openAnswer';
+import { isOpen, isWritten, KIND_LABELS } from '../../../lib/openAnswer';
 import { Button } from '../../ui/Button';
 import { ErrorNote } from '../../ui/ErrorNote';
 import { MathText } from '../../ui/MathText';
@@ -48,6 +48,16 @@ export function ExamQuestionsPreview({ examId }: { examId: string }) {
                   </p>
                   {question.imageUrl && (
                     <img src={fileUrl(question.imageUrl)} alt="" className="mt-2 max-h-48 rounded-lg" />
+                  )}
+                  {isWritten(question.kind) && (
+                    <p className="mt-1 whitespace-pre-line font-semibold text-brand-slate">
+                      Yazılı cavab, {question.points} bal
+                      {question.correctAnswer && (
+                        <>
+                          . Nümunə: <MathText text={question.correctAnswer} />
+                        </>
+                      )}
+                    </p>
                   )}
                   {isOpen(question.kind) && (
                     <p className="mt-1 font-semibold text-free-text">

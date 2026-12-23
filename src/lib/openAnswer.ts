@@ -10,10 +10,19 @@ export const KIND_LABELS: Record<ExamQuestionKind, string> = {
   Number: 'Məsələ',
   Choice: 'Seçim',
   Match: 'Uyğunluq',
+  Written: 'Yazılı cavab',
 };
 
 export const isOpen = (kind: ExamQuestionKind | undefined): kind is OpenQuestionKind =>
-  kind !== undefined && kind !== 'Closed';
+  kind !== undefined && kind !== 'Closed' && kind !== 'Written';
+
+/** Şagird sözlə yazır, balı müəllim verir. */
+export const isWritten = (kind: ExamQuestionKind | undefined) => kind === 'Written';
+
+export const MAX_WRITTEN = 4000;
+
+/** 1.5 → «1,5» */
+export const formatPoints = (value: number) => String(Math.round(value * 100) / 100).replace('.', ',');
 
 /** Düzgün cavab müəllimə belə yazdırılır. */
 export const ANSWER_FORMAT: Record<OpenQuestionKind, string> = {

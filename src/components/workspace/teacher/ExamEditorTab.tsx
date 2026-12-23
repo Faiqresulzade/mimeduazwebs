@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { examsApi, trainingsApi } from '../../../api';
-import { fileUrl } from '../../../api/client';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import { useAuth } from '../../../hooks/useAuth';
 import { useToast } from '../../../hooks/useToast';
 import { useSellerState } from '../../../hooks/useVerification';
 import { GRADES } from '../../../lib/constants';
-import { ANSWER_FORMAT, answerError, isOpen, KIND_LABELS } from '../../../lib/openAnswer';
+import { ANSWER_FORMAT, answerError, isOpen, isWritten, KIND_LABELS } from '../../../lib/openAnswer';
 import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { ErrorNote } from '../../ui/ErrorNote';
@@ -25,14 +24,18 @@ import {
   isUnanswered,
   letter,
   loadDraft,
+  pointsOf,
   questionNumbers,
   storeDraft,
   toSections,
+  totalPoints,
   type DraftQuestion,
   type ExamDraft,
   type QuestionContent,
 } from './exams/draft';
 import { ExamImportCard } from './exams/ExamImportCard';
+import { PointsSelect } from './exams/PointsSelect';
+import { QuestionImage } from './exams/QuestionImage';
 import { QuestionForm } from './exams/QuestionForm';
 import { TrainingExamCard } from './exams/TrainingExamCard';
 
@@ -83,6 +86,8 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
   const [editing, setEditing] = useState<{ section: number; question: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  /** Oxunan faylın səhifələri: cədvəl və qrafiki əl ilə kəsmək üçün. */
+  const [pages, setPages] = useState<Blob[]>([]);
   const questionDirty = useRef(false);
   const savedRef = useRef(false);
   const touched = useRef(false);
@@ -169,7 +174,9 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
               ? {
                   ...item,
                   questions: item.questions.map((question) =>
-                    question.key === editing.question ? { ...content, key: question.key } : question,
+                    question.key === editing.question
+                      ? { ...content, points: content.points ?? question.points, key: question.key }
+                      : question,
                   ),
                 }
               : item,
@@ -308,8 +315,10 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
       const unanswered = questionNumbers(draft, isUnanswered);
       if (unanswered.length)
         return setError(`Bu suallarda düzgün cavabı işarələyin və ya yazın: ${unanswered.join(', ')}.`);
+      if (trainingId && questionNumbers(draft, (question) => isWritten(question.kind)).length)
+        return setError('Təlimin imtahanında yazılı sual olmur, çünki nəticə dərhal çıxır. Yazılı sualları silin.');
       const noImage = questionNumbers(draft, (question) => Boolean(question.needsImage));
-      if (noImage.length && !window.confirm(`Bu suallarda şəkil çatmır: ${noImage.join(', ')}. Yenə də saxlanılsın?`)) return;
+      if (noImage.length && !window.confirm(`Bu suallarda cədvəl və ya qrafikin şəkli çatmır: ${noImage.join(', ')}. Yenə də saxlanılsın?`)) return;
     }
 
     const meta = {
@@ -573,9 +582,10 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
             )}
           </div>}
 
-          <ExamImportCard onImport={addImported} />
+          <ExamImportCard onImport={addImported} onPages={setPages} />
 
           <QuestionForm
+            allowWritten={!trainingId}
             title={
               editing
                 ? 'Sualı düzəlt'
@@ -594,6 +604,24 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
       {total > 0 && (
         <div className="card">
           <h3 className="font-heading text-base font-bold text-brand-navy">Suallar ({total})</h3>
+          <label className="mt-3 flex items-start gap-3 rounded-xl border border-brand-border px-4 py-3">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-brand-blue"
+              checked={draft.customPoints}
+              disabled={locked}
+              onChange={(event) => change({ customPoints: event.target.checked })}
+            />
+            <span>
+              <span className="block font-heading text-sm font-semibold text-brand-navy">Sualların balını özüm seçim</span>
+              <span className="mt-0.5 block text-[13px] text-brand-muted">
+                {draft.customPoints
+                  ? 'Hər sualın balını yanındakı siyahıdan seçin.'
+                  : 'Seçməsəniz, hər sual 1 baldır. Yazılı sualın balını onsuz da siz seçirsiniz.'}{' '}
+                Cəmi: <strong>{totalPoints(draft)} bal</strong>
+              </span>
+            </span>
+          </label>
           <div className="mt-4 space-y-5">
             {draft.sections
               .filter((item) => item.questions.length > 0)
@@ -609,19 +637,33 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
                           <span className="font-heading text-sm font-bold text-brand-blue">{++number}.</span>
                           <div className="min-w-0 flex-1 text-sm text-brand-ink">
                             <MathText text={question.questionText} className="block whitespace-pre-line font-medium text-brand-navy" />
-                            {question.image && (
-                              <img
-                                src={fileUrl(question.image.url)}
-                                alt=""
-                                className="mt-2 max-h-32 rounded-lg border border-brand-border"
-                              />
+                            <QuestionImage
+                              question={question}
+                              locked={locked}
+                              pages={pages}
+                              onChange={(patch) => patchQuestion(item.key, question.key, patch)}
+                            />
+                            {(draft.customPoints || isWritten(question.kind)) && (
+                              <div className="mt-2">
+                                <PointsSelect
+                                  label={isWritten(question.kind) ? 'Ən yüksək bal:' : 'Bal:'}
+                                  disabled={locked}
+                                  value={pointsOf(draft, question)}
+                                  onChange={(points) => patchQuestion(item.key, question.key, { points })}
+                                />
+                              </div>
                             )}
-                            {question.needsImage && (
-                              <p className="mt-2 text-[13px] font-semibold text-paid-text">
-                                Bu sualın şəkli var. «Düzəlt» basıb əlavə edin.
-                              </p>
+                            {isWritten(question.kind) && (
+                              <div className="mt-2">
+                                <p className="text-[13px] font-semibold text-brand-slate">Yazılı cavab: balı yoxlayanda siz verirsiniz.</p>
+                                {question.correctAnswer && (
+                                  <p className="mt-2 whitespace-pre-line text-[13px] text-brand-muted">
+                                    Nümunə cavab: <MathText text={question.correctAnswer} />
+                                  </p>
+                                )}
+                              </div>
                             )}
-                            {!isOpen(question.kind) && question.correctOptionIndex < 0 && (
+                            {!isOpen(question.kind) && !isWritten(question.kind) && question.correctOptionIndex < 0 && (
                               <p className="mt-2 text-[13px] font-semibold text-paid-text">Düzgün cavabın üstünə toxunun:</p>
                             )}
                             {isOpen(question.kind) && (
