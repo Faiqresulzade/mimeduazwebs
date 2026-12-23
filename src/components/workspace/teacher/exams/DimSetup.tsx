@@ -1,6 +1,18 @@
 import { DIM_FORMAT, dimCounts, isDimFormat } from '../../../../lib/dim';
-import { Chip } from '../../../ui/Chip';
 import type { DraftSection, ExamDraft } from './draft';
+
+const MODES = [
+  {
+    isDim: false,
+    title: 'Adi sınaq və testlər',
+    hint: 'Səhv düzü aparmır. Sertifikat sınağı, KSQ, BSQ və gündəlik testlər üçün. Nəticə faizlə çıxır.',
+  },
+  {
+    isDim: true,
+    title: 'DİM qəbul sınağı',
+    hint: '4 səhv 1 düzü aparır. Nəticə 100 və ya 150 bal üzərindən çıxır.',
+  },
+];
 
 const MAXES = [
   { max: 100, hint: 'fənnin əmsalı 1 (kimya: I qrup)' },
@@ -32,13 +44,23 @@ export function DimSetup({
   return (
     <fieldset disabled={locked}>
       <legend className="font-heading text-[13px] font-semibold text-brand-slate">Bal necə hesablansın?</legend>
-      <div className="mt-2 flex flex-wrap gap-2">
-        <Chip active={!draft.isDim} onClick={() => onDim(false)}>
-          Adi sınaq
-        </Chip>
-        <Chip active={draft.isDim} onClick={() => onDim(true)}>
-          DİM qəbul sınağı
-        </Chip>
+      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        {MODES.map((mode) => (
+          <button
+            key={mode.title}
+            type="button"
+            aria-pressed={draft.isDim === mode.isDim}
+            onClick={() => onDim(mode.isDim)}
+            className={`rounded-xl border px-4 py-3 text-left transition ${
+              draft.isDim === mode.isDim
+                ? 'border-brand-blue bg-brand-chipBg'
+                : 'border-brand-border bg-white hover:bg-brand-hoverBg'
+            }`}
+          >
+            <span className="block font-heading text-sm font-semibold text-brand-navy">{mode.title}</span>
+            <span className="mt-0.5 block text-[13px] text-brand-muted">{mode.hint}</span>
+          </button>
+        ))}
       </div>
       {draft.isDim && (
         <div className="mt-3 space-y-4 rounded-xl bg-brand-chipBg p-4 text-sm text-brand-slate">
