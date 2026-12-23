@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { examsApi } from '../api';
 import { apiErrorMessage } from '../hooks/useApiError';
 import { useToast } from '../hooks/useToast';
 import { formatCountdown, useExamCountdown } from '../hooks/useExamCountdown';
 import { AnswerPhotos } from '../components/exams/AnswerPhotos';
+import { ExamPassage } from '../components/exams/ExamPassage';
 import { ExamQuestionCard } from '../components/exams/ExamQuestionCard';
 import { Button } from '../components/ui/Button';
 import { ErrorNote } from '../components/ui/ErrorNote';
 import { Spinner } from '../components/ui/Spinner';
+import { dimTitle } from '../lib/dim';
 import type { ExamAnswers, ExamRun } from '../types';
 
 /** Sayğac bu həddin altına düşəndə qırmızı göstərilir. */
@@ -115,8 +117,10 @@ export default function ExamRunPage() {
         </p>
         {run.dimMax && (
           <p className="mt-2 text-sm font-medium text-brand-slate">
-            DİM qəbul sınağı, ən çox {run.dimMax} bal. 4 səhv qapalı cavab 1 düzü aparır, boş sual bal aparmır. Seçimi geri
-            götürmək üçün ona yenidən toxunun.
+            {dimTitle(run.isGraduation)}, ən çox {run.dimMax} bal.{' '}
+            {run.isGraduation
+              ? 'Səhv cavab düzü aparmır.'
+              : '4 səhv qapalı cavab 1 düzü aparır, boş sual bal aparmır. Seçimi geri götürmək üçün ona yenidən toxunun.'}
           </p>
         )}
       </header>
@@ -156,11 +160,12 @@ export default function ExamRunPage() {
                 {section.questions
                   .slice()
                   .sort((a, b) => a.orderIndex - b.orderIndex)
-                  .map((question) => {
+                  .map((question, position, all) => {
                     const index = questionNumber++;
                     return (
+                      <Fragment key={question.id}>
+                      <ExamPassage questions={all} index={position} number={index + 1} scope={section.id} />
                       <ExamQuestionCard
-                        key={question.id}
                         index={index}
                         questionText={question.questionText}
                         imageUrl={question.imageUrl}
@@ -200,6 +205,7 @@ export default function ExamRunPage() {
                           }))
                         }
                       />
+                      </Fragment>
                     );
                   })}
               </div>
@@ -213,7 +219,7 @@ export default function ExamRunPage() {
         </Button>
         {answeredCount < run.questionCount && (
           <p className="mt-2 text-center text-xs text-brand-faint">
-            {run.dimMax ? 'Cavablanmamış suallar bal aparmır.' : 'Cavablanmamış suallar səhv sayılacaq.'}
+            {run.dimMax && !run.isGraduation ? 'Cavablanmamış suallar bal aparmır.' : 'Cavablanmamış suallar səhv sayılacaq.'}
           </p>
         )}
       </div>

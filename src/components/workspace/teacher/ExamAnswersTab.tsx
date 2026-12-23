@@ -4,7 +4,7 @@ import { examsApi } from '../../../api';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import { useToast } from '../../../hooks/useToast';
 import { byName } from '../../../lib/examExport';
-import { formatDim } from '../../../lib/dim';
+import { dimScoreLabel, formatDim } from '../../../lib/dim';
 import { formatPoints } from '../../../lib/openAnswer';
 import type { ExamResult, ExamResultQuestion, ExamResultRow } from '../../../types';
 import { ExamReview } from '../../exams/ExamReview';
@@ -100,7 +100,7 @@ export default function ExamAnswersTab() {
         data.pendingCount
           ? `Saxlanıldı. ${data.pendingCount} cavab hələ balsızdır.`
           : data.dimMax
-            ? `DİM balı: ${formatDim(data.points ?? 0)} / ${data.dimMax}.`
+            ? `${dimScoreLabel(data.isGraduation)}: ${formatDim(data.points ?? 0)} / ${data.dimMax}.`
             : `Yekun nəticə: ${data.scorePercent}%.`,
       );
     } catch (err) {
@@ -134,7 +134,7 @@ export default function ExamAnswersTab() {
               <strong className="text-paid-text">{result.pendingCount} yazılı cavab yoxlanmayıb</strong>
             ) : result.dimMax ? (
               <strong className="text-brand-navy">
-                DİM balı: {formatDim(result.points ?? 0)} / {result.dimMax}
+                {dimScoreLabel(result.isGraduation)}: {formatDim(result.points ?? 0)} / {result.dimMax}
               </strong>
             ) : (
               <>

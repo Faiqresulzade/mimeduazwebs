@@ -68,6 +68,7 @@ export const examsApi = {
     images.forEach((image, index) => form.append('images', image, `sehife-${index + 1}.jpg`));
     if (text) form.append('text', text);
     form.append('written', 'true');
+    form.append('passages', 'true');
     const { data } = await api.post<ExamImport>('/exams/ai/import', form, { timeout: 200_000 });
     return data;
   },

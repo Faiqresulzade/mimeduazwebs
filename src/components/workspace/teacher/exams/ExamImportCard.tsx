@@ -145,6 +145,7 @@ export function ExamImportCard({
           options: item.options,
           correctOptionIndex: item.correctOptionIndex ?? -1,
           ...openFields({ ...item, points: item.points ?? DEFAULT_POINTS }),
+          passage: item.passage ?? null,
           image,
           ...(image && item.area ? { autoCropped: true } : {}),
           ...(item.hasPicture && !image ? { needsImage: true } : {}),
@@ -155,12 +156,14 @@ export function ExamImportCard({
       const unanswered = questions.filter(isUnanswered).length;
       const written = questions.filter((item) => item.kind === 'Written').length;
       const cropped = questions.filter((item) => item.autoCropped).length;
+      const texts = new Set(questions.map((item) => item.passage).filter(Boolean)).size;
       const noImage = questions.filter((item) => item.needsImage).length;
       setResult(
         [
           `${questions.length} sual aşağıdakı siyahıya əlavə olundu. AI səhv oxuya bilər, hər sualı yoxlayın.`,
           unanswered > 0 && `${unanswered} sualda cavab açarı tapılmadı: düzgün cavabı özünüz işarələyin və ya yazın.`,
           written > 0 && `${written} sual yazılı cavablıdır: şagird sözlə yazır, balı siz verirsiniz. Balına baxın.`,
+          texts > 0 && `${texts} ortaq mətn tapıldı: şagird onu suallarının üstündə bir dəfə görəcək.`,
           cropped > 0 && `${cropped} sualda cədvəl və ya qrafik səhifədən şəkil kimi kəsildi: tam düşdüyünə baxın.`,
           noImage > 0 && `${noImage} sualda cədvəl və ya qrafik götürülmədi: siyahıda şəklini özünüz yükləyin.`,
           data.skippedOpen > 0 && `${data.skippedOpen} yazılı cavablı sual götürülmədi. Onları əllə əlavə edin.`,

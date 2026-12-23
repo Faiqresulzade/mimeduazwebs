@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { classExamsApi } from '../api';
 import { ApiError } from '../api/client';
-import { formatDim } from '../lib/dim';
+import { dimScoreLabel, dimTitle, formatDim } from '../lib/dim';
 import { apiErrorMessage } from '../hooks/useApiError';
 import { formatCountdown, useExamCountdown } from '../hooks/useExamCountdown';
 import { AnswerPhotos } from '../components/exams/AnswerPhotos';
+import { ExamPassage } from '../components/exams/ExamPassage';
 import { ExamQuestionCard } from '../components/exams/ExamQuestionCard';
 import { ExamReview } from '../components/exams/ExamReview';
 import { Button } from '../components/ui/Button';
@@ -158,7 +159,7 @@ function ClassExamRoom({ code }: { code: string }) {
               {finish.dimMax ? (
                 <p className="mt-3 font-heading text-6xl font-bold text-brand-navy">
                   {formatDim(finish.dimScore ?? 0)}
-                  <span className="block text-lg text-brand-muted">DİM balı, ən çox {finish.dimMax}</span>
+                  <span className="block text-lg text-brand-muted">{dimScoreLabel(finish.isGraduation)}, ən çox {finish.dimMax}</span>
                 </p>
               ) : (
                 <p className="mt-3 font-heading text-6xl font-bold text-brand-navy">{finish.scorePercent}%</p>
@@ -225,8 +226,14 @@ function ClassExamRoom({ code }: { code: string }) {
           </p>
           {exam.dimMax && (
             <p className="mt-3 rounded-xl bg-brand-chipBg px-4 py-3 text-sm text-brand-slate">
-              DİM qəbul sınağı, ən çox {exam.dimMax} bal. <strong>4 səhv qapalı cavab 1 düzü aparır</strong>, boş buraxılan sual
-              bal aparmır.
+              {dimTitle(exam.isGraduation)}, ən çox {exam.dimMax} bal.{' '}
+              {exam.isGraduation ? (
+                'Səhv cavab düzü aparmır, ona görə heç bir sualı boş qoyma.'
+              ) : (
+                <>
+                  <strong>4 səhv qapalı cavab 1 düzü aparır</strong>, boş buraxılan sual bal aparmır.
+                </>
+              )}
             </p>
           )}
         </div>
@@ -358,7 +365,7 @@ function Run({ attempt, onFinish }: { attempt: ClassAttempt; onFinish: (attempt:
         >
           {formatCountdown(remaining)}
         </span>
-        {run.dimMax && (
+        {run.dimMax && !run.isGraduation && (
           <p className="basis-full text-[13px] text-brand-muted">
             4 səhv 1 düzü aparır. Seçimi geri götürmək üçün ona yenidən toxun.
           </p>
@@ -377,9 +384,10 @@ function Run({ attempt, onFinish }: { attempt: ClassAttempt; onFinish: (attempt:
               <h2 className="mb-3 font-heading text-lg font-bold text-brand-navy">{section.subject}</h2>
             )}
             <div className="space-y-4">
-              {section.questions.map((question) => (
+              {section.questions.map((question, position) => (
+                <Fragment key={question.id}>
+                <ExamPassage questions={section.questions} index={position} number={number + 1} scope={section.id} />
                 <ExamQuestionCard
-                  key={question.id}
                   index={number++}
                   questionText={question.questionText}
                   imageUrl={question.imageUrl}
@@ -414,6 +422,7 @@ function Run({ attempt, onFinish }: { attempt: ClassAttempt; onFinish: (attempt:
                     onChange: (text) => setAnswer(question.id, text),
                   }}
                 />
+                </Fragment>
               ))}
             </div>
           </section>

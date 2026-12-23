@@ -3,6 +3,8 @@ import { DIM_WRITTEN_POINTS } from '../../../../lib/dim';
 import type { ExamContent, ExamSectionInput, OpenQuestionFields } from '../../../../types';
 
 export interface QuestionContent extends OpenQuestionFields {
+  /** Bir neçə suala aid ortaq mətn; hər sualında eyni saxlanır. */
+  passage?: string | null;
   questionText: string;
   image: { path: string; url: string } | null;
   options: string[];
@@ -39,11 +41,41 @@ export interface ExamDraft {
   price: string;
   /** Müəllim hər sualın balını özü seçir; yoxsa yazılıdan başqa hər sual 1 baldır. */
   customPoints: boolean;
-  /** DİM qəbul sınağı: suallar 1, yazılı 2 xam baldır, 4 səhv 1 düzü aparır. */
+  /** DİM sınağı (blok və ya buraxılış): suallar 1, yazılı 2 xam baldır. */
   isDim: boolean;
+  /** Buraxılış: hər fənn 100 bal, səhv düzü aparmır. Yoxsa blok: 4 səhv 1 düzü aparır. */
+  isGraduation: boolean;
   sections: DraftSection[];
   nextKey: number;
 }
+
+export type ExamMode = 'adi' | 'blok' | 'buraxilis';
+
+export const EXAM_MODES: { mode: ExamMode; title: string; short: string; hint: string }[] = [
+  {
+    mode: 'adi',
+    title: 'Adi sınaq',
+    short: 'Adi',
+    hint: 'Səhv düzü aparmır, nəticə faizlə çıxır. Sertifikat sınağı, KSQ, BSQ və gündəlik testlər üçün.',
+  },
+  {
+    mode: 'blok',
+    title: 'Blok fənləri',
+    short: 'Blok',
+    hint: 'DİM qəbul formatı: hər fənn 100 və ya 150 bal, 4 səhv 1 düzü aparır.',
+  },
+  {
+    mode: 'buraxilis',
+    title: 'Buraxılış fənləri',
+    short: 'Buraxılış',
+    hint: 'DİM buraxılış formatı, 9 və 11-ci sinif: tədris dili və riyaziyyat, hər fənn 100 bal, səhv düzü aparmır.',
+  },
+];
+
+export const modeOf = (exam: { isDim?: boolean; dimMax?: number | null; isGraduation?: boolean }): ExamMode =>
+  exam.isGraduation ? 'buraxilis' : exam.isDim || exam.dimMax ? 'blok' : 'adi';
+
+export const modePatch = (mode: ExamMode) => ({ isDim: mode !== 'adi', isGraduation: mode === 'buraxilis' });
 
 /** Yazılı sualın susmaya görə balı: açıq sual qapalıdan ağırdır. */
 export const DEFAULT_POINTS = 2;
@@ -62,6 +94,7 @@ export const emptyDraft = (): ExamDraft => ({
   price: '5',
   customPoints: false,
   isDim: false,
+  isGraduation: false,
   sections: [{ key: 1, subject: '', questions: [] }],
   nextKey: 2,
 });
@@ -75,6 +108,7 @@ export function draftFrom(content: ExamContent, copy: boolean): ExamDraft {
     questions: section.questions.map((question) => ({
       key: key++,
       questionText: question.questionText,
+      passage: question.passage ?? null,
       image: question.imagePath ? { path: question.imagePath, url: question.imageUrl ?? '' } : null,
       options: question.options,
       correctOptionIndex: question.correctOptionIndex,
@@ -93,6 +127,7 @@ export function draftFrom(content: ExamContent, copy: boolean): ExamDraft {
     isPaid: content.isPaid,
     price: String(content.price || 5),
     isDim: content.sections.some((section) => section.dimMax),
+    isGraduation: content.sections.some((section) => section.isGraduation),
     customPoints: content.sections.some((section) =>
       section.questions.some((question) => !isWritten(question.kind) && (question.points ?? 1) > 1),
     ),
@@ -145,9 +180,11 @@ export const toSections = (draft: ExamDraft): ExamSectionInput[] =>
     .filter((section) => section.questions.length > 0)
     .map((section) => ({
       subject: section.subject.trim() || draft.subject.trim(),
-      dimMax: draft.isDim ? (section.dimMax ?? null) : null,
+      dimMax: draft.isGraduation ? 100 : draft.isDim ? (section.dimMax ?? null) : null,
+      isGraduation: draft.isGraduation,
       questions: section.questions.map((question) => ({
         questionText: question.questionText,
+        passage: question.passage?.trim() || null,
         imagePath: question.image?.path ?? null,
         options: question.options,
         correctOptionIndex: question.correctOptionIndex,
@@ -166,6 +203,16 @@ export function loadDraft(userId: string, id: string): ExamDraft | null {
   } catch {
     return null;
   }
+}
+
+const newDraftIds = ['yeni', ...Array.from({ length: 8 }, (_, i) => `yeni-${i + 2}`)];
+export const isNewDraftId = (id: string | null): id is string => Boolean(id && newDraftIds.includes(id));
+
+/** Bu növün yarımçıq qaralaması, yoxdursa boş yer. */
+export function draftSlot(userId: string, mode: ExamMode): { id: string; exists: boolean } {
+  const drafts = newDraftIds.map((id) => ({ id, draft: loadDraft(userId, id) }));
+  const existing = drafts.find((item) => item.draft && modeOf(item.draft) === mode);
+  return { id: existing?.id ?? drafts.find((item) => !item.draft)?.id ?? 'yeni', exists: Boolean(existing) };
 }
 
 export function storeDraft(userId: string, id: string, draft: ExamDraft | null) {

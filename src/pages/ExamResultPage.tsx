@@ -9,7 +9,7 @@ import { Button } from '../components/ui/Button';
 import { ErrorNote } from '../components/ui/ErrorNote';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { Spinner } from '../components/ui/Spinner';
-import { formatDim } from '../lib/dim';
+import { dimScoreLabel, formatDim } from '../lib/dim';
 import { formatPoints } from '../lib/openAnswer';
 import { formatDateTime } from '../lib/format';
 import { formatCountdown } from '../hooks/useExamCountdown';
@@ -76,7 +76,7 @@ export default function ExamResultPage() {
             </p>
             {result.dimMax && (
               <p className="mt-1 text-sm font-semibold text-brand-navy">
-                DİM balı ({result.scorePercent}%) · {result.wrongCount ?? 0} səhv qapalı cavab
+                {dimScoreLabel(result.isGraduation)} ({result.scorePercent}%) · {result.wrongCount ?? 0} səhv qapalı cavab
               </p>
             )}
             <p className="mt-1 text-sm text-brand-muted">

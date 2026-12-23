@@ -1,5 +1,5 @@
 import type { ExamResultRow, ExamResults } from '../types';
-import { formatDim } from './dim';
+import { dimScoreLabel, formatDim } from './dim';
 import { formatDate } from './format';
 import { isOpen, isWritten } from './openAnswer';
 import { grade } from './ksqAnalysis';
@@ -46,7 +46,7 @@ export function buildExamXlsx(results: ExamResults, rows: ExamResultRow[], title
   const sheet: Cell[][] = [];
   const dim = Boolean(results.dimMax);
   // KSQ qiymət şkalası DİM balına aid deyil: əvəzinə səhv qapalı cavabların sayı.
-  const head = ['№', 'Ad və soyad', 'Sinif', dim ? 'DİM balı' : 'Bal (%)', dim ? 'Səhv' : 'Qiymət', 'Düz cavab', 'Vaxt (dəq)'];
+  const head = ['№', 'Ad və soyad', 'Sinif', dim ? dimScoreLabel(results.isGraduation) : 'Bal (%)', dim ? 'Səhv' : 'Qiymət', 'Düz cavab', 'Vaxt (dəq)'];
   const first = head.length;
 
   sheet.push([{ v: title, st: 9 }]);
@@ -151,7 +151,7 @@ export function buildExamResultsDocx({ results, rows, sinif, teacher }: ExamDocI
           { t: `Müəllim: ${teacher}`, b: true },
           { t: `Sual sayı: ${results.questionCount}`, b: true },
         ],
-        [`Bitirən şagird: ${rows.filter((row) => row.status === 'Submitted').length}`, `${dim ? 'Orta DİM balı' : 'Orta bal'}: ${average}`],
+        [`Bitirən şagird: ${rows.filter((row) => row.status === 'Submitted').length}`, `${dim ? (results.isGraduation ? 'Orta buraxılış balı' : 'Orta DİM balı') : 'Orta bal'}: ${average}`],
         ...(dim ? [] : [[`Müvəffəqiyyət (3, 4, 5): ${share(3)}`, `Keyfiyyət (4 və 5): ${share(4)}`]]),
       ],
       [4800, 4800],
@@ -159,7 +159,7 @@ export function buildExamResultsDocx({ results, rows, sinif, teacher }: ExamDocI
     ),
     wtable(
       [
-        [c('№'), 'Şagirdin adı və soyadı', c('Düz cavab'), c(dim ? 'DİM balı' : 'Bal'), c(dim ? 'Səhv' : 'Qiymət')],
+        [c('№'), 'Şagirdin adı və soyadı', c('Düz cavab'), c(dim ? dimScoreLabel(results.isGraduation) : 'Bal'), c(dim ? 'Səhv' : 'Qiymət')],
         ...rows.map((row, index) => {
           const ok = isFinal(row);
           return [

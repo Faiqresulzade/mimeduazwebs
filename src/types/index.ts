@@ -738,6 +738,9 @@ export interface Exam {
   approvedAt: string | null;
   /** Yalnız müəllimin sinfi üçün — kataloqda və moderasiyada yoxdur. */
   isPrivate?: boolean;
+  /** DİM sınağıdırsa ümumi ən yüksək bal; `isGraduation` — buraxılış, yoxsa qəbul bloku. */
+  dimMax?: number | null;
+  isGraduation?: boolean;
   rejectionReason?: string | null;
   /** Təlimin yekun imtahanıdırsa təlimin id-si. */
   trainingId?: string | null;
@@ -749,6 +752,7 @@ export interface ExamSectionSummary {
   subject: string;
   questionCount: number;
   dimMax?: number | null;
+  isGraduation?: boolean;
 }
 
 export interface ExamDetail extends Exam {
@@ -788,6 +792,7 @@ export interface ExamSectionInput {
   subject: string;
   /** DİM qəbul sınağı: 100 və ya 150; adi sınaqda null. */
   dimMax?: number | null;
+  isGraduation?: boolean;
   questions: ExamQuestionInput[];
 }
 
@@ -836,6 +841,8 @@ export interface ExamRunQuestion {
   maxPoints?: number;
   /** Yazılı cavaba yüklənmiş şəkillər. */
   photos?: string[] | null;
+  /** Ortaq mətn (oxu mətni). */
+  passage?: string | null;
 }
 
 export interface ExamRunSection {
@@ -858,6 +865,7 @@ export interface ExamRun {
   questionCount: number;
   /** DİM qəbul sınağı: 4 səhv 1 düzü aparır. */
   dimMax?: number | null;
+  isGraduation?: boolean;
 }
 
 export interface ExamAnswer {
@@ -887,6 +895,8 @@ export interface ExamResultQuestion {
   points?: number | null;
   maxPoints?: number;
   photos?: string[] | null;
+  /** Ortaq mətn (oxu mətni). */
+  passage?: string | null;
 }
 
 export interface ExamResultSection {
@@ -900,6 +910,7 @@ export interface ExamResultSection {
   maxPoints?: number;
   wrongCount?: number;
   dimMax?: number | null;
+  isGraduation?: boolean;
 }
 
 export interface ExamResult {
@@ -925,12 +936,14 @@ export interface ExamResult {
   maxPoints?: number;
   /** DİM sınağında doludur; onda `points` DİM balıdır. */
   dimMax?: number | null;
+  isGraduation?: boolean;
   wrongCount?: number;
 }
 
 /* --- Müəllim: redaktə, siniflər, nəticələr --- */
 
 export interface ExamContentQuestion extends OpenQuestionFields {
+  passage?: string | null;
   questionText: string;
   imagePath: string | null;
   imageUrl: string | null;
@@ -954,7 +967,7 @@ export interface ExamContent {
   rejectionReason: string | null;
   attemptCount: number;
   trainingId?: string | null;
-  sections: { subject: string; questions: ExamContentQuestion[]; dimMax?: number | null }[];
+  sections: { subject: string; questions: ExamContentQuestion[]; dimMax?: number | null; isGraduation?: boolean }[];
 }
 
 export interface ExamClass {
@@ -1018,6 +1031,7 @@ export interface ExamResults {
   }[];
   classes: ExamClass[];
   dimMax?: number | null;
+  isGraduation?: boolean;
 }
 
 /* --- Şagird: sinif kodu ilə, hesabsız --- */
@@ -1032,6 +1046,7 @@ export interface ClassExam {
   durationMinutes: number;
   isOpen: boolean;
   dimMax?: number | null;
+  isGraduation?: boolean;
 }
 
 export interface ClassAttempt {
@@ -1050,6 +1065,7 @@ export interface ClassAttempt {
     pendingCount?: number;
     dimScore?: number | null;
     dimMax?: number | null;
+    isGraduation?: boolean;
     wrongCount?: number;
   } | null;
 }
@@ -1390,6 +1406,7 @@ export interface KsqAiStandardsResult {
 export interface ExamImport {
   questions: {
     questionText: string;
+    passage?: string | null;
     options: string[];
     /** null — sənəddə açar yoxdur, müəllim özü seçir. */
     correctOptionIndex: number | null;

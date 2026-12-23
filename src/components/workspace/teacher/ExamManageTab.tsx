@@ -14,7 +14,7 @@ import {
   questionPercent,
   statusText,
 } from '../../../lib/examExport';
-import { formatDim } from '../../../lib/dim';
+import { dimTitle, formatDim } from '../../../lib/dim';
 import { formatDate } from '../../../lib/format';
 import { safeFileName } from '../../../lib/ksqExport';
 import type { Exam, ExamResultRow, ExamResults } from '../../../types';
@@ -209,7 +209,7 @@ export default function ExamManageTab() {
         <p className="mt-1 text-sm text-brand-muted">
           {!mine && `Müəllif: ${exam.authorName} · `}
           {exam.questionCount} sual · {exam.durationMinutes} dəq · keçid balı {exam.passPercent}%
-          {results.dimMax && ` · DİM qəbul sınağı, ${results.dimMax} bal`}
+          {results.dimMax && ` · ${dimTitle(results.isGraduation)}, ${results.dimMax} bal`}
         </p>
         {exam.status === 'Rejected' && exam.rejectionReason && (
           <p className="mt-3 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text">
@@ -314,7 +314,7 @@ export default function ExamManageTab() {
                 </div>
                 <div className="mt-4 grid grid-cols-3 gap-3">
                   <StatCard label="Bitirib" value={`${done.length} / ${rows.length}`} />
-                  <StatCard label={results.dimMax ? `Orta DİM balı (${results.dimMax})` : 'Orta bal'} value={average} />
+                  <StatCard label={results.dimMax ? `${results.isGraduation ? 'Orta buraxılış balı' : 'Orta DİM balı'} (${results.dimMax})` : 'Orta bal'} value={average} />
                   <StatCard label="Keçib" value={String(done.filter((row) => row.passed).length)} />
                 </div>
 

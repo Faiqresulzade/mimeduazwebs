@@ -7,6 +7,7 @@ import { isOpen, isWritten, KIND_LABELS } from '../../../lib/openAnswer';
 import { Button } from '../../ui/Button';
 import { ErrorNote } from '../../ui/ErrorNote';
 import { MathText } from '../../ui/MathText';
+import { ExamPassage } from '../../exams/ExamPassage';
 
 /** Moderator suallara baxmadan təsdiqləməsin: suallar, variantlar və işarələnmiş cavab. */
 export function ExamQuestionsPreview({ examId }: { examId: string }) {
@@ -43,6 +44,7 @@ export function ExamQuestionsPreview({ examId }: { examId: string }) {
               <p className="font-heading font-bold text-brand-slate">{section.subject}</p>
               {section.questions.map((question, index) => (
                 <div key={index}>
+                  <ExamPassage questions={section.questions} index={index} number={number + 1} scope={`baxis-${examId}-${sectionIndex}`} />
                   <p className="whitespace-pre-line font-medium text-brand-navy">
                     {++number}. <MathText text={question.questionText} />
                   </p>

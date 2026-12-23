@@ -5,7 +5,7 @@ import { apiErrorMessage } from '../../../hooks/useApiError';
 import { useAuth } from '../../../hooks/useAuth';
 import { useToast } from '../../../hooks/useToast';
 import { useSellerState } from '../../../hooks/useVerification';
-import { dimCounts, isDimFormat } from '../../../lib/dim';
+import { DIM_FORMAT, dimCounts, formatParts, graduationFormat, isDimFormat } from '../../../lib/dim';
 import { GRADES } from '../../../lib/constants';
 import { ANSWER_FORMAT, answerError, isOpen, isWritten, KIND_LABELS } from '../../../lib/openAnswer';
 import { Button } from '../../ui/Button';
@@ -25,6 +25,10 @@ import {
   isUnanswered,
   letter,
   loadDraft,
+  EXAM_MODES,
+  isNewDraftId,
+  modeOf,
+  modePatch,
   pointsOf,
   questionNumbers,
   storeDraft,
@@ -32,8 +36,10 @@ import {
   totalPoints,
   type DraftQuestion,
   type ExamDraft,
+  type ExamMode,
   type QuestionContent,
 } from './exams/draft';
+import { ExamPassage } from '../../exams/ExamPassage';
 import { DimSetup } from './exams/DimSetup';
 import { ExamImportCard } from './exams/ExamImportCard';
 import { PointsSelect } from './exams/PointsSelect';
@@ -47,17 +53,23 @@ export default function ExamEditorTab() {
   const [params] = useSearchParams();
   const copyOf = params.get('nusxe');
   const trainingOf = params.get('telim');
+  const nov = params.get('nov');
+  const mode = EXAM_MODES.find((item) => item.mode === nov)?.mode ?? 'adi';
+  const slot = params.get('qaralama');
+  const newDraftId = isNewDraftId(slot) ? slot : 'yeni';
   const { user, canPublishResources } = useAuth();
 
   if (!canPublishResources || !user) return <BecomeAuthorPrompt />;
   // Başqa sınağa keçəndə forma sıfırdan qurulsun.
   return (
     <Editor
-      key={`${id ?? 'yeni'}-${copyOf ?? ''}-${trainingOf ?? ''}`}
+      key={`${id ?? 'yeni'}-${copyOf ?? ''}-${trainingOf ?? ''}-${newDraftId}-${mode}`}
       userId={user.id}
       examId={id}
       copyOf={copyOf}
       trainingOf={trainingOf}
+      newDraftId={newDraftId}
+      mode={mode}
     />
   );
 }
@@ -68,13 +80,16 @@ interface EditorProps {
   copyOf: string | null;
   /** Yeni təlim imtahanı (`/yeni?telim=ID`). */
   trainingOf: string | null;
+  /** Yeni sınağın qaralama yeri və növü (`/yeni?nov=blok&qaralama=yeni-2`). */
+  newDraftId: string;
+  mode: ExamMode;
 }
 
-function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
+function Editor({ userId, examId, copyOf, trainingOf, newDraftId, mode }: EditorProps) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const sellerState = useSellerState();
-  const draftId = examId ?? (copyOf ? `nusxe-${copyOf}` : trainingOf ? `telim-${trainingOf}` : 'yeni');
+  const draftId = examId ?? (copyOf ? `nusxe-${copyOf}` : trainingOf ? `telim-${trainingOf}` : newDraftId);
 
   const [draft, setDraft] = useState<ExamDraft>(emptyDraft);
   /** Təlimin yekun imtahanıdır: kataloqa düşmür, keçən təlimin sertifikatını alır. */
@@ -98,7 +113,7 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
     async (ignoreStored: boolean) => {
       const stored = ignoreStored ? null : loadDraft(userId, draftId);
       const source = examId ?? copyOf;
-      let next = stored ?? emptyDraft();
+      let next = stored ?? { ...emptyDraft(), ...modePatch(trainingOf ? 'adi' : mode) };
       let isLocked = false;
       if (source) {
         const content = await examsApi.content(source);
@@ -125,7 +140,7 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
       setSectionKey(next.sections[0]?.key ?? 1);
       setEditing(null);
     },
-    [userId, draftId, examId, copyOf, trainingOf],
+    [userId, draftId, examId, copyOf, trainingOf, mode],
   );
 
   useEffect(() => {
@@ -169,6 +184,7 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
   function saveQuestion(content: QuestionContent) {
     change((current) => {
       if (editing) {
+        const old = editingQuestion?.passage;
         return {
           ...current,
           sections: current.sections.map((item) =>
@@ -178,7 +194,10 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
                   questions: item.questions.map((question) =>
                     question.key === editing.question
                       ? { ...content, points: content.points ?? question.points, key: question.key }
-                      : question,
+                      : // Ortaq mətnin düzəlişi onun bütün suallarına keçir.
+                        old && content.passage && question.passage === old
+                        ? { ...question, passage: content.passage }
+                        : question,
                   ),
                 }
               : item,
@@ -311,8 +330,15 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
     if (paid && !(price > 0)) return setError('Ödənişli sınağın qiymətini yazın.');
     if (total === 0) return setError('Ən azı bir sual əlavə edin.');
     const filled = draft.sections.filter((item) => item.questions.length > 0);
-    if (draft.isDim && filled.some((item) => !item.dimMax))
-      return setError('DİM sınağında fənnin ən yüksək balını seçin: 100 və ya 150.');
+    const formats = filled.map((item) =>
+      draft.isGraduation ? graduationFormat(draft.grade, item.subject.trim() || draft.subject.trim()) : DIM_FORMAT,
+    );
+    if (draft.isGraduation && draft.grade !== 9 && draft.grade !== 11)
+      return setError('Buraxılış sınağı üçün sinfi seçin: 9-cu və ya 11-ci sinif.');
+    if (draft.isGraduation && formats.some((format) => !format))
+      return setError('Buraxılışda hələlik tədris dili (Azərbaycan dili, Rus dili) və riyaziyyat var. Fənni dəyişin.');
+    if (draft.isDim && !draft.isGraduation && filled.some((item) => !item.dimMax))
+      return setError('Blok sınağında fənnin ən yüksək balını seçin: 100 və ya 150.');
     if (questionDirty.current && !locked)
       return setError('Yazdığınız sual hələ siyahıya düşməyib. «Sualı əlavə et» basın və ya formanı təmizləyin.');
 
@@ -322,8 +348,13 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
         return setError(`Bu suallarda düzgün cavabı işarələyin və ya yazın: ${unanswered.join(', ')}.`);
       if (trainingId && questionNumbers(draft, (question) => isWritten(question.kind)).length)
         return setError('Təlimin imtahanında yazılı sual olmur, çünki nəticə dərhal çıxır. Yazılı sualları silin.');
-      const odd = draft.isDim && filled.some((item) => !isDimFormat(dimCounts(item.questions.map((question) => question.kind))));
-      if (odd && !window.confirm('Sualların sayı DİM formatından (22 qapalı, 5 kodlaşdırılan, 3 yazılı) fərqlidir. Yenə də saxlanılsın?')) return;
+      const odd = draft.isDim
+        ? formats.find(
+            (format, index) =>
+              format && !isDimFormat(dimCounts(filled[index].questions.map((question) => question.kind)), format),
+          )
+        : null;
+      if (odd && !window.confirm(`Sualların sayı DİM formatından (${formatParts(odd)}) fərqlidir. Yenə də saxlanılsın?`)) return;
       const noImage = questionNumbers(draft, (question) => Boolean(question.needsImage));
       if (noImage.length && !window.confirm(`Bu suallarda cədvəl və ya qrafikin şəkli çatmır: ${noImage.join(', ')}. Yenə də saxlanılsın?`)) return;
     }
@@ -503,7 +534,8 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
           <DimSetup
             draft={draft}
             locked={locked}
-            onDim={(isDim) => change({ isDim })}
+            mode={modeOf(draft)}
+            onMode={(next) => change(modePatch(next))}
             onMax={(key, dimMax) =>
               change((current) => ({
                 ...current,
@@ -654,7 +686,9 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
                   )}
                   <ol className="mt-2 space-y-2">
                     {item.questions.map((question, index) => (
-                      <li key={question.key} className="rounded-xl bg-brand-chipBg p-4">
+                      <li key={question.key} className="space-y-2">
+                        <ExamPassage questions={item.questions} index={index} number={number + 1} scope={`qaralama-${item.key}`} />
+                        <div className="rounded-xl bg-brand-chipBg p-4">
                         <div className="flex gap-3">
                           <span className="font-heading text-sm font-bold text-brand-blue">{++number}.</span>
                           <div className="min-w-0 flex-1 text-sm text-brand-ink">
@@ -757,6 +791,7 @@ function Editor({ userId, examId, copyOf, trainingOf }: EditorProps) {
                             </Button>
                           </div>
                         )}
+                        </div>
                       </li>
                     ))}
                   </ol>

@@ -25,5 +25,33 @@ export function dimCounts(kinds: (ExamQuestionKind | undefined)[]) {
   return { closed, written, coded: kinds.length - closed - written };
 }
 
-export const isDimFormat = (counts: ReturnType<typeof dimCounts>) =>
-  counts.closed === DIM_FORMAT.closed && counts.coded === DIM_FORMAT.coded && counts.written === DIM_FORMAT.written;
+export interface DimFormat {
+  closed: number;
+  coded: number;
+  written: number;
+}
+
+/** Buraxılış imtahanı (I mərhələ): hər fənn 100 baldır, səhv düzü aparmır. */
+const GRADUATION: Record<number, Record<'dil' | 'riyaziyyat', DimFormat>> = {
+  9: { dil: { closed: 26, coded: 0, written: 4 }, riyaziyyat: { closed: 15, coded: 6, written: 4 } },
+  11: { dil: { closed: 20, coded: 0, written: 10 }, riyaziyyat: { closed: 13, coded: 5, written: 7 } },
+};
+
+export const GRADUATION_SUBJECTS = ['Az. dili', 'Rus dili', 'Riyaziyyat'];
+
+/** null — bu sinif və ya fənn üçün buraxılış formatı yoxdur. */
+export function graduationFormat(grade: number | null, subject: string): DimFormat | null {
+  if (!GRADUATION_SUBJECTS.includes(subject)) return null;
+  return GRADUATION[grade ?? 0]?.[subject === 'Riyaziyyat' ? 'riyaziyyat' : 'dil'] ?? null;
+}
+
+export const isDimFormat = (counts: DimFormat, format: DimFormat = DIM_FORMAT) =>
+  counts.closed === format.closed && counts.coded === format.coded && counts.written === format.written;
+
+export const formatParts = (format: DimFormat) =>
+  [`${format.closed} qapalı`, format.coded > 0 && `${format.coded} kodlaşdırılan`, `${format.written} yazılı`]
+    .filter(Boolean)
+    .join(', ');
+
+export const dimTitle = (isGraduation?: boolean) => (isGraduation ? 'Buraxılış sınağı' : 'DİM qəbul sınağı');
+export const dimScoreLabel = (isGraduation?: boolean) => (isGraduation ? 'Buraxılış balı' : 'DİM balı');

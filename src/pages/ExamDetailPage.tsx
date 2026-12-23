@@ -12,6 +12,7 @@ import { Button } from '../components/ui/Button';
 import { ErrorNote } from '../components/ui/ErrorNote';
 import { Spinner } from '../components/ui/Spinner';
 import { formatNumber } from '../lib/format';
+import { dimTitle } from '../lib/dim';
 import type { ExamDetail } from '../types';
 
 export default function ExamDetailPage() {
@@ -88,7 +89,7 @@ export default function ExamDetailPage() {
             <StatusBadge tone="info">{exam.durationMinutes} dəqiqə</StatusBadge>
             {exam.sections.some((section) => section.dimMax) && (
               <StatusBadge tone="info">
-                DİM qəbul sınağı · {exam.sections.reduce((sum, section) => sum + (section.dimMax ?? 0), 0)} bal
+                {dimTitle(exam.sections.some((section) => section.isGraduation))} · {exam.sections.reduce((sum, section) => sum + (section.dimMax ?? 0), 0)} bal
               </StatusBadge>
             )}
             {!exam.trainingId && <PriceBadge isPaid={exam.isPaid} price={exam.price} />}

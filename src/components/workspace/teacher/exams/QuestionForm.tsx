@@ -26,7 +26,10 @@ import { useFormulaTools } from './useFormulaTools';
 
 const MAX_IMAGE_MB = 5;
 const MAX_OPTIONS = 5;
+const MAX_PASSAGE = 8000;
 const EMPTY = {
+  /** null — ortaq mətn yoxdur. */
+  passage: null as string | null,
   text: '',
   options: ['', '', '', ''],
   correct: null as number | null,
@@ -80,6 +83,8 @@ export function QuestionForm({ title, editing, onSave, onCancelEdit, onDirtyChan
   const fileRef = useRef<HTMLInputElement>(null);
   const tools = useFormulaTools();
   const [state, setState] = useState(EMPTY);
+  /** Oxu mətni bağlanana qədər növbəti suallara da keçir. */
+  const carried = useRef<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -89,6 +94,7 @@ export function QuestionForm({ title, editing, onSave, onCancelEdit, onDirtyChan
     setState(
       editing
         ? {
+            passage: editing.passage ?? null,
             text: editing.questionText,
             options: [...editing.options, ...EMPTY.options].slice(0, Math.max(4, editing.options.length)),
             correct: editing.correctOptionIndex,
@@ -99,14 +105,14 @@ export function QuestionForm({ title, editing, onSave, onCancelEdit, onDirtyChan
             orderMatters: Boolean(editing.orderMatters),
             points: isWritten(editing.kind) ? (editing.points ?? DEFAULT_POINTS) : DEFAULT_POINTS,
           }
-        : EMPTY,
+        : { ...EMPTY, passage: carried.current },
     );
     // Yalnız başqa suala keçəndə.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing]);
 
   const dirty = Boolean(
-    state.text.trim() || state.image || state.answer.trim() || state.options.some((option) => option.trim()),
+    (state.passage?.trim() && state.passage !== carried.current) || state.text.trim() || state.image || state.answer.trim() || state.options.some((option) => option.trim()),
   );
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
@@ -136,9 +142,12 @@ export function QuestionForm({ title, editing, onSave, onCancelEdit, onDirtyChan
     // Klaviatura açıqkən «Əlavə et» basılarsa sahədən çıxış hadisəsi gecikə bilər.
     const text = tools.convert('question', state.text.trim());
     if (!text && !state.image) return setError('Sualı yazın və ya şəkil əlavə edin.');
+    const passage = state.passage?.trim() ? tools.convert('passage', state.passage.trim()) : null;
+    if (!editing) carried.current = passage;
     if (isWritten(state.kind)) {
       onSave({
         questionText: text,
+        passage,
         image: state.image,
         options: [],
         correctOptionIndex: -1,
@@ -156,6 +165,7 @@ export function QuestionForm({ title, editing, onSave, onCancelEdit, onDirtyChan
         return setError('Nümunə düzgün cavabın özüdür, şagird onu görəcək. Başqa nümunə yazın.');
       onSave({
         questionText: text,
+        passage,
         image: state.image,
         options: [],
         correctOptionIndex: -1,
@@ -177,6 +187,7 @@ export function QuestionForm({ title, editing, onSave, onCancelEdit, onDirtyChan
 
     onSave({
       questionText: text,
+        passage,
       image: state.image,
       options: filled.map((option) => option.text),
       correctOptionIndex,
@@ -186,7 +197,7 @@ export function QuestionForm({ title, editing, onSave, onCancelEdit, onDirtyChan
 
   function clear(kind: ExamQuestionKind) {
     tools.forget();
-    setState({ ...EMPTY, kind });
+    setState({ ...EMPTY, kind, passage: carried.current });
     setError(null);
   }
 
@@ -216,6 +227,38 @@ export function QuestionForm({ title, editing, onSave, onCancelEdit, onDirtyChan
       </div>
 
       <div className="sticky top-14 z-10 lg:top-16">{tools.toolbar}</div>
+
+      {state.passage === null ? (
+        <Button size="sm" variant="secondary" onClick={() => setState((current) => ({ ...current, passage: '' }))}>
+          Oxu mətni əlavə et
+        </Button>
+      ) : (
+        <div className="space-y-2">
+          <Textarea
+            name="passage"
+            label="Oxu mətni (bir neçə suala aid ortaq mətn)"
+            rows={8}
+            maxLength={MAX_PASSAGE}
+            {...tools.bind('passage', state.passage, (passage) => setState((current) => ({ ...current, passage })))}
+            placeholder="Mətni bura yazın və ya yapışdırın."
+            hint={
+              editing
+                ? 'Mətndəki düzəliş bu mətnin bütün suallarına keçəcək.'
+                : 'Mətn növbəti suallara da aid olacaq, yenidən yazmayın. Mətnin sualları bitəndə onu bağlayın.'
+            }
+          />
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              if (!editing) carried.current = null;
+              setState((current) => ({ ...current, passage: null }));
+            }}
+          >
+            {editing ? 'Bu sualı mətndən ayır' : 'Mətni bağla'}
+          </Button>
+        </div>
+      )}
 
       <Textarea
         name="questionText"

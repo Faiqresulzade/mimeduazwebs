@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import type { ExamResultQuestion, ExamResultSection } from '../../types';
 import { examsApi } from '../../api';
 import { AnswerPhotos } from './AnswerPhotos';
+import { ExamPassage } from './ExamPassage';
 import { ExamQuestionCard } from './ExamQuestionCard';
 
 /** Sual-sual cavab açarı: iştirakçının nəticəsi, müəllimin baxışı və sinif sınağı üçün. */
@@ -29,9 +30,10 @@ export function ExamReview({
           <div className="space-y-4">
             {[...section.questions]
               .sort((a, b) => a.orderIndex - b.orderIndex)
-              .map((question) => (
+              .map((question, position, all) => (
+                <Fragment key={question.questionId}>
+                <ExamPassage questions={all} index={position} number={number + 1} scope={section.sectionId} />
                 <ExamQuestionCard
-                  key={question.questionId}
                   index={number++}
                   questionText={question.questionText}
                   imageUrl={question.imageUrl}
@@ -53,6 +55,7 @@ export function ExamReview({
                   grading={question.kind === 'Written' ? grading?.(question) : undefined}
                   disabled
                 />
+                </Fragment>
               ))}
           </div>
         </div>
