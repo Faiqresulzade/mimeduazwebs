@@ -472,6 +472,14 @@ export interface FolderLibraryItem {
   modifiedAt: string | null;
 }
 
+/** Admin: Drive bağlantısının vəziyyəti və hər qovluğun oxunub-oxunmadığı. */
+export interface FolderLibraryStatus {
+  configured: boolean;
+  serviceAccountEmail: string | null;
+  problem?: string | null;
+  folders?: { folderId: string; name: string; ok: boolean; message: string }[];
+}
+
 export interface TraceResult {
   found: boolean;
   code: string | null;

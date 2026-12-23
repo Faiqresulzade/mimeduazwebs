@@ -3,6 +3,7 @@ import { compressPoster } from '../lib/posterImage';
 import type {
   AdminFolder,
   FolderLibrary,
+  FolderLibraryStatus,
   FolderMembers,
   SaveFolderRequest,
   TeacherFolder,
@@ -55,9 +56,7 @@ export const foldersApi = {
 
   /* Aşağıdakılar yalnız Admin. */
   async libraryStatus() {
-    const { data } = await api.get<{ configured: boolean; serviceAccountEmail: string | null }>(
-      '/admin/folders/library-status',
-    );
+    const { data } = await api.get<FolderLibraryStatus>('/admin/folders/library-status');
     return data;
   },
   /** Yayılmış sənəd kimin nüsxəsidir. */

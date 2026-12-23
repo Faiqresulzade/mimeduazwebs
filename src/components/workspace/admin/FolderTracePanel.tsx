@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { foldersApi } from '../../../api';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import { formatPhone } from '../../../lib/format';
-import type { TraceResult } from '../../../types';
+import type { FolderLibraryStatus, TraceResult } from '../../../types';
 import { Button } from '../../ui/Button';
 
 /**
@@ -10,14 +10,30 @@ import { Button } from '../../ui/Button';
  * mətndən parça / səhifənin altındakı MM-XXXX-XXXX kodunu yapışdırıb sahibini tapmaq.
  */
 export function FolderTracePanel() {
-  const [status, setStatus] = useState<{ configured: boolean; serviceAccountEmail: string | null } | null>(null);
+  const [status, setStatus] = useState<FolderLibraryStatus | null>(null);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<TraceResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [checking, setChecking] = useState(true);
+  const [statusError, setStatusError] = useState<string | null>(null);
+
+  async function check() {
+    setChecking(true);
+    setStatusError(null);
+    try {
+      setStatus(await foldersApi.libraryStatus());
+    } catch (err) {
+      setStatus(null);
+      setStatusError(apiErrorMessage(err, 'Drive bağlantısı yoxlanılmadı.'));
+    } finally {
+      setChecking(false);
+    }
+  }
+
   useEffect(() => {
-    foldersApi.libraryStatus().then(setStatus).catch(() => setStatus(null));
+    void check();
   }, []);
 
   async function run(action: () => Promise<TraceResult>) {
@@ -42,7 +58,11 @@ export function FolderTracePanel() {
     <div className="card space-y-4">
       <div>
         <h3 className="font-heading text-lg font-semibold text-brand-navy">Sənədlər saytda və «Bu sənəd kimindir?»</h3>
-        {status?.configured ? (
+        {statusError ? (
+          <p className="mt-1 text-sm text-danger-text">{statusError}</p>
+        ) : !status ? (
+          <p className="mt-1 text-[13px] text-brand-muted">Drive bağlantısı yoxlanılır…</p>
+        ) : status.configured ? (
           <p className="mt-1 text-[13px] leading-relaxed text-brand-muted">
             Drive bağlıdır. Qovluğun sənədlərinin saytda görünməsi üçün Drive-da həmin qovluğu bu ünvanla
             «Baxan» kimi paylaşın:{' '}
@@ -51,8 +71,22 @@ export function FolderTracePanel() {
         ) : (
           <p className="mt-1 text-[13px] leading-relaxed text-brand-muted">
             Drive hələ sayta bağlanmayıb — sənədlər bölməsi müəllimlərə görünmür. Yoxlama aşağıda yenə işləyir.
+            {status.problem && <span className="mt-1 block text-danger-text">{status.problem}</span>}
           </p>
         )}
+        {status?.configured && (status.folders?.length ?? 0) > 0 && (
+          <ul className="mt-3 space-y-1 text-[13px]">
+            {status.folders!.map((folder) => (
+              <li key={folder.folderId} className="text-brand-ink">
+                <strong className="text-brand-navy">{folder.name}</strong> —{' '}
+                <span className={folder.ok ? 'text-brand-muted' : 'text-danger-text'}>{folder.message}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Button className="mt-3" size="sm" variant="secondary" disabled={checking} onClick={() => void check()}>
+          {checking ? 'Yoxlanılır…' : 'Drive bağlantısını yoxla'}
+        </Button>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
