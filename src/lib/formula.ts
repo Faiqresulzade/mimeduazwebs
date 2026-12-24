@@ -49,7 +49,7 @@ const subscript = (s: string) => s.replace(/\d/g, (d) => SUB[d]);
  * «H2O» → «H₂O», «x^2» → «x²», «SO4^2-» → «SO₄²⁻». `skip` — müəllimin geri qaytardığı yazılar;
  * çevrilənlər ora əlavə olunur ki, düzəltdiyi yazı ikinci dəfə çevrilməsin.
  */
-export function autoFormula(text: string, skip: Set<string> = new Set()): string {
+export function autoFormula(text: string, skip: Pick<Set<string>, 'has'> & { add: (item: string) => unknown } = new Set<string>()): string {
   return text
     .split(/(\$[^$]+\$|https?:\/\/\S+)/g)
     .map((part, index) => {
@@ -67,6 +67,55 @@ export function autoFormula(text: string, skip: Set<string> = new Set()): string
         });
     })
     .join('');
+}
+
+/** Kimyada bunlar maddədir (başqa fəndə F2 nəsil, I2 xana ola bilər). */
+const CHEMISTRY_SIMPLE = /(^|[^\p{L}\p{N}])(\d*)(F2|I2|S2|S6)(?![\p{L}\p{N}+\-−])/gu;
+/** Yükü olan mürəkkəb ionlar: «SO42-», «SO4 2-», «NH4+». Tənlikdəki «+» yük deyil — ardınca maddə gəlir. */
+const ION = /(^|[^\p{L}\p{N}])(\d*)(SO[34]|S2O3|CO3|SiO3|HPO4|CrO4|Cr2O7|MnO4|PO[34]|NO[23]|HCO3|HSO[34]|H2PO4|ClO[234]?|AlO2|CH3COO|OH|NH4|H3O)( ?\d[+\-−]|[+\-−])(?![\p{L}\p{N}+])(?!\s*[\d\p{Lu}([])/gu;
+/** Mənfi/müsbət yükün qiyməti ionunkuna uyğun olmalıdır, yoxsa bu, tire və ya tənlikdir. */
+const ION_CHARGE: Record<string, string> = {
+  SO3: '2-', SO4: '2-', S2O3: '2-', CO3: '2-', SiO3: '2-', HPO4: '2-', CrO4: '2-', Cr2O7: '2-', PO4: '3-', PO3: '-', NH4: '+', H3O: '+',
+};
+const METAL_ION = /(^|[^\p{L}\p{N}])((?:Mg|Ca|Sr|Ba|Zn|Mn|Ni|Co|Sn|Pb|Hg|Cd|Cu|Fe|Cr)2|(?:Al|Fe|Cr)3)\+(?![\p{L}\p{N}+])(?!\s*[\d\p{Lu}([])/gu;
+/** Elektron quruluşu: «1s22s22p6», «3d5 4s1». */
+const SHELLS = /(^|[^\p{L}\p{N}])((?:[1-7](?:s[12]|p[1-6]|d(?:10|[1-9])|f(?:1[0-4]|[1-9])))+)(?![\p{L}\p{N}])/gu;
+/** Ümumi formul: «CxHy», «CnH2n+2», «CnH2n+1OH». */
+const GENERAL = /(^|[^\p{L}\p{N}$])(\d*)C([xn])H(2n[+\-−]\d|2n|[yn]|\d{1,2})(COOH|OH|O[zx2-9]?)?(?![\p{L}\p{N}])/gu;
+
+/**
+ * Fayldan oxunan mətn: AI indeksləri bəzən adi rəqəm kimi yazır («CO2», «SO42-»). `chemistry` — yük,
+ * elektron quruluşu və «CxHy» yalnız kimya fənnində çevrilir. Təkrar tətbiq etmək olar.
+ */
+export function importedFormula(text: string, chemistry: boolean): string {
+  // Müəllim hələ heç nəyi geri qaytarmayıb — eyni maddə mətndə neçə dəfə varsa, hamısı çevrilir.
+  const plain = { has: () => false, add: () => undefined };
+  if (!chemistry) return autoFormula(text, plain);
+  const ready = text
+    .split(/(\$[^$]+\$|https?:\/\/\S+)/g)
+    .map((part, index) =>
+      index % 2
+        ? part
+        : part
+            .replace(GENERAL, (all, before: string, factor: string, c: string, h: string, tail = '') => {
+              // «CnH2n+2O2»: +2 indeksdir, yoxsa oksigenin əmsalı — bilinmir.
+              if (/[+\-−]/.test(h) && /^O./.test(tail) && tail !== 'OH') return all;
+              const end = tail.replace(/^O([zx2-9])$/, 'O}_{$1}\\mathrm{');
+              return `${before}$${factor}\\mathrm{C}_{${c}}\\mathrm{H}_{${h.replace('−', '-')}}${tail ? `\\mathrm{${end}}`.replace('\\mathrm{}', '') : ''}$`;
+            })
+            .replace(ION, (all, before: string, factor: string, ion: string, charge: string) =>
+              charge.trim().replace('−', '-') === (ION_CHARGE[ion] ?? '-')
+                ? before + factor + subscript(ion) + toScript(charge.trim(), 'sup')
+                : all,
+            )
+            .replace(METAL_ION, (_, before: string, ion: string) => `${before}${ion.slice(0, -1)}${SUP[ion.slice(-1)]}⁺`)
+            .replace(SHELLS, (_, before: string, shells: string) =>
+              before + shells.replace(/([spdf])(10|1[1-4](?![spdf])|\d)/g, (_all, orbital: string, count: string) => orbital + toScript(count, 'sup')),
+            )
+            .replace(CHEMISTRY_SIMPLE, (_, before: string, factor: string, body: string) => before + factor + subscript(body)),
+    )
+    .join('');
+  return autoFormula(ready, plain);
 }
 
 const isScript = (char: string | undefined, kind: ScriptKind) => Boolean(char) && Object.values(MAPS[kind]).includes(char!);

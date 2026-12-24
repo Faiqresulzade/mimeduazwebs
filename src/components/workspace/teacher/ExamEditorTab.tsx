@@ -22,6 +22,7 @@ import {
   countQuestions,
   draftFrom,
   emptyDraft,
+  fixFormulas,
   isUnanswered,
   letter,
   loadDraft,
@@ -228,11 +229,28 @@ function Editor({ userId, examId, copyOf, trainingOf, newDraftId, mode }: Editor
         item.key === section.key
           ? {
               ...item,
-              questions: [...item.questions, ...items.map((question, index) => ({ ...question, key: current.nextKey + index }))],
+              questions: [...item.questions, ...items.map((question, index) => ({ ...fixFormulas(question, item.subject || current.subject), key: current.nextKey + index }))],
             }
           : item,
       ),
     }));
+  }
+
+  /** Əvvəl oxunmuş sualların indeksləri — faylı yenidən oxutmaq (limit) lazım olmasın. */
+  function fixAllFormulas() {
+    const fixed = draft.sections.map((item) => ({
+      ...item,
+      questions: item.questions.map((question) => fixFormulas(question, item.subject || draft.subject)),
+    }));
+    const text = (question: DraftQuestion) =>
+      JSON.stringify([question.questionText, question.passage, question.options, question.correctAnswer]);
+    const count = fixed.reduce(
+      (sum, item, at) =>
+        sum + item.questions.filter((question, index) => text(question) !== text(draft.sections[at].questions[index])).length,
+      0,
+    );
+    if (count > 0) change({ sections: fixed });
+    toast(count > 0 ? `${count} sualda indekslər düzəldildi. Baxıb yadda saxlayın.` : 'Düzəldiləsi indeks tapılmadı.');
   }
 
   function patchQuestion(sectionId: number, questionId: number, patch: Partial<DraftQuestion>) {
@@ -673,7 +691,14 @@ function Editor({ userId, examId, copyOf, trainingOf, newDraftId, mode }: Editor
 
       {total > 0 && (
         <div className="card">
-          <h3 className="font-heading text-base font-bold text-brand-navy">Suallar ({total})</h3>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="font-heading text-base font-bold text-brand-navy">Suallar ({total})</h3>
+            {!locked && (
+              <Button size="sm" variant="secondary" disabled={editing !== null} onClick={fixAllFormulas}>
+                İndeksləri düzəlt (H₂O)
+              </Button>
+            )}
+          </div>
           {!draft.isDim && <label className="mt-3 flex items-start gap-3 rounded-xl border border-brand-border px-4 py-3">
             <input
               type="checkbox"

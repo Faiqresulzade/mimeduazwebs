@@ -1,4 +1,5 @@
 import { answerError, isOpen, isWritten } from '../../../../lib/openAnswer';
+import { importedFormula } from '../../../../lib/formula';
 import { DIM_WRITTEN_POINTS } from '../../../../lib/dim';
 import type { ExamContent, ExamSectionInput, OpenQuestionFields } from '../../../../types';
 
@@ -146,6 +147,20 @@ export const openFields = ({
   isWritten(kind)
     ? { kind, correctAnswer: correctAnswer?.trim() || null, points: points ?? DEFAULT_POINTS }
     : isOpen(kind) ? { kind, correctAnswer, answerHint: answerHint?.trim() || null, orderMatters: Boolean(orderMatters) } : {};
+
+/** Fayldan oxunan sualda düsturların indeksləri: «CO2» → «CO₂». */
+export function fixFormulas<T extends QuestionContent>(question: T, subject: string): T {
+  // Riyaziyyatda «BC2» parça və ya sütun adıdır, maddə deyil.
+  if (/riyaz|həndəs|cəbr|informat/i.test(subject)) return question;
+  const fix = (text: string) => importedFormula(text, /kimya/i.test(subject));
+  return {
+    ...question,
+    questionText: fix(question.questionText),
+    passage: question.passage ? fix(question.passage) : question.passage,
+    options: question.options.map(fix),
+    correctAnswer: isWritten(question.kind) && question.correctAnswer ? fix(question.correctAnswer) : question.correctAnswer,
+  };
+}
 
 /** Düzgün cavabı hələ yoxdur (fayldan oxunan sual). */
 export const isUnanswered = (question: QuestionContent) =>
