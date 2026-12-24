@@ -16,7 +16,7 @@ import type { Training, TrainingFormat } from '../../../types';
 import { NewTrainingForm, POSTER_ACCEPT, POSTER_MAX_MB, TRAINING_FORMATS } from './NewTrainingForm';
 import { DurationFields } from './DurationFields';
 import { SyllabusEditor, syllabusLines } from './SyllabusEditor';
-import { isTrainingOver } from '../../../lib/trainingDates';
+import { heldDateLabel, isRecording, isTrainingOver } from '../../../lib/trainingDates';
 import { PosterEditor } from './PosterEditor';
 import { TrainingFinishPanel } from './TrainingFinishPanel';
 import { TrainingVideosPanel } from './TrainingVideosPanel';
@@ -334,6 +334,13 @@ export default function AdminTrainingsTab() {
                   {training.seatLimit === null ? 'limitsiz' : `${training.seatLimit} yer`} ·{' '}
                   {training.lessonCount} dərs
                 </p>
+                {heldDateLabel(training) && (
+                  <p className="mt-1 text-sm text-brand-muted">
+                    {isTrainingOver(training) || isRecording(training) ? 'Keçirilmə tarixi' : 'Tarix'}:{' '}
+                    {heldDateLabel(training)} {training.startDate?.slice(0, 4)}
+                    {isRecording(training) && ' (yalnız siz görürsünüz)'}
+                  </p>
+                )}
               </div>
               <span className="font-heading text-lg font-bold text-brand-navy">
                 {formatPrice(training.price)}

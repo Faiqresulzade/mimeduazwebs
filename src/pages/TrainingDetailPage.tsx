@@ -8,7 +8,7 @@ import { Button } from '../components/ui/Button';
 import { ErrorNote } from '../components/ui/ErrorNote';
 import { Spinner } from '../components/ui/Spinner';
 import { formatPrice } from '../lib/format';
-import { trainingCountdown, trainingDateLabel } from '../lib/trainingDates';
+import { isRecording, trainingCountdown, trainingDateLabel } from '../lib/trainingDates';
 import { fileUrl } from '../api/client';
 import { trainingDuration } from '../lib/trainingDuration';
 import { restoreLines } from '../lib/multiline';
@@ -115,6 +115,12 @@ export default function TrainingDetailPage() {
                     <span className="block text-xs font-semibold text-brand-blue">{trainingCountdown(training)}</span>
                   )}
                 </dd>
+              </div>
+            )}
+            {isRecording(training) && (
+              <div className="flex justify-between gap-3">
+                <dt className="text-brand-muted">Baxış</dt>
+                <dd className="text-right font-medium text-brand-ink">Videoyazı, istədiyiniz vaxt</dd>
               </div>
             )}
             <div className="flex justify-between gap-3">

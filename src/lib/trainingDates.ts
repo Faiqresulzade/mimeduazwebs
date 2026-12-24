@@ -18,8 +18,21 @@ function today(): number {
   return Math.floor((Date.now() + 4 * 3_600_000) / 86_400_000);
 }
 
-/** "22–23 dekabr", "30 dekabr – 2 yanvar", "22 dekabr". Tarix yoxdursa null. */
-export function trainingDateLabel({ startDate, endDate }: Dated): string | null {
+/**
+ * Keçirilmiş təlimin satışda qalan videoyazısı. Keçirilmə tarixi müəllimə göstərilmir —
+ * təlimin bitdiyini düşünməsin; tarixi yalnız admin panelində görünür.
+ */
+export function isRecording({ format, startDate }: Pick<Training, 'format' | 'startDate'>): boolean {
+  return format === 'Video' && !!startDate && toDay(startDate) <= today();
+}
+
+/** Müəllimə göstərilən tarix. Tarix yoxdursa və ya təlim artıq videoyazıdırsa null. */
+export function trainingDateLabel(training: Dated & Pick<Training, 'format'>): string | null {
+  return isRecording(training) ? null : heldDateLabel(training);
+}
+
+/** "22–23 dekabr", "30 dekabr – 2 yanvar", "22 dekabr". Videoyazıda da qaytarır — yalnız admin üçün. */
+export function heldDateLabel({ startDate, endDate }: Dated): string | null {
   if (!startDate) return null;
   const [, startMonth, startDay] = startDate.split('-').map(Number);
   if (!endDate || endDate === startDate) return `${startDay} ${MONTHS[startMonth - 1]}`;
@@ -36,8 +49,8 @@ export function isTrainingOver({ startDate, endDate }: Dated): boolean {
 }
 
 /** "2 gün qalıb", "Sabah başlayır", "Bu gün başlayır", "Davam edir". Uzaqdırsa və ya bitibsə null. */
-export function trainingCountdown(training: Dated): string | null {
-  if (!training.startDate || isTrainingOver(training)) return null;
+export function trainingCountdown(training: Dated & Pick<Training, 'format'>): string | null {
+  if (!training.startDate || isTrainingOver(training) || isRecording(training)) return null;
   const left = toDay(training.startDate) - today();
   if (left < 0) return 'Davam edir';
   if (left === 0) return 'Bu gün başlayır';

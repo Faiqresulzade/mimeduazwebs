@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { trainingDuration } from '../../lib/trainingDuration';
 import type { Training } from '../../types';
 import { formatPrice } from '../../lib/format';
-import { isTrainingOver, trainingCountdown, trainingDateLabel } from '../../lib/trainingDates';
+import { isRecording, isTrainingOver, trainingCountdown, trainingDateLabel } from '../../lib/trainingDates';
 import { fileUrl } from '../../api/client';
 import { FormatBadge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -48,10 +48,13 @@ export function TrainingCard({ training, onAddToCart, adding }: TrainingCardProp
           {trainingDateLabel(training)}
           {trainingCountdown(training) && <span className="text-brand-blue"> · {trainingCountdown(training)}</span>}
           {isTrainingOver(training) && (
-            <span className="font-medium text-brand-muted">
-              {training.format === 'Video' ? ' · videoyazısı' : ' · keçirilib'}
-            </span>
+            <span className="font-medium text-brand-muted"> · keçirilib</span>
           )}
+        </p>
+      )}
+      {isRecording(training) && (
+        <p className="mt-2 text-[13px] font-semibold text-brand-blue lg:mt-4 lg:text-sm">
+          Videoyazı · istədiyiniz vaxt baxın
         </p>
       )}
       <p className="mt-2 text-[13px] text-brand-slate lg:text-sm">
