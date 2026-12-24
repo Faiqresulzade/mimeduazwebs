@@ -14,12 +14,68 @@ import { DEFAULT_POINTS, isUnanswered, openFields, type DraftQuestion } from './
 
 /** Serverdəki AiLimits:MaxExamImportImages ilə eyni. */
 export const MAX_PAGES = 8;
+/** Cavab açarına ən çox neçə səhifə — testlə birlikdə MAX_PAGES-ə daxildir. */
+const MAX_KEY_PAGES = 3;
+const ACCEPT =
+  '.docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*';
 /** Şəkil kəsmək üçün səhifə AI-a gedəndən iri saxlanır. */
 const CROP_SIDE = 2600;
 
 export const isPdf = (file: File) => file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
 
 type ImportedQuestion = ExamImport['questions'][number];
+
+/** Seçilən fayllar: ya bir Word, ya bir PDF, ya da bir neçə şəkil. */
+function sortFiles(files: File[], maxPhotos: number) {
+  const word = files.filter(isDocx);
+  const pdf = files.filter(isPdf);
+  const photos = files.filter((file) => file.type.startsWith('image/'));
+  if (word.length + pdf.length + photos.length < files.length)
+    throw new ExamDocxError('Word (.docx), PDF və ya şəkil seçin. Köhnə .doc faylını Word-də .docx kimi saxlayın.');
+  if (word.length + pdf.length > 1 || (word.length + pdf.length === 1 && photos.length > 0))
+    throw new ExamDocxError('Hər yerə bir Word və ya PDF faylı seçin. Şəkilləri isə birlikdə seçmək olar.');
+  if (photos.length > maxPhotos) throw new ExamDocxError(`Buraya ən çox ${maxPhotos} şəkil seçmək olar.`);
+  return { word: word[0], pdf: pdf[0], photos };
+}
+
+async function openDocx(file: File) {
+  const { default: JSZip } = await import('jszip');
+  const zip = await JSZip.loadAsync(file).catch(() => {
+    throw new ExamDocxError('Bu, Word (.docx) faylı deyil. Köhnə .doc faylını Word-də .docx kimi saxlayın.');
+  });
+  return { zip, ...(await readExamDocx(zip)) };
+}
+
+/** PDF və ya şəkillər → səhifə şəkilləri. Müəllim uzun PDF-dən imtina etsə null. */
+async function toPages(pdf: File | undefined, photos: File[], max: number, name: string): Promise<Blob[] | null> {
+  if (pdf)
+    return pdfToImages(
+      pdf,
+      max,
+      (total) => window.confirm(`${name} ${total} səhifədir. Yalnız ilk ${max} səhifə oxunacaq. Davam edilsin?`),
+      CROP_SIDE,
+    ).catch(() => {
+      throw new ExamDocxError(`${name} açılmadı: fayl zədəli və ya şifrəli ola bilər.`);
+    });
+  return Promise.all(photos.map((file) => downscaleImage(file, CROP_SIDE))).catch(() => {
+    throw new ExamDocxError('Şəkil açılmadı. JPG və ya PNG seçin.');
+  });
+}
+
+/** Ayrı fayldakı cavab açarı. Testlə eyni sorğuda gedir, ona görə bir oxunuş sayılır. */
+async function readKey(files: File[]): Promise<{ images: Blob[]; text: string } | null> {
+  if (files.length === 0) return { images: [], text: '' };
+  const { word, pdf, photos } = sortFiles(files, MAX_KEY_PAGES);
+  if (word) {
+    const { text } = await openDocx(word);
+    // Açarın şəkil və cədvəl nömrələri testinkilərlə qarışmasın.
+    const clean = text.replace(/\[(?:ŞƏKİL|CƏDVƏL) \d+\]/g, '').trim();
+    if (!clean) throw new ExamDocxError('Cavab açarı faylında yazı tapılmadı. Onu PDF və ya şəkil kimi seçin.');
+    return { images: [], text: `CAVAB AÇARI\n${clean}` };
+  }
+  const pages = await toPages(pdf, photos, MAX_KEY_PAGES, 'Cavab açarı');
+  return pages && { images: await Promise.all(pages.map((page) => downscaleImage(page))), text: '' };
+}
 
 /** Hazır testi (Word, PDF, şəkil) AI oxuyur, suallar siyahıya düşür — müəllim yoxlayıb saxlayır. */
 export function ExamImportCard({
@@ -31,6 +87,9 @@ export function ExamImportCard({
   onPages: (pages: Blob[]) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const keyInput = useRef<HTMLInputElement>(null);
+  const [testFiles, setTestFiles] = useState<File[]>([]);
+  const [keyFiles, setKeyFiles] = useState<File[]>([]);
   const [quota, setQuota] = useState<AiQuota | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,30 +105,21 @@ export function ExamImportCard({
   const paused = Boolean(quota?.globalPaused);
   const finished = !quota?.unlimited && mine !== undefined && mine.remaining <= 0;
 
-  async function read(files: File[]) {
-    const word = files.filter(isDocx);
-    const pdf = files.filter(isPdf);
-    const photos = files.filter((file) => file.type.startsWith('image/'));
-    if (word.length + pdf.length + photos.length < files.length)
-      throw new ExamDocxError('Word (.docx), PDF və ya şəkil seçin. Köhnə .doc faylını Word-də .docx kimi saxlayın.');
-    if (word.length + pdf.length > 1 || (word.length + pdf.length === 1 && photos.length > 0))
-      throw new ExamDocxError('Bir dəfəyə bir Word və ya PDF faylı seçin. Şəkilləri isə birlikdə seçmək olar.');
-    if (photos.length > MAX_PAGES) throw new ExamDocxError(`Bir dəfəyə ən çox ${MAX_PAGES} şəkil seçmək olar.`);
+  async function read() {
+    const { word, pdf, photos } = sortFiles(testFiles, MAX_PAGES);
+    const key = await readKey(keyFiles);
+    if (!key) return null;
 
-    if (word.length) {
-      const { default: JSZip } = await import('jszip');
-      const zip = await JSZip.loadAsync(word[0]).catch(() => {
-        throw new ExamDocxError('Bu, Word (.docx) faylı deyil. Köhnə .doc faylını Word-də .docx kimi saxlayın.');
-      });
-      const { text, pictures, tables } = await readExamDocx(zip);
+    if (word) {
+      const { zip, text, pictures, tables } = await openDocx(word);
       const load = async (no: number) => {
         const path = pictures[no];
         const blob = path ? await zip.file(path)?.async('blob') : null;
         return blob ? downscaleImage(blob, 1200) : null;
       };
       return {
-        images: [],
-        text,
+        images: key.images,
+        text: key.text ? `${text}\n\n${key.text}` : text,
         pages: [],
         picture: async ({ pictureNo, tableNo }: ImportedQuestion) => {
           const parts = [
@@ -83,35 +133,41 @@ export function ExamImportCard({
         },
       };
     }
-    const pages = pdf.length
-      ? await pdfToImages(pdf[0], MAX_PAGES, (total) =>
-          window.confirm(`PDF ${total} səhifədir. Yalnız ilk ${MAX_PAGES} səhifə oxunacaq. Davam edilsin?`),
-          CROP_SIDE,
-        ).catch(() => {
-          throw new ExamDocxError('PDF açılmadı: fayl zədəli və ya şifrəli ola bilər.');
-        })
-      : await Promise.all(photos.map((file) => downscaleImage(file, CROP_SIDE))).catch(() => {
-          throw new ExamDocxError('Şəkil açılmadı. JPG və ya PNG seçin.');
-        });
+    const room = MAX_PAGES - key.images.length;
+    if (photos.length > room)
+      throw new ExamDocxError(`Test və cavab açarı birlikdə ən çox ${MAX_PAGES} səhifə ola bilər.`);
+    const pages = await toPages(pdf, photos, room, 'Test');
     if (!pages) return null;
     return {
-      images: await Promise.all(pages.map((page) => downscaleImage(page))),
-      text: undefined,
+      // Açar həmişə sonda gedir — səhifə nömrələri testin öz səhifələrini göstərsin.
+      images: [...(await Promise.all(pages.map((page) => downscaleImage(page)))), ...key.images],
+      text: key.text || undefined,
       pages,
       picture: async ({ area }: ImportedQuestion) =>
         area && pages[area.page - 1] ? cropPage(pages[area.page - 1], area, true) : null,
     };
   }
 
-  async function handleFiles(event: ChangeEvent<HTMLInputElement>) {
+  function choose(event: ChangeEvent<HTMLInputElement>, maxPhotos: number, save: (files: File[]) => void) {
     const files = Array.from(event.target.files ?? []);
     event.target.value = '';
     if (files.length === 0) return;
     setError(null);
     setResult([]);
+    try {
+      sortFiles(files, maxPhotos);
+      save(files);
+    } catch (err) {
+      setError(err instanceof ExamDocxError ? err.message : 'Fayl seçilmədi.');
+    }
+  }
+
+  async function start() {
+    setError(null);
+    setResult([]);
     setStatus('Fayl hazırlanır…');
     try {
-      const source = await read(files);
+      const source = await read();
       if (!source) return;
       setStatus('AI oxuyur. 1–2 dəqiqə çəkə bilər, səhifəni bağlamayın…');
       const data = await examsApi.aiImport(source.images, source.text);
@@ -152,15 +208,20 @@ export function ExamImportCard({
         });
       }
       onImport(questions);
+      const hadKey = keyFiles.length > 0;
+      setTestFiles([]);
+      setKeyFiles([]);
 
       const unanswered = questions.filter(isUnanswered).length;
       const written = questions.filter((item) => item.kind === 'Written').length;
+      const answered = questions.filter((item) => item.kind !== 'Written' && !isUnanswered(item)).length;
       const cropped = questions.filter((item) => item.autoCropped).length;
       const texts = new Set(questions.map((item) => item.passage).filter(Boolean)).size;
       const noImage = questions.filter((item) => item.needsImage).length;
       setResult(
         [
           `${questions.length} sual aşağıdakı siyahıya əlavə olundu. AI səhv oxuya bilər, hər sualı yoxlayın.`,
+          hadKey && answered > 0 && `${answered} sualın cavabı yazıldı. Bir neçəsini açarla tutuşdurun.`,
           unanswered > 0 && `${unanswered} sualda cavab açarı tapılmadı: düzgün cavabı özünüz işarələyin və ya yazın.`,
           written > 0 && `${written} sual yazılı cavablıdır: şagird sözlə yazır, balı siz verirsiniz. Balına baxın.`,
           texts > 0 && `${texts} ortaq mətn tapıldı: şagird onu suallarının üstündə bir dəfə görəcək.`,
@@ -183,18 +244,45 @@ export function ExamImportCard({
       <h3 className="font-heading text-base font-bold text-brand-navy">Testiniz hazırdır?</h3>
       <p className="text-sm text-brand-muted">
         Word, PDF və ya səhifələrin şəklini seçin. AI sualları özü yerləşdirəcək, cədvəl və
-        qrafikləri şəkil kimi kəsəcək. Cavab açarı ayrı səhifədədirsə, onun şəklini də birlikdə seçin.
+        qrafikləri şəkil kimi kəsəcək. Cavab açarı ayrı fayldadırsa, onu da seçin: ikisi birlikdə bir
+        oxunuş sayılır.
       </p>
       <input
         ref={input}
         type="file"
         multiple
-        accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*"
+        accept={ACCEPT}
         className="hidden"
-        onChange={handleFiles}
+        onChange={(event) => choose(event, MAX_PAGES, setTestFiles)}
       />
-      <Button disabled={status !== null || paused || finished} onClick={() => input.current?.click()}>
-        {status ? 'Oxunur…' : 'Fayl seç'}
+      <input
+        ref={keyInput}
+        type="file"
+        multiple
+        accept={ACCEPT}
+        className="hidden"
+        onChange={(event) => choose(event, MAX_KEY_PAGES, setKeyFiles)}
+      />
+      <div className="grid gap-2 sm:grid-cols-2">
+        <FileSlot
+          title="1. Test faylı"
+          files={testFiles}
+          empty="Sualların olduğu fayl"
+          disabled={status !== null || paused || finished}
+          onPick={() => input.current?.click()}
+          onClear={() => setTestFiles([])}
+        />
+        <FileSlot
+          title="2. Cavab açarı"
+          files={keyFiles}
+          empty="Ayrı fayldadırsa seçin (vacib deyil)"
+          disabled={status !== null || paused || finished}
+          onPick={() => keyInput.current?.click()}
+          onClear={() => setKeyFiles([])}
+        />
+      </div>
+      <Button disabled={status !== null || paused || finished || testFiles.length === 0} onClick={() => void start()}>
+        {status ? 'Oxunur…' : 'AI ilə oxut'}
       </Button>
       {status && (
         <p role="status" className="text-sm font-semibold text-brand-blue">
@@ -225,6 +313,41 @@ export function ExamImportCard({
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+function FileSlot({
+  title,
+  files,
+  empty,
+  disabled,
+  onPick,
+  onClear,
+}: {
+  title: string;
+  files: File[];
+  empty: string;
+  disabled: boolean;
+  onPick: () => void;
+  onClear: () => void;
+}) {
+  return (
+    <div className="rounded-xl border border-brand-border bg-white p-3">
+      <p className="font-heading text-sm font-semibold text-brand-navy">{title}</p>
+      <p className="mt-0.5 break-words text-[13px] text-brand-muted">
+        {files.length === 0 ? empty : files.length === 1 ? files[0].name : `${files.length} şəkil seçilib`}
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Button size="sm" variant="secondary" disabled={disabled} onClick={onPick}>
+          {files.length ? 'Dəyiş' : 'Fayl seç'}
+        </Button>
+        {files.length > 0 && (
+          <Button size="sm" variant="ghost" disabled={disabled} onClick={onClear}>
+            Sil
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
