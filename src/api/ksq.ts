@@ -1,6 +1,7 @@
 import { api } from './client';
 import type {
   AiQuota,
+  KsqAiClassResults,
   KsqAiCriteriaResult,
   KsqAiGradeResult,
   KsqAiKeyResult,
@@ -148,6 +149,15 @@ export const ksqApi = {
     if (input.sual.trim()) form.append('sual', input.sual);
     if (input.cavab.trim()) form.append('cavab', input.cavab);
     const { data } = await api.post<KsqAiGradeResult>('/ksq/ai/grade', form, { timeout: AI_TIMEOUT });
+    return data;
+  },
+
+  /** Müəllimin özü yoxladığı sinif siyahısını oxuyur (heç nə saxlanmır). */
+  async aiClassResults(images: Blob[], closedCount: number, openCount: number) {
+    const form = imagesForm(images);
+    form.append('closedCount', String(closedCount));
+    form.append('openCount', String(openCount));
+    const { data } = await api.post<KsqAiClassResults>('/ksq/ai/class-results', form, { timeout: AI_TIMEOUT });
     return data;
   },
 

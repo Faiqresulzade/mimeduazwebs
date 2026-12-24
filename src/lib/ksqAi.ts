@@ -2,14 +2,46 @@ import type {
   KsqAiKeyVariant,
   KsqLetter,
   KsqOpenQuestion,
+  KsqTest,
   KsqVariant,
   SaveKsqTestRequest,
 } from '../types';
-import { KSQ_LETTERS, KSQ_MAX_CLOSED, KSQ_MAX_OPEN, normalize } from './ksq';
+import { KSQ_LETTERS, KSQ_MAX_CLOSED, KSQ_MAX_OPEN, KSQ_PRESETS, normalize } from './ksq';
 
 export const emptyOpenQuestion = (): KsqOpenQuestion => ({ sual: '', meyar: '', cavab: '' });
 
-function toLetter(value: unknown): KsqLetter | null {
+export function emptyDraft(): SaveKsqTestRequest {
+  const preset = KSQ_PRESETS[0];
+  return {
+    name: '',
+    closedPoints: [...preset.closed],
+    openPoints: [...preset.open],
+    keyA: normalize([], preset.closed.length, null),
+    keyB: normalize([], preset.closed.length, null),
+    closedStandards: normalize([], preset.closed.length, ''),
+    openStandards: normalize([], preset.open.length, ''),
+    openQuestions: preset.open.map(emptyOpenQuestion),
+    fenn: '',
+    ksqNo: '',
+  };
+}
+
+export function toDraft(test: KsqTest): SaveKsqTestRequest {
+  return {
+    name: test.name,
+    closedPoints: [...test.closedPoints],
+    openPoints: [...test.openPoints],
+    keyA: [...test.keyA],
+    keyB: [...test.keyB],
+    closedStandards: [...test.closedStandards],
+    openStandards: [...test.openStandards],
+    openQuestions: test.openQuestions.map((q) => ({ ...q })),
+    fenn: test.fenn,
+    ksqNo: test.ksqNo,
+  };
+}
+
+export function toLetter(value: unknown): KsqLetter | null {
   const letter = String(value ?? '').trim().toUpperCase();
   return (KSQ_LETTERS as string[]).includes(letter) ? (letter as KsqLetter) : null;
 }

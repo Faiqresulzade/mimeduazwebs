@@ -75,6 +75,24 @@ export function sum(values: number[]): number {
   return values.reduce((total, value) => total + value, 0);
 }
 
+/** Hazır nəticə: vərəqi müəllim özü yoxlayıb, şagirdin hərfləri yoxdur, yalnız səhv sualların nömrələri var. */
+export function isManualResult(result: Pick<KsqResult, 'cavablar'>): boolean {
+  return result.cavablar.length === 0;
+}
+
+/** Hazır nəticənin balı — backend-dəki `KsqScoring.ComputeFromWrong` ilə eyni qayda. */
+export function scoreFromWrong(
+  closedPoints: number[],
+  openPoints: number[],
+  wrong: number[],
+  openScores: (number | null)[],
+): number {
+  return (
+    closedPoints.reduce((total, points, i) => (wrong.includes(i + 1) ? total : total + points), 0) +
+    openPoints.reduce((total, points, j) => total + Math.min(Math.max(openScores[j] ?? 0, 0), points), 0)
+  );
+}
+
 export interface KsqScore {
   bal: number;
   max: number;

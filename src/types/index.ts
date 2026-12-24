@@ -1292,6 +1292,7 @@ export interface KsqResult {
   ad: string;
   variant: KsqVariant;
   kod: string;
+  /** Boş siyahı — hazır nəticə: hərflər yoxdur, düz/səhv `sehv`-dən götürülür. */
   cavablar: (KsqLetter | null)[];
   aciq: number[];
   bal: number;
@@ -1313,6 +1314,8 @@ export interface SaveKsqResultRequest {
   kod: string;
   cavablar: (KsqLetter | null)[];
   aciq: (number | null)[];
+  /** Hazır nəticə: səhv qapalı sualların nömrələri. Verilibsə `cavablar` boş olmalıdır, açar lazım deyil. */
+  sehv?: number[];
 }
 
 /** AI-ın kartdan oxuduğu. `aciqCavablar` — açıq suala yazılmış mətn, bal deyil. */
@@ -1402,6 +1405,24 @@ export interface KsqAiStandardsResult {
   suallar?: { n: number; standart?: string | null }[];
 }
 
+/** `POST /ksq/ai/class-results` — müəllimin yoxladığı sinif siyahısından bir şagird. */
+export interface KsqAiClassStudent {
+  ad?: string | null;
+  variant?: string | null;
+  sehv?: number[] | null;
+  duz?: number[] | null;
+  cavablar?: (string | null)[] | null;
+  aciq?: (number | null)[] | null;
+  /** Əl yazısında iki cür oxuna bilən rəqəmlər. */
+  supheli?: { n?: number | null; ola_biler?: number | null }[] | null;
+}
+
+export interface KsqAiClassResults {
+  sinif?: string | null;
+  sagirdler?: KsqAiClassStudent[];
+  qeyd?: string | null;
+}
+
 /** `POST /exams/ai/import` — hazır testdən oxunan suallar; saxlanmır, müəllim yoxlayır. */
 export interface ExamImport {
   questions: {
@@ -1436,7 +1457,7 @@ export interface ExamImportArea {
 
 /* ---------- AI limitləri və xərci ---------- */
 
-export type AiFeatureKey = 'card' | 'openGrade' | 'solve' | 'keyExtract' | 'criteria' | 'standards' | 'syllabus' | 'examImport';
+export type AiFeatureKey = 'card' | 'openGrade' | 'solve' | 'keyExtract' | 'criteria' | 'standards' | 'syllabus' | 'examImport' | 'classResults';
 
 export interface AiFeatureQuota {
   feature: AiFeatureKey;

@@ -1,5 +1,5 @@
 import type { KsqResult, KsqTest } from '../types';
-import { variantKey } from './ksq';
+import { isManualResult, variantKey } from './ksq';
 
 /**
  * KSQ təhlili — claude.ai-dəki KSQ artifaktının `analyze` / `autoText` funksiyaları ilə eyni hesablama.
@@ -61,6 +61,8 @@ export interface Analysis {
   weakStudents: string[];
   /** Variantlar (qruplar) və şagird sayı, sıra ilə. Bir variant olanda təkdir. */
   groups: { label: string; n: number }[];
+  /** Hazır nəticələrin sayı: onlarda cavabsız suallar və seçilən səhv variant bilinmir. */
+  manual: number;
 }
 
 /**
@@ -190,7 +192,14 @@ export function analyze(entries: AnalysisEntry[]): Analysis {
       g.n++;
       q.possible += points;
       let earned = 0;
-      if (!a) q.blank++;
+      if (isManualResult(e.result)) {
+        if (e.result.sehv.includes(i + 1)) g.wrong++;
+        else {
+          q.ok++;
+          g.ok++;
+          earned = points;
+        }
+      } else if (!a) q.blank++;
       else if (a === k) {
         q.ok++;
         g.ok++;
@@ -265,7 +274,7 @@ export function analyze(entries: AnalysisEntry[]): Analysis {
     let c = 0;
     for (let i = 0; i < nc; i++) {
       const a = e.result.cavablar[i];
-      if (a && a === keyOf(e)[i]) c++;
+      if (isManualResult(e.result) ? !e.result.sehv.includes(i + 1) : a && a === keyOf(e)[i]) c++;
     }
     for (let j = 0; j < no; j++) {
       if (Number(e.result.aciq[j]) >= (e.test.openPoints[j] ?? 0)) c++;
@@ -310,6 +319,7 @@ export function analyze(entries: AnalysisEntry[]): Analysis {
       .map((r) => r.ad || 'Adsız şagird')
       .sort((a, b) => a.localeCompare(b, 'az')),
     groups,
+    manual: rows.filter(isManualResult).length,
   };
 }
 
@@ -371,7 +381,9 @@ function autoTextAz(A: Analysis): AnalysisTexts {
         ? ` Sual ${q.no} üzrə şagirdlərin ${pc(q.wrong, A.n)}%-i səhv cavab verib, ən çox ${q.top.o} variantı seçilib (${q.top.c} şagird).`
         : q.type === 'a'
           ? ` Sual ${q.no} (açıq) üzrə uğur ${q.rate}%.`
-          : '';
+          : A.manual && q.wrong
+            ? ` Sual ${q.no} üzrə şagirdlərin ${pc(q.wrong, A.n)}%-i səhv cavab verib.`
+            : '';
 
   const t2 = A.stds.length
     ? weak.length
@@ -460,7 +472,9 @@ function autoTextRu(A: Analysis): AnalysisTexts {
         ? ` По заданию ${q.no} неверно ответили ${pc(q.wrong, A.n)}% учащихся, чаще всего выбирали вариант ${q.top.o} (${q.top.c} уч.).`
         : q.type === 'a'
           ? ` Задание ${q.no} (открытое): успешность ${q.rate}%.`
-          : '';
+          : A.manual && q.wrong
+            ? ` По заданию ${q.no} неверно ответили ${pc(q.wrong, A.n)}% учащихся.`
+            : '';
 
   const t2 = A.stds.length
     ? weak.length

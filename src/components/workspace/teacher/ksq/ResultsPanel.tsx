@@ -2,10 +2,11 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { ksqApi } from '../../../../api';
 import { apiErrorMessage } from '../../../../hooks/useApiError';
 import { useToast } from '../../../../hooks/useToast';
-import { formatScore, normalizeClass } from '../../../../lib/ksq';
+import { formatScore, isManualResult, normalizeClass } from '../../../../lib/ksq';
 import { buildResultsXlsx, safeFileName } from '../../../../lib/ksqExport';
 import { useFileDelivery } from './FileDelivery';
 import type { KsqProfile, KsqResult, KsqTest, SaveKsqResultRequest } from '../../../../types';
+import { ManualPanel } from './ManualPanel';
 import { ResultEditor } from './ResultEditor';
 import { Button } from '../../../ui/Button';
 import { EmptyState } from '../../../ui/EmptyState';
@@ -84,6 +85,8 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
   const [selected, setSelected] = useState<string[]>([]);
   const [moveTo, setMoveTo] = useState('');
   const [moving, setMoving] = useState(false);
+  /** "Hazır nəticələri daxil et" açıqdır. */
+  const [manualOpen, setManualOpen] = useState(false);
   const autoClassFor = useRef('');
   const [profile, setProfile] = useState<KsqProfile>(emptyProfile);
   const profileLoaded = useRef(false);
@@ -284,7 +287,8 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
   // Təhlil sinif üzrə aparılır: bir neçə sinif varsa və filtr seçilməyibsə, sinif seçmək istənir.
   const analysis = useMemo(() => {
     if (!test) return null;
-    const withAnswers = all.filter((r) => r.cavablar.length > 0);
+    // Hazır nəticələr də daxildir: onlarda hərf yoxdur, düz/səhv `sehv`-dən götürülür.
+    const withAnswers = all;
     if (!withAnswers.length) return null;
     const named = [...new Set(withAnswers.map((r) => r.sinif.trim()).filter(Boolean))];
     if (!sinif && named.length > 1) return { pick: true as const };
@@ -346,6 +350,7 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
           kod: r.kod,
           cavablar: r.cavablar,
           aciq: r.aciq,
+          ...(isManualResult(r) ? { sehv: r.sehv } : {}),
         });
         moved++;
       }
@@ -360,11 +365,53 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
     }
   }
 
+  /** Hazır nəticələr saxlanandan sonra həmin test və sinif açılır, təhlil dərhal görünür. */
+  function handleManualSaved(saved: KsqTest, savedClass: string) {
+    try {
+      localStorage.setItem('ksq_last_class', savedClass);
+    } catch {
+      /* yaddaş yoxdursa sinif onsuz da aşağıda seçilir */
+    }
+    autoClassFor.current = saved.id;
+    setManualOpen(false);
+    setSinif(savedClass);
+    if (saved.id === testId) void load();
+    else {
+      setItems(null);
+      setTestId(saved.id);
+    }
+  }
+
   const average = rows.length ? rows.reduce((t, r) => t + r.bal, 0) / rows.length : 0;
   const best = rows.length ? Math.max(...rows.map((r) => r.bal)) : 0;
 
+  if (manualOpen) {
+    return (
+      <ManualPanel
+        tests={tests}
+        initialTestId={testId}
+        initialClass={sinif === NO_CLASS ? '' : sinif}
+        onTestSaved={onTestSaved}
+        onSaved={handleManualSaved}
+        onClose={() => setManualOpen(false)}
+      />
+    );
+  }
+
   return (
     <div className="space-y-5">
+      <div className="space-y-3 rounded-2xl border border-[#bddae5] bg-online-bg p-5 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:space-y-0">
+        <div>
+          <h3 className="font-heading text-base font-bold text-brand-navy">Vərəqləri özünüz yoxlamısınız?</h3>
+          <p className="mt-1 text-sm text-brand-slate">
+            Sinfin nəticəsini əllə yazın və ya siyahının şəklini çəkin. Təhlil, Excel və Word eyni qaydada hazırlanacaq.
+          </p>
+        </div>
+        <Button className="w-full shrink-0 sm:w-auto" onClick={() => setManualOpen(true)}>
+          Hazır nəticələri daxil et
+        </Button>
+      </div>
+
       <div className="card space-y-4">
         <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <Select
@@ -487,8 +534,8 @@ export function ResultsPanel({ tests, active, onTestSaved }: ResultsPanelProps) 
           <Spinner />
         ) : rows.length === 0 ? (
           <EmptyState
-            title="Hələ yoxlanmış kart yoxdur"
-            text="Saxladığınız nəticələr burada görünəcək."
+            title="Hələ nəticə yoxdur"
+            text="Yoxladığınız kartlar və əllə daxil etdiyiniz nəticələr burada görünəcək."
           />
         ) : (
           <div className="overflow-x-auto">

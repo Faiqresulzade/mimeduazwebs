@@ -19,7 +19,7 @@ import {
   sum,
   type KsqFormat,
 } from '../../../../lib/ksq';
-import { applyKeyVariant, emptyOpenQuestion, resizeDraft } from '../../../../lib/ksqAi';
+import { applyKeyVariant, emptyDraft, emptyOpenQuestion, resizeDraft, toDraft } from '../../../../lib/ksqAi';
 import type { KsqLetter, KsqOpenQuestion, KsqTest, KsqVariant, SaveKsqTestRequest } from '../../../../types';
 import { Button } from '../../../ui/Button';
 import { Chip } from '../../../ui/Chip';
@@ -36,37 +36,6 @@ const NEW_TEST = '';
 const SHEET_IMAGE_SIDE = 1600;
 
 type Status = { lines: { text: string; warn?: boolean }[]; busy?: boolean } | null;
-
-function emptyDraft(): SaveKsqTestRequest {
-  const preset = KSQ_PRESETS[0];
-  return {
-    name: '',
-    closedPoints: [...preset.closed],
-    openPoints: [...preset.open],
-    keyA: normalize([], preset.closed.length, null),
-    keyB: normalize([], preset.closed.length, null),
-    closedStandards: normalize([], preset.closed.length, ''),
-    openStandards: normalize([], preset.open.length, ''),
-    openQuestions: preset.open.map(emptyOpenQuestion),
-    fenn: '',
-    ksqNo: '',
-  };
-}
-
-function toDraft(test: KsqTest): SaveKsqTestRequest {
-  return {
-    name: test.name,
-    closedPoints: [...test.closedPoints],
-    openPoints: [...test.openPoints],
-    keyA: [...test.keyA],
-    keyB: [...test.keyB],
-    closedStandards: [...test.closedStandards],
-    openStandards: [...test.openStandards],
-    openQuestions: test.openQuestions.map((q) => ({ ...q })),
-    fenn: test.fenn,
-    ksqNo: test.ksqNo,
-  };
-}
 
 const aiErrorText = (error: unknown) =>
   error instanceof DocxError ? error.message : apiErrorMessage(error, 'Alınmadı, yenidən cəhd edin.');

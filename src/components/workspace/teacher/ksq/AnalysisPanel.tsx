@@ -2,8 +2,7 @@ import { useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { ksqApi } from '../../../../api';
 import { apiErrorMessage } from '../../../../hooks/useApiError';
 import { useToast } from '../../../../hooks/useToast';
-import { docxText, isDocx } from '../../../../lib/docx';
-import { downscaleImage, formatScore } from '../../../../lib/ksq';
+import { formatScore } from '../../../../lib/ksq';
 import {
   analyze,
   autoText,
@@ -19,7 +18,8 @@ import type { KsqProfile, KsqTest, SaveKsqTestRequest } from '../../../../types'
 import { Button } from '../../../ui/Button';
 import { Chip } from '../../../ui/Chip';
 import { Input } from '../../../ui/Input';
-import { AI_MAX_IMAGES, QuotaNote, useKsqQuota } from './quota';
+import { QuotaNote, useKsqQuota } from './quota';
+import { pickStandardFiles, readStandardCodes } from './standards';
 
 const LANG_KEY = 'ksq_analysis_lang';
 
@@ -136,29 +136,20 @@ export function AnalysisPanel({ test, entries, sinif, profile, onProfileChange, 
   }
 
   async function readStandards(event: ChangeEvent<HTMLInputElement>) {
-    const all = Array.from(event.target.files ?? []);
+    const files = pickStandardFiles(event.target.files);
     event.target.value = '';
-    const docs = all.filter(isDocx);
-    const files = [...docs, ...all.filter((f) => f.type.startsWith('image/')).slice(0, AI_MAX_IMAGES)];
     if (!files.length) return;
 
     setStdStatus({ text: 'Standartlar oxunur…', busy: true });
     try {
-      const images = await Promise.all(
-        files.filter((f) => f.type.startsWith('image/')).map((f) => downscaleImage(f)),
-      );
-      let text = '';
-      for (const doc of files.filter(isDocx)) text += `\n${await docxText(doc)}`;
-
-      const result = await ksqApi.aiStandards(images, text.trim() || undefined);
-      const list = (Array.isArray(result.suallar) ? result.suallar : []).filter((x) => x && Number(x.n) > 0 && x.standart);
-      if (!list.length) {
+      const found = await readStandardCodes(files);
+      if (!found.size) {
         setStdStatus({ text: 'Sualların yanında standart tapılmadı. Standartları Açar bölməsində əl ilə yazın.', warn: true });
         return;
       }
 
       const nc = test.closedPoints.length;
-      const find = (n: number) => String(list.find((x) => Number(x.n) === n)?.standart ?? '').trim();
+      const find = (n: number) => found.get(n) ?? '';
       const saved = await saveTestMeta({
         closedStandards: test.closedPoints.map((_, i) => find(i + 1) || test.closedStandards[i] || ''),
         openStandards: test.openPoints.map((_, j) => find(nc + j + 1) || test.openStandards[j] || ''),
@@ -166,7 +157,7 @@ export function AnalysisPanel({ test, entries, sinif, profile, onProfileChange, 
       if (saved) {
         setTexts({});
         setStdStatus(null);
-        toast(`${list.length} sualın standartı oxundu`);
+        toast(`${found.size} sualın standartı oxundu`);
       }
     } catch (error) {
       setStdStatus({ text: apiErrorMessage(error, 'Oxunmadı. Başqa şəkil və ya Word faylı ilə cəhd edin.'), warn: true });
@@ -231,7 +222,7 @@ export function AnalysisPanel({ test, entries, sinif, profile, onProfileChange, 
 
       <div className={`rounded-xl px-4 py-3 text-sm ${size ? 'bg-online-bg' : 'bg-paid-bg'} text-brand-slate`}>
         <p>
-          <strong>{sinif || 'Bu sinif'}</strong> üzrə <strong>{A.n}</strong> şagirdin nəticəsi yoxlanılıb.
+          <strong>{sinif || 'Bu sinif'}</strong> üzrə <strong>{A.n}</strong> şagirdin nəticəsi yoxlanılıb{A.manual > 0 && ` (${A.manual === A.n ? 'hamısı' : A.manual} əllə daxil edilib)`}.
         </p>
         <div className="mt-2 max-w-[260px]">
           <Input
@@ -395,7 +386,7 @@ export function AnalysisPanel({ test, entries, sinif, profile, onProfileChange, 
                 <td className={td}>{q.std.join(', ') || '—'}</td>
                 <td className={td}>{q.ok}</td>
                 <td className={td}>{q.wrong}</td>
-                <td className={td}>{q.blank}</td>
+                <td className={td}>{A.manual === A.n ? '—' : q.blank}</td>
                 <td className={td}>
                   <strong>{q.rate}%</strong>
                 </td>
@@ -423,6 +414,7 @@ export function AnalysisPanel({ test, entries, sinif, profile, onProfileChange, 
       )}
       <p className="text-[12px] text-brand-faint">
         {multi && 'Hər şagird öz variantının açarı, balları və standartları ilə hesablanır. '}
+        {A.manual > 0 && 'Əllə daxil edilmiş nəticələrdə cavabsız suallar səhv sayılır. '}
         Açıq suallarda "düzgün" — tam bal alanlar; uğur faizi = toplanan balların cəmi ÷ maksimum mümkün bal × 100.
       </p>
 

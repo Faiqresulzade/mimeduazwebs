@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { computeScore, formatScore, keyReady, KSQ_VARIANTS, normalize, normalizeClass, variantKey } from '../../../../lib/ksq';
+import { computeScore, formatScore, isManualResult, keyReady, KSQ_VARIANTS, normalize, normalizeClass, scoreFromWrong, sum, variantKey } from '../../../../lib/ksq';
 import type { KsqLetter, KsqResult, KsqTest, KsqVariant, SaveKsqResultRequest } from '../../../../types';
 import { Button } from '../../../ui/Button';
 import { BubbleRow } from './BubbleRow';
+import { WrongGrid } from './WrongGrid';
 
 const fieldClass =
   'w-full rounded-xl border border-brand-border bg-white px-3 py-2 text-base text-brand-ink placeholder:text-brand-faint focus:border-brand-blue lg:text-sm';
@@ -28,9 +29,18 @@ export function ResultEditor({ result, test, classes, saving, onSave, onCancel }
     normalize(result.aciq.map((v) => (v === null || v === undefined ? null : Number(v))), open, null),
   );
 
+  /** Hazır nəticədə hərf yoxdur — səhv sualların nömrələri düzəldilir, açar lazım deyil. */
+  const manual = isManualResult(result);
+  const [wrong, setWrong] = useState<number[]>(() => result.sehv.filter((n) => n <= closed));
+
   const key = variantKey(test, variant);
-  const ready = keyReady(key, closed);
-  const score = computeScore(test.closedPoints, test.openPoints, key, cavablar, aciq);
+  const ready = manual || keyReady(key, closed);
+  const score = manual
+    ? {
+        bal: scoreFromWrong(test.closedPoints, test.openPoints, wrong, aciq),
+        max: sum(test.closedPoints) + sum(test.openPoints),
+      }
+    : computeScore(test.closedPoints, test.openPoints, key, cavablar, aciq);
 
   function setOpen(index: number, raw: string) {
     const next = [...aciq];
@@ -81,7 +91,7 @@ export function ResultEditor({ result, test, classes, saving, onSave, onCancel }
             key={v}
             type="button"
             onClick={() => setVariant(v)}
-            disabled={!keyReady(variantKey(test, v), closed)}
+            disabled={!manual && !keyReady(variantKey(test, v), closed)}
             className={`h-9 min-w-[44px] rounded-full border px-3 font-heading font-semibold transition disabled:opacity-40 ${
               variant === v ? 'border-brand-navy bg-brand-navy text-white' : 'border-brand-border bg-white text-brand-slate'
             }`}
@@ -91,6 +101,9 @@ export function ResultEditor({ result, test, classes, saving, onSave, onCancel }
         ))}
       </div>
 
+      {manual ? (
+        <WrongGrid count={closed} wrong={wrong} onChange={setWrong} />
+      ) : (
       <div>
         {cavablar.map((answer, i) => (
           <BubbleRow
@@ -111,6 +124,7 @@ export function ResultEditor({ result, test, classes, saving, onSave, onCancel }
           />
         ))}
       </div>
+      )}
 
       {open > 0 && (
         <div className="flex flex-wrap gap-3">
@@ -143,8 +157,9 @@ export function ResultEditor({ result, test, classes, saving, onSave, onCancel }
               ad: ad.trim(),
               variant,
               kod: result.kod,
-              cavablar,
+              cavablar: manual ? [] : cavablar,
               aciq,
+              ...(manual ? { sehv: wrong } : {}),
             })
           }
         >

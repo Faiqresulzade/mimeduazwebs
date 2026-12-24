@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import type { KsqResult, KsqTest } from '../types';
-import { sum, variantKey } from './ksq';
+import { isManualResult, sum, variantKey } from './ksq';
 import { grade, level, type Analysis, type AnalysisLang, type AnalysisTexts } from './ksqAnalysis';
 
 /** Excel üçün bir şagird: öz testi (silinibsə null) və variant etiketi. */
@@ -141,7 +141,7 @@ export async function buildResultsXlsx(entries: ExportEntry[], title: string): P
   const rows = entries.map((e) => e.result);
   // Sütunlar əsas (ilk) testə görə; birləşdirilmiş testlərdə sual sayı eynidir.
   const test = entries.find((e) => e.test)?.test ?? null;
-  const nc = test ? test.closedPoints.length : Math.max(...rows.map((r) => r.cavablar.length));
+  const nc = test ? test.closedPoints.length : Math.max(...rows.map((r) => Math.max(r.cavablar.length, ...r.sehv)));
   const no = test ? test.openPoints.length : Math.max(0, ...rows.map((r) => r.aciq.length));
   /** Hər şagird ÖZ testinin, öz variantının açarı ilə. */
   const keyOf = (e: ExportEntry, i: number) => (e.test ? (variantKey(e.test, e.result.variant)[i] ?? '') : '');
@@ -210,7 +210,8 @@ export async function buildResultsXlsx(entries: ExportEntry[], title: string): P
   const keyRows = [...new Set(entries.map((e) => e.group))]
     .sort((a, b) => a.localeCompare(b, 'az'))
     .map((label) => entries.find((e) => e.group === label && e.test)!)
-    .filter(Boolean);
+    // Hazır nəticələrdə açar yazılmaya bilər — onda boş açar sətri göstərilmir.
+    .filter((e) => e && variantKey(e.test!, e.result.variant).some(Boolean));
 
   keyRows.forEach((sample) => {
     const v = sample.group;
@@ -259,7 +260,7 @@ export async function buildResultsXlsx(entries: ExportEntry[], title: string): P
     for (let i = 0; i < nc; i++) {
       const a = s.cavablar[i];
       const key = keyOf(entry, i);
-      const ok = key ? Boolean(a) && a === key : !s.sehv.includes(i + 1);
+      const ok = key && !isManualResult(s) ? Boolean(a) && a === key : !s.sehv.includes(i + 1);
       cell(r, qCol(i), a || '—', 2);
       cell(r, qCol(i) + 1, ok ? '+' : '−', ok ? 4 : 5);
       if (ok) plusCount[i]++;
@@ -593,6 +594,7 @@ export async function buildAnalysisDocx(input: AnalysisDocInput): Promise<{ blob
   body += H(W.h1);
   body += wp(W.intro(input.sinif || '____', input.size ?? '____', A.n, A.Q), { after: 100 });
   const multi = A.groups.length > 1;
+  const blankText = (blank: number) => (A.manual === A.n ? '—' : blank);
   if (multi) {
     body += wp(
       RU
@@ -634,7 +636,7 @@ export async function buildAnalysisDocx(input: AnalysisDocInput): Promise<{ blob
         { t: q.std.join(', '), c: true },
         { t: q.ok, c: true },
         { t: q.wrong, c: true },
-        { t: q.blank, c: true },
+        { t: blankText(q.blank), c: true },
         { t: `${q.rate}%`, c: true },
         ...A.groups.map((g) => ({ t: q.byGroup[g.label] ? `${q.byGroup[g.label].rate}%` : '—', c: true })),
       ]),
@@ -643,6 +645,14 @@ export async function buildAnalysisDocx(input: AnalysisDocInput): Promise<{ blob
       ? [800, 1300, 1100, 1100, 1000, 1100, ...A.groups.map(() => Math.floor(3200 / A.groups.length))]
       : [1300, 1700, 1700, 1700, 1500, 1700],
   );
+  if (A.manual) {
+    body += wp(
+      RU
+        ? 'В результатах, внесённых учителем вручную, задания без ответа учтены как неправильные.'
+        : 'Müəllimin əllə daxil etdiyi nəticələrdə cavabsız suallar səhv cavab kimi göstərilib.',
+      { i: true, sz: 20 },
+    );
+  }
   const divergent = A.qs.filter((q) => q.divergent);
   if (divergent.length) {
     body += wp(
