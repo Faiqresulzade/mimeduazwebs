@@ -40,6 +40,7 @@ import {
   type QuestionContent,
 } from './exams/draft';
 import { ExamPassage } from '../../exams/ExamPassage';
+import { ExamSaleGate } from './exams/ExamSaleGate';
 import { DimSetup } from './exams/DimSetup';
 import { ExamImportCard } from './exams/ExamImportCard';
 import { PointsSelect } from './exams/PointsSelect';
@@ -89,6 +90,7 @@ function Editor({ userId, examId, copyOf, trainingOf, newDraftId, mode }: Editor
   const navigate = useNavigate();
   const { toast } = useToast();
   const sellerState = useSellerState();
+  const [canSellExams, setCanSellExams] = useState<boolean | null>(null);
   const draftId = examId ?? (copyOf ? `nusxe-${copyOf}` : trainingOf ? `telim-${trainingOf}` : newDraftId);
 
   const [draft, setDraft] = useState<ExamDraft>(emptyDraft);
@@ -318,7 +320,8 @@ function Editor({ userId, examId, copyOf, trainingOf, newDraftId, mode }: Editor
     const duration = Number(draft.durationMinutes);
     const pass = Number(draft.passPercent);
     const price = Number(draft.price.replace(',', '.'));
-    const paid = draft.isPaid && !draft.isPrivate;
+    // Blok və buraxılış sınaqları yalnız pulsuzdur.
+    const paid = draft.isPaid && !draft.isPrivate && !draft.isDim;
 
     if (draft.name.trim().length < 3) return setError('Sınağın adını yazın.');
     if (!draft.subject.trim()) return setError('Fənni seçin.');
@@ -327,6 +330,8 @@ function Editor({ userId, examId, copyOf, trainingOf, newDraftId, mode }: Editor
     if (draft.isPrivate === null) return setError('Sınağın kim üçün olduğunu seçin.');
     if (paid && sellerState !== 'Approved' && sellerState !== 'loading')
       return setError('Ödənişli satış üçün əvvəlcə müəllim təsdiqindən keçin və ya sınağı pulsuz edin.');
+    if (paid && canSellExams === false)
+      return setError('Sınaq satmaq üçün administratorun icazəsi lazımdır. İcazə istəyin və ya sınağı pulsuz edin.');
     if (paid && !(price > 0)) return setError('Ödənişli sınağın qiymətini yazın.');
     if (total === 0) return setError('Ən azı bir sual əlavə edin.');
     const filled = draft.sections.filter((item) => item.questions.length > 0);
@@ -555,6 +560,15 @@ function Editor({ userId, examId, copyOf, trainingOf, newDraftId, mode }: Editor
               onChange={(event) => change({ description: event.target.value })}
               placeholder="Hansı mövzuları əhatə edir?"
             />
+            <p className="text-[13px] text-brand-slate">
+              DİM toplusunun, kitabın və ya başqa müəllimin testini icazəsiz hamıya açmaq olmaz: belə sınaq təsdiqlənmir. Öz
+              sinfiniz üçün «Yalnız öz sinfim üçün» seçin.
+            </p>
+            {draft.isDim ? (
+              <p className="rounded-xl bg-brand-chipBg px-4 py-3 text-sm text-brand-slate">
+                Blok və buraxılış sınaqları saytda pulsuzdur.
+              </p>
+            ) : (
             <div className="rounded-xl bg-brand-chipBg p-4">
               <label className="flex items-center gap-3">
                 <input
@@ -566,6 +580,7 @@ function Editor({ userId, examId, copyOf, trainingOf, newDraftId, mode }: Editor
                 <span className="font-heading text-sm font-semibold text-brand-slate">Ödənişli sınaq</span>
               </label>
               {draft.isPaid && <SellerGate state={sellerState} />}
+              {draft.isPaid && sellerState === 'Approved' && <ExamSaleGate onAllowed={setCanSellExams} />}
               {draft.isPaid && (
                 <div className="mt-4">
                   <Input
@@ -579,6 +594,7 @@ function Editor({ userId, examId, copyOf, trainingOf, newDraftId, mode }: Editor
                 </div>
               )}
             </div>
+            )}
           </>
         )}
       </div>

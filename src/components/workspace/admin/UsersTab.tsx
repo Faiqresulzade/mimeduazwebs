@@ -39,6 +39,7 @@ export default function UsersTab() {
   const [reset, setReset] = useState<{ id: string; link: string } | null>(null);
   const [typeFor, setTypeFor] = useState<string | null>(null);
   const [changing, setChanging] = useState(false);
+  const [selling, setSelling] = useState<string | null>(null);
   const [creating, setCreating] = useState<string | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
@@ -87,6 +88,30 @@ export default function UsersTab() {
     }
   }
 
+  async function toggleSales(user: AdminUser) {
+    const allowed = !user.examSalesAllowed;
+    const question = allowed
+      ? `${user.fullName} adi sınaqlarını satmaq icazəsi alsın?${user.isVerified ? '' : ' Diplomu hələ təsdiqlənməyib: satış yalnız təsdiqdən sonra açılacaq.'}`
+      : `${user.fullName} üçün sınaq satışı dayandırılsın? Əvvəl alanlar sınaqdan istifadə etməyə davam edəcək.`;
+    if (!window.confirm(question)) return;
+    setSelling(user.id);
+    try {
+      const sales = await adminApi.setExamSales(user.id, allowed);
+      setUsers((current) =>
+        current.map((item) =>
+          item.id === user.id
+            ? { ...item, examSalesAllowed: sales.allowed, examSalesRequestedAt: sales.requestedAt }
+            : item,
+        ),
+      );
+      toast(allowed ? 'Sınaq satışı icazəsi verildi.' : 'Sınaq satışı dayandırıldı.');
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Dəyişiklik alınmadı.'));
+    } finally {
+      setSelling(null);
+    }
+  }
+
   async function createReset(user: AdminUser) {
     setCreating(user.id);
     try {
@@ -109,12 +134,15 @@ export default function UsersTab() {
   }
 
   const words = plain(query).split(/\s+/).filter(Boolean);
-  const shown = words.length
+  const matching = words.length
     ? users.filter((user) => {
         const haystack = plain(`${user.fullName} ${user.email}`);
         return words.every((word) => haystack.includes(word));
       })
     : users;
+  // İcazə gözləyənlər birinci.
+  const waits = (user: AdminUser) => Number(Boolean(user.examSalesRequestedAt && !user.examSalesAllowed));
+  const shown = [...matching].sort((a, b) => waits(b) - waits(a));
 
   if (loading) return <Spinner />;
   if (error) return <ErrorNote message={error} />;
@@ -149,7 +177,7 @@ export default function UsersTab() {
               >
                 <Avatar name={user.fullName} size="sm" />
 
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-64">
                   <p className="font-heading text-[15px] font-semibold text-brand-navy">
                     <Link to={`/muellif/${user.id}`} className="hover:text-brand-blue">
                       {user.fullName}
@@ -162,6 +190,12 @@ export default function UsersTab() {
                     {formatNumber(user.totalDownloads)} endirmə ·{' '}
                     {formatNumber(user.certificateCount)} sertifikat
                   </p>
+                  {user.examSalesRequestedAt && !user.examSalesAllowed && (
+                    <p className="mt-1 text-xs font-semibold text-paid-text">Sınaq satmaq üçün icazə istəyir</p>
+                  )}
+                  {user.examSalesAllowed && (
+                    <p className="mt-1 text-xs font-semibold text-free-text">Sınaq sata bilir</p>
+                  )}
                 </div>
 
                 <StatusBadge tone={user.roles.includes('Admin') ? 'info' : 'neutral'}>
@@ -210,6 +244,12 @@ export default function UsersTab() {
                     onClick={() => setTypeFor(typeFor === user.id ? null : user.id)}
                   >
                     Hesab növü
+                  </Button>
+                )}
+
+                {user.roles.includes('Teacher') && !user.roles.includes('Admin') && (
+                  <Button size="sm" variant="ghost" disabled={selling === user.id} onClick={() => toggleSales(user)}>
+                    {user.examSalesAllowed ? 'Sınaq satışını dayandır' : 'Sınaq satışına icazə ver'}
                   </Button>
                 )}
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { adminApi } from '../../../api';
 import { apiErrorMessage } from '../../../hooks/useApiError';
@@ -11,7 +11,9 @@ import { EmptyState } from '../../ui/EmptyState';
 import { ErrorNote } from '../../ui/ErrorNote';
 import { Input } from '../../ui/Input';
 import { Spinner } from '../../ui/Spinner';
+import { ExamOrigin } from './ExamOrigin';
 import { ExamQuestionsPreview } from './ExamQuestionsPreview';
+import { ExamReports } from './ExamReports';
 import type { ExamDetail } from '../../../types';
 
 export default function AdminExamsTab() {
@@ -20,6 +22,9 @@ export default function AdminExamsTab() {
   const { statuses, update } = useSellerStatuses();
   const blocked = (exam: ExamDetail) =>
     exam.isPaid && exam.authorVerified === false && exam.authorId !== user?.id;
+  /** Sınaq satmaq icazəsi olan müəlliflər. */
+  const [sellers, setSellers] = useState<Set<string>>(new Set());
+  const onSalesAllowed = useCallback((id: string) => setSellers((current) => new Set(current).add(id)), []);
   const [pending, setPending] = useState<ExamDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +49,7 @@ export default function AdminExamsTab() {
     try {
       await adminApi.approveExam(id);
       setPending((current) => current.filter((item) => item.id !== id));
-      toast('Sınaq təsdiqləndi və satışa çıxdı.');
+      toast('Sınaq təsdiqləndi, saytda görünür.');
     } catch (err) {
       toast(apiErrorMessage(err, 'Təsdiq alınmadı.'));
     } finally {
@@ -72,9 +77,11 @@ export default function AdminExamsTab() {
 
   return (
     <section>
+      <ExamReports />
       <h2 className="font-heading text-xl font-bold text-brand-navy">Sınaq moderasiyası</h2>
       <p className="mt-1.5 text-sm text-brand-muted">
-        Gözləyən {pending.length} sınaq. Təsdiqlənən sınaq dərhal kataloqda görünür.
+        Gözləyən {pending.length} sınaq. Təsdiqlənən sınaq dərhal kataloqda görünür. DİM-in hazır
+        variantlarını və kitabdan köçürülmüş testləri təsdiqləməyin.
       </p>
 
       <div className="mt-5">
@@ -99,7 +106,7 @@ export default function AdminExamsTab() {
                       {exam.grade !== null && ` · ${exam.grade}-ci sinif`}
                     </p>
                     <p className="mt-1 text-sm text-brand-muted">
-                      {exam.questionCount} sual · {exam.sectionCount} bölmə ·{' '}
+                      {exam.questionCount} sual · {exam.sections.length} bölmə ·{' '}
                       {exam.durationMinutes} dəq · keçid balı {exam.passPercent}%
                     </p>
                     {exam.description && (
@@ -119,6 +126,7 @@ export default function AdminExamsTab() {
                   <PriceBadge isPaid={exam.isPaid} price={exam.price} />
                 </div>
 
+                <ExamOrigin exam={exam} onSalesAllowed={onSalesAllowed} />
                 <ExamQuestionsPreview examId={exam.id} />
 
                 {blocked(exam) && (
@@ -159,7 +167,7 @@ export default function AdminExamsTab() {
                   <div className="mt-4 flex flex-wrap gap-2 border-t border-brand-borderLight pt-4">
                     <Button
                       size="sm"
-                      disabled={busyId === exam.id || blocked(exam)}
+                      disabled={busyId === exam.id || blocked(exam) || (exam.isPaid && !sellers.has(exam.authorId))}
                       onClick={() => approve(exam.id)}
                     >
                       Təsdiqlə

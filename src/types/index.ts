@@ -699,6 +699,10 @@ export interface AdminUser {
   certificateCount: number;
   createdAt: string;
   isPupil?: boolean;
+  /** Adi sınaqlarını sata bilir; istəyibsə tarixi; diplomu təsdiqlənib. */
+  examSalesAllowed?: boolean;
+  examSalesRequestedAt?: string | null;
+  isVerified?: boolean;
 }
 
 export interface SalesSummary {
@@ -941,6 +945,38 @@ export interface ExamResult {
 }
 
 /* --- Müəllim: redaktə, siniflər, nəticələr --- */
+
+export interface ExamSalePermission {
+  allowed: boolean;
+  requestedAt: string | null;
+}
+
+/** Moderator üçün: sualları başqa müəllimlərin sınaqları ilə müqayisə. */
+export interface ExamOrigin {
+  questionCount: number;
+  similar: {
+    examId: string;
+    name: string;
+    authorName: string;
+    createdAt: string;
+    isPrivate: boolean;
+    /** Yoxlanan sınaqdakı sual nömrələri. */
+    questions: number[];
+  }[];
+  reportCount: number;
+  sales: ExamSalePermission;
+}
+
+export interface ExamReport {
+  id: string;
+  examId: string;
+  examName: string;
+  authorName: string;
+  reporterName: string;
+  reporterEmail: string;
+  text: string;
+  createdAt: string;
+}
 
 export interface ExamContentQuestion extends OpenQuestionFields {
   passage?: string | null;

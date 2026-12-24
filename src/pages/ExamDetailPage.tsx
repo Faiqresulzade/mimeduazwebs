@@ -6,6 +6,7 @@ import { useAddToCart } from '../hooks/useAddToCart';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { AssignToClassButton } from '../components/exams/AssignToClassButton';
+import { ReportExam } from '../components/exams/ReportExam';
 import { Avatar } from '../components/ui/Avatar';
 import { PriceBadge, StatusBadge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -18,7 +19,7 @@ import type { ExamDetail } from '../types';
 export default function ExamDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
-  const { isAuthenticated, canPublishResources } = useAuth();
+  const { user, isAuthenticated, canPublishResources } = useAuth();
   const { toast } = useToast();
   const { add, pendingId } = useAddToCart();
 
@@ -246,6 +247,10 @@ export default function ExamDetailPage() {
               <span className="block text-xs text-brand-faint">Sınağın müəllifi</span>
             </span>
           </Link>
+
+          {!exam.isPrivate && !exam.trainingId && exam.status === 'Approved' && exam.authorId !== user?.id && (
+            <ReportExam examId={exam.id} />
+          )}
         </aside>
       </div>
     </div>

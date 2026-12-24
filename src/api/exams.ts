@@ -16,6 +16,7 @@ import type {
   ExamResult,
   ExamResults,
   ExamRun,
+  ExamSalePermission,
   PagedResult,
   SaveExamClassRequest,
   SaveExamSectionsRequest,
@@ -71,6 +72,21 @@ export const examsApi = {
     form.append('passages', 'true');
     const { data } = await api.post<ExamImport>('/exams/ai/import', form, { timeout: 200_000 });
     return data;
+  },
+
+  /** Adi sınaqları satmaq icazəsi (admin verir). */
+  async salePermission() {
+    const { data } = await api.get<ExamSalePermission>('/exams/sale-permission');
+    return data;
+  },
+
+  async requestSalePermission() {
+    const { data } = await api.post<ExamSalePermission>('/exams/sale-permission');
+    return data;
+  },
+
+  async report(id: string, text: string) {
+    await api.post(`/exams/${id}/report`, { text });
   },
 
   async results(id: string) {

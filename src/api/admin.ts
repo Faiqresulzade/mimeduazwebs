@@ -7,6 +7,9 @@ import type {
   AdminDashboard,
   AdminUser,
   ExamDetail,
+  ExamOrigin,
+  ExamReport,
+  ExamSalePermission,
   Order,
   PagedResult,
   RequestLog,
@@ -100,6 +103,28 @@ export const adminApi = {
 
   async rejectExam(id: string, reason?: string) {
     const { data } = await api.post<ExamDetail>(`/admin/exams/${id}/reject`, { reason });
+    return data;
+  },
+
+  /** Oxşar suallar, şikayət sayı və müəllifin satış icazəsi. */
+  async examOrigin(id: string) {
+    const { data } = await api.get<ExamOrigin>(`/admin/exams/${id}/origin`);
+    return data;
+  },
+
+  async examReports() {
+    const { data } = await api.get<ExamReport[]>('/admin/exam-reports');
+    return data;
+  },
+
+  /** `hide` — sınaq da kataloqdan çıxarılır. */
+  async resolveExamReport(id: string, hide: boolean) {
+    await api.post(`/admin/exam-reports/${id}/resolve`, null, { params: { hide } });
+  },
+
+  /** Müəllimə adi sınaqları satmaq icazəsi. */
+  async setExamSales(userId: string, allowed: boolean) {
+    const { data } = await api.put<ExamSalePermission>(`/admin/users/${userId}/exam-sales`, { allowed });
     return data;
   },
 
