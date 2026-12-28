@@ -91,7 +91,7 @@ export function FolderTracePanel() {
 
       <div className="flex flex-wrap items-center gap-3">
         <label
-          className={`inline-flex min-h-[40px] cursor-pointer items-center rounded-pill bg-brand-blue px-4 text-sm font-semibold text-white ${
+          className={`inline-flex min-h-[40px] cursor-pointer items-center rounded-pill bg-brand-yellow px-4 text-sm font-semibold text-brand-navy ${
             busy ? 'pointer-events-none opacity-60' : ''
           }`}
         >

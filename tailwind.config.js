@@ -7,6 +7,9 @@ export default {
         brand: {
           blue: '#014572',
           blueDark: '#01304f',
+          /* Əsas düymələr: poster sarısı, üzərində tünd göy yazı */
+          yellow: '#f5d547',
+          yellowDark: '#e9c42c',
           navy: '#0d2b45',
           navyDeep: '#0a3556',
           ink: '#26445a',

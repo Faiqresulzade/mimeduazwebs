@@ -20,7 +20,7 @@ export function InstagramBand({ className = 'shell py-4 lg:py-8' }: { className?
           href={INSTAGRAM_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-11 shrink-0 items-center justify-center rounded-pill bg-white px-6 text-sm font-semibold text-brand-blue transition hover:bg-brand-hoverBg"
+          className="inline-flex h-11 shrink-0 items-center justify-center rounded-pill bg-brand-yellow px-6 text-sm font-semibold text-brand-navy transition hover:bg-brand-yellowDark"
         >
           @{INSTAGRAM_HANDLE}
         </a>

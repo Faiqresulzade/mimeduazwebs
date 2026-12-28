@@ -154,7 +154,7 @@ export function PosterCarousel({ label, items, className = '' }: Props) {
                 <span className="mt-0.5 block truncate text-[13px] text-brand-muted">{slide.meta}</span>
                 <span className="mt-3 flex items-center justify-between gap-3">
                   <span className="font-heading text-xl font-bold text-brand-navy">{formatPrice(slide.price)}</span>
-                  <span className="inline-flex h-10 items-center rounded-pill bg-brand-blue px-6 text-sm font-semibold text-white">
+                  <span className="inline-flex h-10 items-center rounded-pill bg-brand-yellow px-6 text-sm font-semibold text-brand-navy">
                     {slide.cta}
                   </span>
                 </span>

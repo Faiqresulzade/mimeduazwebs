@@ -81,7 +81,7 @@ export default function ForgotPasswordPage() {
                 href={whatsappLink(SELLER_PHONE_HREF, message)}
                 target="_blank"
                 rel="noreferrer"
-                className="block rounded-pill bg-brand-blue px-5 py-3 text-center font-heading text-sm font-semibold text-white"
+                className="block rounded-pill bg-brand-yellow px-5 py-3 text-center font-heading text-sm font-semibold text-brand-navy hover:bg-brand-yellowDark"
               >
                 WhatsApp-da yaz
               </a>
