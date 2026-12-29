@@ -5,6 +5,10 @@ import { apiErrorMessage } from '../hooks/useApiError';
 import { ErrorNote } from '../components/ui/ErrorNote';
 import { Spinner } from '../components/ui/Spinner';
 import { StatusBadge } from '../components/ui/Badge';
+import { ShareButton } from '../components/news/ShareButton';
+import { buttonClasses } from '../components/ui/buttonStyles';
+import { Icon } from '../components/ui/Icon';
+import { isNews, parseLine } from '../lib/news';
 import { formatDate } from '../lib/format';
 import type { BlogPostDetail } from '../types';
 
@@ -40,16 +44,17 @@ export default function BlogPostPage() {
     );
   }
 
+  const news = isNews(post);
   return (
     <article className="page">
-      <Link to="/#blog" className="text-sm font-semibold text-brand-blue">
-        &larr; Blog
+      <Link to={news ? '/xeberler' : '/#blog'} className="text-sm font-semibold text-brand-blue">
+        &larr; {news ? 'Xəbərlər' : 'Blog'}
       </Link>
 
       <header className="mt-6 max-w-3xl">
         <div className="flex flex-wrap items-center gap-3">
           <StatusBadge tone="info">{post.tag}</StatusBadge>
-          <span className="text-xs text-brand-faint">{post.readTime}</span>
+          {!news && <span className="text-xs text-brand-faint">{post.readTime}</span>}
           <span className="text-xs text-brand-faint">{formatDate(post.createdAt)}</span>
         </div>
         <h1 className="mt-4 font-heading text-[26px] font-bold leading-8 text-brand-navy lg:text-3xl lg:leading-tight">
@@ -59,12 +64,35 @@ export default function BlogPostPage() {
       </header>
 
       <div className="mt-8 max-w-3xl space-y-5">
-        {post.body.map((paragraph, index) => (
-          <p key={index} className="text-base leading-relaxed text-brand-ink">
-            {paragraph}
-          </p>
-        ))}
+        {post.body.map((line, index) => {
+          const block = parseLine(line);
+          return 'url' in block ? (
+            <a
+              key={index}
+              href={block.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="!mt-3 flex min-h-[52px] items-center justify-between gap-3 rounded-xl border border-brand-goldBorder bg-brand-surface px-4 py-3 text-[15px] font-semibold text-brand-blue transition hover:shadow-card"
+            >
+              <span className="min-w-0 break-words">{block.label}</span>
+              <Icon name="open-in-new" size={20} />
+            </a>
+          ) : (
+            <p key={index} className="text-base leading-relaxed text-brand-ink">
+              {line}
+            </p>
+          );
+        })}
       </div>
+
+      {news && (
+        <div className="mt-8 flex max-w-3xl flex-wrap gap-3">
+          <ShareButton title={post.title} />
+          <Link to="/telimler" className={buttonClasses('secondary')}>
+            Təlimlərimizə bax
+          </Link>
+        </div>
+      )}
     </article>
   );
 }

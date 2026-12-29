@@ -30,6 +30,7 @@ const PaymentSecurityPage = lazy(() => import('./pages/legal/PaymentSecurityPage
 const ContactPage = lazy(() => import('./pages/legal/ContactPage'));
 const PaymentResultPage = lazy(() => import('./pages/PaymentResultPage'));
 const PayoutsTab = lazy(() => import('./components/workspace/admin/PayoutsTab'));
+const NewsPage = lazy(() => import('./pages/NewsPage'));
 const BlogPostPage = lazy(() => import('./pages/BlogPostPage'));
 const AuthPage = lazy(() => import('./pages/AuthPage'));
 const CartPage = lazy(() => import('./pages/CartPage'));
@@ -76,6 +77,7 @@ const AdminCertificatesTab = lazy(
 );
 const DashboardTab = lazy(() => import('./components/workspace/admin/DashboardTab'));
 const AdminExamsTab = lazy(() => import('./components/workspace/admin/AdminExamsTab'));
+const NewsTab = lazy(() => import('./components/workspace/admin/NewsTab'));
 const LogsTab = lazy(() => import('./components/workspace/admin/LogsTab'));
 const AiUsageTab = lazy(() => import('./components/workspace/admin/AiUsageTab'));
 
@@ -110,6 +112,8 @@ export default function App() {
           <Route path="xidmetin-teqdimi" element={<DeliveryPage />} />
           <Route path="odenis-tehlukesizliyi" element={<PaymentSecurityPage />} />
           <Route path="elaqe" element={<ContactPage />} />
+          <Route path="xeberler" element={<NewsPage />} />
+          <Route path="xeberler/:id" element={<BlogPostPage />} />
           <Route path="blog/:id" element={<BlogPostPage />} />
           {/* Sertifikatdakı QR kodun hədəfi — publikdir. */}
           <Route path="sertifikat-yoxla" element={<CertificateVerifyPage />} />
@@ -187,6 +191,7 @@ export default function App() {
             <Route path="sertifikatlar" element={<AdminCertificatesTab />} />
             <Route path="odenisler" element={<PayoutsTab />} />
             <Route path="ai-xerci" element={<AiUsageTab />} />
+            <Route path="xeberler" element={<NewsTab />} />
             <Route path="loglar" element={<LogsTab />} />
           </Route>
         </Route>

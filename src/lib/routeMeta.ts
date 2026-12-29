@@ -36,6 +36,8 @@ const routes: [pattern: string, meta: RouteMeta][] = [
   // Gedən sınaqda təsadüfən çıxılmasın.
   ['/sinif/:code', { title: 'Sinif sınağı', noBack: true }],
   ['/sinif', { title: 'Sinif sınağı', back: to('/') }],
+  ['/xeberler', { title: 'Xəbərlər', back: to('/') }],
+  ['/xeberler/:id', { title: 'Xəbər', back: to('/xeberler') }],
   ['/blog/:id', { title: 'Blog', back: to('/') }],
   ['/promptlar', { title: 'Prompt Kitabxanası', back: to('/profil') }],
   ['/haqqimizda', { title: 'Haqqımızda', back: to('/profil') }],
@@ -88,6 +90,7 @@ const routes: [pattern: string, meta: RouteMeta][] = [
   ['/admin/sertifikatlar', { title: 'Sertifikatlar', back: to('/admin') }],
   ['/admin/odenisler', { title: 'Müəllif ödənişləri', back: to('/admin') }],
   ['/admin/ai-xerci', { title: 'AI xərci', back: to('/admin') }],
+  ['/admin/xeberler', { title: 'Xəbərlər', back: to('/admin') }],
   ['/admin/loglar', { title: 'Loglar', back: to('/admin') }],
 ];
 

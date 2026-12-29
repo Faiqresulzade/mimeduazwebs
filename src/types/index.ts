@@ -1266,6 +1266,8 @@ export interface BlogPostDetail extends BlogPost {
   body: string[];
 }
 
+export type SaveBlogPostRequest = Omit<BlogPostDetail, 'id' | 'createdAt'>;
+
 /** Ana səhifə göstəriciləri — GET /api/v1/stats (real rəqəmlər). */
 export interface PlatformStats {
   resourceCount: number;

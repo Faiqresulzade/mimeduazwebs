@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { blogApi, statsApi, trainingsApi } from '../api';
 import { Hero } from '../components/home/Hero';
 import { FoldersSection } from '../components/home/FoldersSection';
+import { NewsSection } from '../components/home/NewsSection';
+import { isNews } from '../lib/news';
 import { SectionCards } from '../components/home/SectionCards';
 import { CertificateCheck } from '../components/home/CertificateCheck';
 import { FaqAccordion } from '../components/home/FaqAccordion';
@@ -83,12 +85,13 @@ function TeacherHome() {
     <>
       <Hero stats={stats} latest={latest} />
       <FoldersSection />
+      <NewsSection posts={posts.filter(isNews)} />
       <SectionCards />
       <Testimonials />
       <CertificateCheck />
       <InstagramBand />
       <FaqAccordion />
-      <BlogSection posts={posts} />
+      <BlogSection posts={posts.filter((post) => !isNews(post))} />
     </>
   );
 }

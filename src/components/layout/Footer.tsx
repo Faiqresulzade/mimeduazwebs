@@ -147,6 +147,11 @@ export function Footer() {
               </Link>
             </li>
             <li>
+              <Link to="/xeberler" className="text-brand-slate hover:text-brand-blue">
+                Xəbərlər
+              </Link>
+            </li>
+            <li>
               <Link to="/hesabi-sil" className="text-brand-slate hover:text-brand-blue">
                 Hesabın silinməsi
               </Link>

@@ -1,0 +1,162 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { blogApi } from '../../../api';
+import { apiErrorMessage } from '../../../hooks/useApiError';
+import { useToast } from '../../../hooks/useToast';
+import { formatDate } from '../../../lib/format';
+import { NEWS_TAG, isNews, linesOf } from '../../../lib/news';
+import type { BlogPost, BlogPostDetail } from '../../../types';
+import { Button } from '../../ui/Button';
+import { EmptyState } from '../../ui/EmptyState';
+import { ErrorNote } from '../../ui/ErrorNote';
+import { Input } from '../../ui/Input';
+import { Spinner } from '../../ui/Spinner';
+import { Textarea } from '../../ui/Textarea';
+
+/** Admin: xəbər yazmaq, düzəltmək və silmək. */
+export default function NewsTab() {
+  const { toast } = useToast();
+  const [posts, setPosts] = useState<BlogPost[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<'new' | BlogPostDetail | null>(null);
+
+  async function load() {
+    try {
+      setPosts((await blogApi.list()).filter(isNews));
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Xəbərlər yüklənmədi.'));
+    }
+  }
+
+  useEffect(() => {
+    void load();
+  }, []);
+
+  async function edit(id: string) {
+    try {
+      setEditing(await blogApi.get(id));
+      window.scrollTo({ top: 0 });
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Xəbər açılmadı.'));
+    }
+  }
+
+  async function remove(post: BlogPost) {
+    if (!window.confirm(`«${post.title}» silinsin?`)) return;
+    try {
+      await blogApi.remove(post.id);
+      toast('Xəbər silindi.');
+      await load();
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Xəbər silinmədi.'));
+    }
+  }
+
+  if (error) return <ErrorNote message={error} />;
+  if (!posts) return <Spinner />;
+
+  return (
+    <div className="space-y-4">
+      {editing ? (
+        <NewsForm
+          key={editing === 'new' ? 'new' : editing.id}
+          post={editing === 'new' ? null : editing}
+          onCancel={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            toast('Xəbər saytdadır.');
+            void load();
+          }}
+        />
+      ) : (
+        <Button onClick={() => setEditing('new')}>Yeni xəbər</Button>
+      )}
+
+      {posts.length === 0 && !editing && (
+        <EmptyState title="Hələ xəbər yoxdur" text="«Yeni xəbər» düyməsi ilə birincisini yazın." />
+      )}
+
+      {posts.map((post) => (
+        <article key={post.id} className="card">
+          <p className="text-xs text-brand-muted">{formatDate(post.createdAt)}</p>
+          <h3 className="mt-1 font-heading text-lg font-semibold text-brand-navy">{post.title}</h3>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="secondary" onClick={() => edit(post.id)}>
+              Düzəlt
+            </Button>
+            <Button size="sm" variant="danger" onClick={() => remove(post)}>
+              Sil
+            </Button>
+            <Link to={`/xeberler/${post.id}`} className="px-2 py-2 text-sm font-semibold text-brand-blue">
+              Saytda bax
+            </Link>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+interface FormProps {
+  post: BlogPostDetail | null;
+  onSaved: () => void;
+  onCancel: () => void;
+}
+
+function NewsForm({ post, onSaved, onCancel }: FormProps) {
+  const { toast } = useToast();
+  const [title, setTitle] = useState(post?.title ?? '');
+  const [excerpt, setExcerpt] = useState(post?.excerpt ?? '');
+  const [text, setText] = useState(post?.body.join('\n') ?? '');
+  const [saving, setSaving] = useState(false);
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      // Oxunma müddəti serverdə məcburidir, xəbərdə göstərilmir.
+      const request = { title, excerpt, body: linesOf(text), tag: NEWS_TAG, readTime: '1 dəq' };
+      if (post) await blogApi.update(post.id, request);
+      else await blogApi.create(request);
+      onSaved();
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Xəbər saxlanmadı.'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="card space-y-4">
+      <h2 className="font-heading text-lg font-bold text-brand-navy">{post ? 'Xəbəri düzəlt' : 'Yeni xəbər'}</h2>
+      <Input name="title" label="Başlıq" required maxLength={250} value={title} onChange={(e) => setTitle(e.target.value)} />
+      <Textarea
+        name="excerpt"
+        label="Qısa təsvir"
+        hint="1–2 cümlə, siyahıda başlığın altında görünür."
+        required
+        rows={3}
+        maxLength={600}
+        value={excerpt}
+        onChange={(e) => setExcerpt(e.target.value)}
+      />
+      <Textarea
+        name="text"
+        label="Mətn və linklər"
+        hint="Hər paraqrafı yeni sətirdən yazın. Linki düymə etmək üçün: Kimya proqramı — https://…"
+        required
+        rows={12}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={saving}>
+          {saving ? 'Göndərilir…' : post ? 'Saxla' : 'Paylaş'}
+        </Button>
+        <Button variant="secondary" onClick={onCancel}>
+          Ləğv et
+        </Button>
+      </div>
+    </form>
+  );
+}

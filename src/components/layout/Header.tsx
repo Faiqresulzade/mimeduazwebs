@@ -14,6 +14,7 @@ const navItems = [
   { to: '/resurslar', label: 'Resurs Bankı' },
   { to: '/sinaqlar', label: 'Sınaqlar' },
   { to: '/promptlar', label: 'Prompt Kitabxanası' },
+  { to: '/xeberler', label: 'Xəbərlər' },
   { to: '/haqqimizda', label: 'Haqqımızda' },
 ];
 
@@ -84,7 +85,12 @@ export function Header() {
 
         <nav aria-label="Əsas naviqasiya" className="hidden items-center gap-1 lg:flex">
           {items.map((item) => (
-            <NavLink key={item.to} to={item.to} className={linkClass}>
+            <NavLink
+              key={item.to}
+              to={item.to}
+              // 1024px-də menyu sığmır — xəbərlər orada ana səhifədən və footer-dən açılır.
+              className={(state) => `${linkClass(state)} ${item.to === '/xeberler' ? 'hidden xl:block' : ''}`}
+            >
               {item.label}
             </NavLink>
           ))}
