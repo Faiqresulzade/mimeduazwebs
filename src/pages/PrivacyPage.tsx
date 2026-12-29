@@ -197,7 +197,8 @@ export default function PrivacyPage() {
             13 yaşdan kiçik uşaqlar hesab aça bilməz. Belə hesab olduğunu bilsək, onu siləcəyik. Onlar
             yalnız müəllimin verdiyi sinif kodu ilə, hesab açmadan sınaq işləyə bilər; müəllim bu
             zaman məktəbin uşaq məlumatları ilə bağlı qaydalarına əməl etməlidir. Ödəniş
-            etmək üçün 18 yaş və ya valideynin (qanuni nümayəndənin) razılığı tələb olunur.
+            etmək üçün 18 yaş və ya valideynin (qanuni nümayəndənin) razılığı tələb olunur. Şagird kitab
+            sifariş edəndə çatdırılma üçün valideynin adı və nömrəsi istənilir.
           </p>
         </Section>
 

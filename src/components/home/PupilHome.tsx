@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { Icon, type IconName } from '../ui/Icon';
+import { BooksSection } from './BooksSection';
 
 const sections: { to: string; icon: IconName; title: string; text: string }[] = [
   {
@@ -23,10 +24,11 @@ const sections: { to: string; icon: IconName; title: string; text: string }[] = 
   },
 ];
 
-/** Şagird hesabının ana səhifəsi — müəllim bölmələri olmadan. */
+/** Şagird hesabının ana səhifəsi — sınaqlar, videolar və kitablar, müəllim bölmələri olmadan. */
 export function PupilHome() {
   const { user } = useAuth();
   return (
+    <>
     <section className="page">
       <h1 className="font-heading text-[28px] font-bold leading-[34px] text-brand-navy lg:text-4xl">
         Salam, {user?.fullName.split(' ')[0]}!
@@ -44,5 +46,7 @@ export function PupilHome() {
         ))}
       </div>
     </section>
+    <BooksSection />
+    </>
   );
 }

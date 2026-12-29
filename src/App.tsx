@@ -97,9 +97,9 @@ export default function App() {
             <Route path="telimler/:id" element={<TrainingDetailPage />} />
             <Route path="qovluqlar" element={<FoldersPage />} />
             <Route path="qovluqlar/:id" element={<FolderDetailPage />} />
-            <Route path="kitablar" element={<BooksPage />} />
-            <Route path="kitablar/:id" element={<BookDetailPage />} />
           </Route>
+          <Route path="kitablar" element={<BooksPage />} />
+          <Route path="kitablar/:id" element={<BookDetailPage />} />
           <Route path="sinaqlar" element={<ExamsPage />} />
           <Route path="sinaqlar/:id" element={<ExamDetailPage />} />
           {/* Sinif kodu ilə sınaq — şagird hesab açmır. */}

@@ -23,6 +23,7 @@ const navItems = [
 const pupilItems = [
   { to: '/sinaqlar', label: 'Sınaqlar' },
   { to: '/resurslar', label: 'Video və oyunlar' },
+  { to: '/kitablar', label: 'Kitablar' },
 ];
 
 export function Header() {

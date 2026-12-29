@@ -74,7 +74,7 @@ export default function TermsPage() {
           </li>
           <li>
             Ödəniş etmək üçün İstifadəçi 18 yaşına çatmış olmalı və ya valideyninin (qanuni
-            nümayəndəsinin) razılığı ilə hərəkət etməlidir.
+            nümayəndəsinin) razılığı ilə hərəkət etməlidir. Şagird hesabı ilə alışda bu razılıq səbətdə ayrıca təsdiqlənir.
           </li>
           <li>
             Hesabdakı fəaliyyətə görə İstifadəçi məsuliyyət daşıyır. Hesabın icazəsiz istifadəsi

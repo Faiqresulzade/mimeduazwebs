@@ -195,7 +195,7 @@ export default function ProfilePage() {
             <MenuList
               title="Ümumi"
               items={
-                isPupil ? general.filter((item) => !['books', 'ksq', 'prompts'].includes(item.key)) : general
+                isPupil ? general.filter((item) => !['ksq', 'prompts'].includes(item.key)) : general
               }
             />
             <MenuList title="Hüquqi" items={legal} />

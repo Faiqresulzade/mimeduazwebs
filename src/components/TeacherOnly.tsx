@@ -26,7 +26,7 @@ export function PupilBlocked() {
   return (
     <EmptyState
       title="Bu bölmə müəllimlər üçündür"
-      text="Şagird hesabı ilə sınaqları işləyə, video izahlara və oyunlara baxa bilərsiniz."
+      text="Şagird hesabı ilə sınaqları işləyə, video izahlara və oyunlara baxa, kitab ala bilərsiniz."
       action={
         <>
           <div className="flex flex-wrap justify-center gap-3">

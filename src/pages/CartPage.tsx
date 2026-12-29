@@ -45,8 +45,8 @@ export default function CartPage() {
   const [config, setConfig] = useState<PaymentConfig | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [shipping, setShipping] = useState<Shipping>(() => ({
-    name: user?.fullName ?? '',
-    phone: user?.phoneNumber ?? '',
+    name: isPupil ? '' : (user?.fullName ?? ''),
+    phone: isPupil ? '' : (user?.phoneNumber ?? ''),
     region: '',
     address: '',
     postalCode: '',
@@ -54,6 +54,7 @@ export default function CartPage() {
   }));
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [acceptDigital, setAcceptDigital] = useState(false);
+  const [parentConsent, setParentConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -74,7 +75,7 @@ export default function CartPage() {
   const needsPhone = !user?.phoneNumber && items.some((item) => needsPhoneFor(item.itemType));
   const hasBooks = items.some((item) => item.itemType === 'Book');
   const hasDigital = items.some((item) => item.itemType !== 'Book');
-  const accepted = acceptTerms && (acceptDigital || !hasDigital);
+  const accepted = acceptTerms && (acceptDigital || !hasDigital) && (parentConsent || !isPupil);
   const shippingReady =
     !hasBooks || [shipping.name, shipping.phone, shipping.region, shipping.address].every((text) => text.trim());
   const canSubmit = !needsPhone && shippingReady && (isFree || (paymentsEnabled && accepted));
@@ -148,7 +149,7 @@ export default function CartPage() {
             title="Səbətiniz boşdur"
             text={
               isPupil
-                ? 'Ödənişli sınaq əlavə edib ödənişə keçə bilərsiniz.'
+                ? 'Kitab və ya ödənişli sınaq əlavə edib ödənişə keçə bilərsiniz.'
                 : 'Təlim və ya ödənişli resurs əlavə edib ödənişə keçə bilərsiniz.'
             }
             action={
@@ -187,7 +188,7 @@ export default function CartPage() {
               />
             ))}
           </ul>
-          {hasBooks && <ShippingForm value={shipping} onChange={changeShipping} />}
+          {hasBooks && <ShippingForm value={shipping} onChange={changeShipping} forPupil={isPupil} />}
           </div>
 
           <div className="card space-y-4 lg:sticky lg:top-24">
@@ -240,6 +241,17 @@ export default function CartPage() {
                     ilə tanış oldum və razıyam.
                   </span>
                 </label>
+                {isPupil && (
+                  <label className="flex items-start gap-2.5 text-[13px] leading-snug text-brand-ink">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-brand-blue"
+                      checked={parentConsent}
+                      onChange={(e) => setParentConsent(e.target.checked)}
+                    />
+                    <span>18 yaşım tamamdır və ya bu alışa valideynim (qanuni nümayəndəm) razılıq verib.</span>
+                  </label>
+                )}
                 {hasDigital && <label className="flex items-start gap-2.5 text-[13px] leading-snug text-brand-ink">
                   <input
                     type="checkbox"

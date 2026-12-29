@@ -5,7 +5,14 @@ import { Input } from '../ui/Input';
 import { Textarea } from '../ui/Textarea';
 
 /** Kitabın göndəriləcəyi ünvan. Bölgə yazılanda mərkəzi poçtun indeksi özü dolur. */
-export function ShippingForm({ value, onChange }: { value: Shipping; onChange: (value: Shipping) => void }) {
+interface Props {
+  value: Shipping;
+  onChange: (value: Shipping) => void;
+  /** Şagird hesabı: bağlamanı böyük götürür, onun adı və nömrəsi istənilir. */
+  forPupil?: boolean;
+}
+
+export function ShippingForm({ value, onChange, forPupil }: Props) {
   const [open, setOpen] = useState(false);
   const matches = open ? findRegions(value.region) : [];
   const region = exactRegion(value.region);
@@ -29,12 +36,14 @@ export function ShippingForm({ value, onChange }: { value: Shipping; onChange: (
     <section className="card space-y-4">
       <div>
         <h2 className="font-heading text-lg font-bold text-brand-navy">Çatdırılma ünvanı</h2>
-        <p className="mt-1 text-[13px] text-brand-muted">Kitab bu ünvana poçtla göndəriləcək.</p>
+        <p className="mt-1 text-[13px] text-brand-muted">
+          Kitab bu ünvana poçtla göndəriləcək.{forPupil && ' Valideyninizin adını və nömrəsini yazın.'}
+        </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Input
           name="ship-name"
-          label="Ad və soyad"
+          label={forPupil ? 'Valideynin adı və soyadı' : 'Ad və soyad'}
           autoComplete="name"
           maxLength={150}
           value={value.name}
@@ -44,7 +53,7 @@ export function ShippingForm({ value, onChange }: { value: Shipping; onChange: (
           name="ship-phone"
           type="tel"
           inputMode="tel"
-          label="Əlaqə nömrəsi"
+          label={forPupil ? 'Valideynin nömrəsi' : 'Əlaqə nömrəsi'}
           autoComplete="tel"
           maxLength={25}
           placeholder="050 123 45 67"
