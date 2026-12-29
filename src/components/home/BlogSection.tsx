@@ -1,11 +1,8 @@
 import { Link } from 'react-router-dom';
 import type { BlogPost } from '../../types';
 
-const covers = [
-  'from-[#0b5c7d] to-[#0b5a72]',
-  'from-[#0e7c6b] to-[#053342]',
-  'from-[#4b3fa8] to-[#0b5c7d]',
-];
+/** Eyni ipək fonun fərqli hissələri — kartlar bir-birini təkrarlamasın. */
+const covers = ['50% 8%', '50% 52%', '50% 96%'];
 
 export function BlogSection({ posts }: { posts: BlogPost[] }) {
   if (posts.length === 0) return null;
@@ -26,7 +23,8 @@ export function BlogSection({ posts }: { posts: BlogPost[] }) {
           >
             <div
               aria-hidden
-              className={`h-[72px] bg-gradient-to-br lg:h-28 ${covers[index % covers.length]}`}
+              className="h-[72px] bg-brand-wave lg:h-28"
+              style={{ backgroundPosition: covers[index % covers.length] }}
             />
             <div className="flex flex-1 flex-col gap-2 p-5 lg:gap-0">
               <div className="flex items-center gap-2">
