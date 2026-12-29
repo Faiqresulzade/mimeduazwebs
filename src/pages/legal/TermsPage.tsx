@@ -42,8 +42,8 @@ export default function TermsPage() {
             vəsaitlər (PDF, DOCX, PPTX fayllar, video və ya xarici link).
           </li>
           <li>
-            <strong>Müəllim qovluqları:</strong> fənn üzrə hazır materialların Google Drive qovluğuna
-            müddətli giriş. Yalnız ixtisası yoxlanılmış müvafiq fənn müəllimləri
+            <strong>Müəllim qovluqları:</strong> fənn üzrə hazır materiallara saytda müddətli
+            giriş. Yalnız ixtisası yoxlanılmış müvafiq fənn müəllimləri
             üçündür; saxta sənəd aşkar olunsa, giriş bağlanır.
           </li>
           <li>

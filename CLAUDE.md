@@ -15,3 +15,5 @@
   istifadəçiyə xatırlat: `MimEduAzWeb`-də `git pull cf main`, yoxsa oradan edilən növbəti push dəyişikliyi geri qaytara bilər.
 - API dəyişikliyi lazımdırsa: əvvəl backend `main`-ə keçir (Render deploy bitsin), sonra sayt.
 - Sirləri (açar, şifrə, token) repoya yazma.
+
+- **Müəllim Drive-ı görmür** (30.12): qovluq səhifəsində Drive linki və Gmail xanası yoxdur, sənədlər `FolderLibrary`-dən izlə endirilir.

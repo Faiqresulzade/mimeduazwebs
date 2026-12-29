@@ -58,11 +58,6 @@ export function FolderLibrary({ folderId }: { folderId: string }) {
     }
   }
 
-  // Qovluq hələ sayta qoşulmayıbsa bölmə heç görünmür.
-  if (library && !library.available && library.message?.includes('qoşulmayıb')) {
-    return null;
-  }
-
   return (
     <div className="card">
       <h2 className="font-heading text-lg font-bold text-brand-navy">Sənədlər</h2>

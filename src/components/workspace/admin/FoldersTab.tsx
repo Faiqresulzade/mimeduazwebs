@@ -282,7 +282,7 @@ function FolderForm({
         value={driveUrl}
         onChange={(e) => setDriveUrl(e.target.value)}
         placeholder="https://drive.google.com/…"
-        hint="Yalnız ödəniş edən müəllimə görünür. Drive-da «Məhdud» giriş saxlayın ki, link başqasında açılmasın."
+        hint="Müəllimə görünmür: sənədlər saytda açılır və kodla endirilir. Drive-da «Məhdud» giriş saxlayın."
       />
       <Input
         name="folder-contact"

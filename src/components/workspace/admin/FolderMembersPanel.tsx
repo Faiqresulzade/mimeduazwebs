@@ -48,7 +48,7 @@ export function FolderMembersPanel({ folder, onChange }: { folder: AdminFolder; 
   }
 
   async function remove(member: FolderMember) {
-    if (!window.confirm(`${member.fullName} qovluqdan çıxarılsın? Drive-dan da ayrıca çıxarmalısınız.`)) return;
+    if (!window.confirm(`${member.fullName} qovluqdan çıxarılsın?`)) return;
     try {
       await foldersApi.removeMember(folder.id, member.membershipId);
       setData((current) =>
@@ -121,13 +121,13 @@ export function FolderMembersPanel({ folder, onChange }: { folder: AdminFolder; 
                     <p className="font-medium text-brand-navy">
                       {m.fullName || 'Adsız istifadəçi'}{' '}
                       <StatusBadge tone={m.isActive ? 'free' : 'danger'}>
-                        {m.isActive ? `${formatDate(m.expiresAt)}-dək` : 'Bitib — Drive-dan çıxarın'}
+                        {m.isActive ? `${formatDate(m.expiresAt)}-dək` : 'Bitib'}
                       </StatusBadge>{' '}
                       <Eligibility value={m.eligibility} />
                     </p>
                     <p className="mt-1 break-words text-xs text-brand-muted">
                       <Phone value={m.phone} /> ·{' '}
-                      {m.driveEmail ? `Gmail: ${m.driveEmail}` : 'Gmail-ini hələ yazmayıb'} · Saytda: {m.email ?? '—'}
+                      {m.driveEmail ? `Drive üçün Gmail: ${m.driveEmail} · ` : ''}Saytda: {m.email ?? '—'}
                     </p>
                   </div>
                   <Button size="sm" variant="ghost" onClick={() => remove(m)}>

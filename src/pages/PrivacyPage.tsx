@@ -77,8 +77,8 @@ export default function PrivacyPage() {
               göndərişi çatdıran poçta təqdim edilir.
             </li>
             <li>
-              <strong>Gmail hesabı:</strong> müəllim qovluğu alanda yazılır və yalnız Google Drive
-              qovluğuna giriş vermək üçün istifadə olunur.
+              <strong>Gmail hesabı:</strong> videosu Google Drive-da olan təlimə yazılanda istənilir və yalnız həmin
+              videolara giriş vermək üçün istifadə olunur.
             </li>
             <li>
               <strong>Müəllim təsdiqi:</strong> ödənişli material satmaq və ya müəllim qovluğuna qoşulmaq istəyən müəllimdən ad,

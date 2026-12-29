@@ -175,7 +175,7 @@ export default function CartPage() {
           />
         </div>
       ) : (
-        <div className="grid gap-4 lg:mt-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:mt-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
           <div className="space-y-4 lg:space-y-6">
           <ul className="card !p-0">
             {items.map((item) => (
