@@ -12,7 +12,7 @@ const WHATSAPP_TEXT = 'Salam! mimedu.az saytından yazıram. ';
 export const WHATSAPP_URL = whatsappLink(SELLER_PHONE_HREF, WHATSAPP_TEXT);
 
 /** Ünvanı bilinməyən səhifə null qalır və saytda görünmür. */
-const YOUTUBE_URL: string | null = null;
+const YOUTUBE_URL: string | null = 'https://www.youtube.com/channel/UCvGbj0lpeSzQa-_9ghUeX_g';
 const FACEBOOK_URL: string | null = null;
 
 const ALL_SOCIAL: { name: string; icon: IconName; url: string | null }[] = [
