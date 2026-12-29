@@ -3,7 +3,7 @@ import { Button } from '../ui/Button';
 import { PosterCarousel, PosterImage, PosterPlaceholder, type PosterSlide } from './PosterCarousel';
 import { fileUrl } from '../../api/client';
 import { formatNumber } from '../../lib/format';
-import { trainingCountdown, trainingDateLabel } from '../../lib/trainingDates';
+import { isRecording, trainingCountdown, trainingDateLabel } from '../../lib/trainingDates';
 import { trainingDuration } from '../../lib/trainingDuration';
 import type { PlatformStats, Training } from '../../types';
 
@@ -22,7 +22,7 @@ function trainingSlide(training: Training, index: number): PosterSlide {
     poster: <PosterImage src={fileUrl(training.posterUrl ?? '')} name={training.name} first={index === 0} />,
     meta: (
       <>
-        {trainingDateLabel(training) ?? trainingDuration(training)}
+        {isRecording(training) ? 'Videoyazı · istədiyiniz vaxt baxın' : trainingDateLabel(training) ?? trainingDuration(training)}
         {countdown && <strong className="font-semibold text-brand-blue"> · {countdown}</strong>}
       </>
     ),

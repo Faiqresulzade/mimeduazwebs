@@ -13,16 +13,19 @@ import { Testimonials } from '../components/home/Testimonials';
 import { InstagramBand } from '../components/home/InstagramBand';
 import { PupilHome } from '../components/home/PupilHome';
 import { useAuth } from '../hooks/useAuth';
-import { isTrainingOver } from '../lib/trainingDates';
+import { isRecording, isTrainingOver } from '../lib/trainingDates';
 import type { BlogPost, PlatformStats, Training } from '../types';
 
 const POSTERS_KEY = 'mimedu.home.posters';
 
-/** Aktiv, bitməmiş, posteri olan ən yeni 5 təlim. */
+/**
+ * Posteri olan aktiv təlimlər (ən çoxu 5). Tarixi keçən canlı təlim düşür, videoyazı isə
+ * hər vaxt alınır — tarixindən asılı olmayaraq qalır, canlı təlimlərdən sonra gəlir.
+ */
 function pickLatest(list: Training[]) {
   return list
-    .filter((item) => !item.isArchived && item.posterUrl && !isTrainingOver(item))
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .filter((item) => !item.isArchived && item.posterUrl && (isRecording(item) || !isTrainingOver(item)))
+    .sort((a, b) => Number(isRecording(a)) - Number(isRecording(b)) || b.createdAt.localeCompare(a.createdAt))
     .slice(0, 5);
 }
 
