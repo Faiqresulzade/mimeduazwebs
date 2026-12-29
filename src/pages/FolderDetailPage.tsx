@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { foldersApi } from '../api';
 import { FolderGate } from '../components/folders/FolderGate';
 import { FolderLibrary } from '../components/folders/FolderLibrary';
@@ -24,6 +24,7 @@ export default function FolderDetailPage() {
   const { user } = useAuth();
   const [folder, setFolder] = useState<TeacherFolder | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [rightsAccepted, setRightsAccepted] = useState(false);
   const { add, pendingId } = useAddToCart();
 
   // Hesab dəyişəndə girişin vəziyyəti də dəyişir.
@@ -31,6 +32,7 @@ export default function FolderDetailPage() {
     let cancelled = false;
     setFolder(null);
     setError(null);
+    setRightsAccepted(false);
     foldersApi
       .get(id)
       .then((data) => !cancelled && setFolder(data))
@@ -91,13 +93,23 @@ export default function FolderDetailPage() {
               <span className="font-heading text-3xl font-bold text-brand-navy">{formatPrice(folder.price)}</span>
               <span className="text-sm text-brand-muted"> / {folder.durationDays} günlük giriş</span>
             </p>
+            <RightsNotice />
             {folder.eligibility === 'Ok' ? (
               <>
+                <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-sm font-semibold text-brand-navy">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-brand-blue"
+                    checked={rightsAccepted}
+                    onChange={(e) => setRightsAccepted(e.target.checked)}
+                  />
+                  <span>Oxudum, razıyam</span>
+                </label>
                 <Button
                   fullWidth
                   className="mt-4"
                   variant={folder.hasAccess ? 'secondary' : 'primary'}
-                  disabled={pendingId === folder.id}
+                  disabled={!rightsAccepted || pendingId === folder.id}
                   onClick={() => add('Folder', folder.id)}
                 >
                   {folder.hasAccess ? 'Müddəti uzat' : 'Səbətə əlavə et'}
@@ -115,6 +127,25 @@ export default function FolderDetailPage() {
           </div>
         </aside>
       </div>
+    </div>
+  );
+}
+
+/** Material yayılmasın deyə qayda ödənişdən əvvəl gözə dəyir; razılıqsız qovluq səbətə düşmür. */
+function RightsNotice() {
+  return (
+    <div className="mt-4 rounded-xl border border-brand-border bg-brand-chipBg p-3.5 text-[13px] leading-relaxed text-brand-ink">
+      <p className="font-heading font-semibold text-brand-navy">Müəllif hüquqları</p>
+      <p className="mt-1">
+        Materiallar yalnız sizin sinfiniz üçündür: çap edib öz sinfinizdə işlədə bilərsiniz. Faylları başqa müəllimə,
+        qrupa və ya kanala göndərmək olmaz.
+      </p>
+      <p className="mt-1.5">
+        Fayllar kodlanır. Yayılma aşkar olunsa, müəllif hüquqlarının pozulması ilə bağlı tədbir görüləcək.{' '}
+        <Link to="/istifade-sertleri" target="_blank" className="text-brand-blue underline">
+          İstifadə şərtləri
+        </Link>
+      </p>
     </div>
   );
 }

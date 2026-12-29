@@ -189,6 +189,12 @@ export default function TermsPage() {
           yenidən satışı, başqa platformalarda yayımlanması və müəllif adının silinməsi qadağandır.
           Müəllim qovluğunun linkini və girişini başqasına vermək olmaz.
         </p>
+        <p>
+          Müəllim qovluğundakı materiallar yalnız qovluğa qoşulan müəllimin öz sinfi üçündür. Faylları
+          tam və ya hissə-hissə, dəyişdirilmiş halda da başqa müəllimə, qrupa və ya kanala göndərmək
+          olmaz. Fayllar kodlanır. Yayılma aşkar olunsa, Satıcı müəllif hüquqlarının qorunması üçün
+          qanunvericiliyə uyğun tədbir görür və aidiyyəti qurumlara müraciət edə bilər.
+        </p>
       </LegalSection>
 
       <LegalSection title="10. Sertifikatlar">
