@@ -10,18 +10,29 @@ import { BRAND_FULL_NAME, CARD_ACCEPTANCE_NOTE, MERCHANT_NAME, SUPPORT_HOURS } f
 export default function AboutPage() {
   return (
     <div className="page">
-      <header className="flex max-w-3xl flex-col gap-6 sm:flex-row sm:items-center">
+      {/* Loqonun fonu ağdır — ağ kartın içində kənarları görünmür. */}
+      <header className="overflow-hidden rounded-3xl border border-brand-goldBorder bg-white">
         <img
           src="/logo.png"
           alt={`${BRAND_FULL_NAME} — Təlimlər, Seminarlar, Sınaqlar`}
           width={640}
           height={594}
-          className="h-auto w-44 shrink-0 self-center sm:w-52"
+          className="mx-auto h-auto w-56 pt-5 lg:w-64 lg:pt-8"
         />
-        <div>
-          <h1 className="hidden font-heading text-3xl font-bold text-brand-navy lg:block">Haqqımızda</h1>
-          <p className="text-base leading-relaxed text-brand-ink lg:mt-3">
-            <strong>{MERCHANT_NAME}</strong> — <strong>{BRAND_FULL_NAME}</strong> (MİM) platformasıdır.
+        <div className="relative mt-16 bg-brand-blue px-5 pb-7 pt-2 text-center lg:px-12 lg:pb-10">
+          <svg
+            aria-hidden
+            viewBox="0 0 400 46"
+            preserveAspectRatio="none"
+            className="absolute bottom-[calc(100%-1px)] left-0 h-[46px] w-full"
+          >
+            <path d="M0 22C90 -8 170 6 250 26S360 44 400 18V46H0Z" className="fill-brand-blue" />
+            <path d="M0 22C90 -8 170 6 250 26S360 44 400 18" fill="none" strokeWidth={2} vectorEffect="non-scaling-stroke" className="stroke-brand-gold" />
+          </svg>
+          <h1 className="hidden font-heading text-3xl font-bold !text-white lg:block">Haqqımızda</h1>
+          <p className="mx-auto max-w-2xl text-base leading-relaxed text-white/90 lg:mt-3">
+            <strong className="text-brand-goldLight">{MERCHANT_NAME}</strong> —{' '}
+            <strong className="text-white">{BRAND_FULL_NAME}</strong> (MİM) platformasıdır.
             Müəllimlər üçün təlimlər, seminarlar, sınaqlar və resurs bankı bir yerdədir:
             müəllim öyrəndiyini materiala, materialı isə gəlirə çevirir.
           </p>
@@ -34,14 +45,14 @@ export default function AboutPage() {
         </h2>
         <ol className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {aboutSteps.map((step) => (
-            <li key={step.number} className="card flex flex-col">
-              <span className="font-heading text-2xl font-bold text-brand-blue">
+            <li key={step.number} className="card flex gap-4 !border-brand-goldBorder">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-blue font-heading text-lg font-bold text-brand-goldLight">
                 {step.number}
               </span>
-              <h3 className="mt-3 font-heading text-lg font-semibold text-brand-navy">
-                {step.title}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-brand-muted">{step.text}</p>
+              <div>
+                <h3 className="font-heading text-lg font-semibold text-brand-navy">{step.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-brand-muted">{step.text}</p>
+              </div>
             </li>
           ))}
         </ol>
