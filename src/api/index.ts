@@ -2,6 +2,7 @@ export * from './client';
 export { authApi } from './auth';
 export { resourcesApi } from './resources';
 export { trainingsApi } from './trainings';
+export { booksApi } from './books';
 export { cartApi } from './cart';
 export { foldersApi } from './folders';
 export { ordersApi } from './orders';

@@ -72,6 +72,11 @@ export default function PrivacyPage() {
               məhsulu səbətinə əlavə edənlərin də adını və nömrəsini görür.
             </li>
             <li>
+              <strong>Çatdırılma ünvanı:</strong> çap kitabı alanda ad və soyad, əlaqə nömrəsi, bölgə, ünvan və poçt
+              indeksi istənilir. Bunlar yalnız kitabı poçtla göndərmək üçün istifadə olunur: administrator görür və
+              göndərişi çatdıran poçta təqdim edilir.
+            </li>
+            <li>
               <strong>Gmail hesabı:</strong> müəllim qovluğu alanda yazılır və yalnız Google Drive
               qovluğuna giriş vermək üçün istifadə olunur.
             </li>
@@ -138,6 +143,9 @@ export default function PrivacyPage() {
               <strong>ABB və AzeriCard:</strong> kartla ödənişin emalı və 3-D Secure təsdiqi
               üçün. Onlara sifariş nömrəsi, məbləğ və e-poçtunuz ötürülür; kart məlumatlarını siz
               birbaşa onların səhifəsində daxil edirsiniz.
+            </li>
+            <li>
+              <strong>Poçt:</strong> çap kitabı sifarişində alıcının adı, nömrəsi və ünvanı.
             </li>
             <li>
               <strong>Süni intellekt xidməti:</strong> KSQ cavab kartı şəkli cavabların oxunması,

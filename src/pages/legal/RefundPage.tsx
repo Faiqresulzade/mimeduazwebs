@@ -4,7 +4,7 @@ import { RefundContactNote } from '../../components/legal/RefundContactNote';
 import { RESPONSE_DAYS, SUPPORT_EMAIL, TERMS_UPDATED_AT } from '../../data/legal';
 
 /**
- * Geri qaytarma siyasəti. Qərar: rəqəmsal məhsul yalnız xəta hallarında qaytarılır
+ * Geri qaytarma siyasəti. Çap kitabı ayrıca bənddədir. Qərar: rəqəmsal məhsul yalnız xəta hallarında qaytarılır
  * (texniki xəta, ikiqat ödəniş, təsvirə uyğunsuzluq). Kart sistemləri bunun açıq yazılmasını tələb edir.
  */
 export default function RefundPage() {
@@ -14,9 +14,8 @@ export default function RefundPage() {
       updatedAt={TERMS_UPDATED_AT}
       intro={
         <p>
-          Platformada satılan bütün məhsullar rəqəmsaldır və ödəniş təsdiqləndikdən dərhal sonra
-          istifadəyə verilir. Ona görə alınmış məhsulun dəyəri, aşağıda göstərilən hallar istisna
-          olmaqla, geri qaytarılmır.
+          Rəqəmsal məhsullar ödəniş təsdiqləndikdən dərhal sonra istifadəyə verilir. Ona görə onların dəyəri,
+          aşağıda göstərilən hallar istisna olmaqla, geri qaytarılmır. Çap kitablarının qaydası 5-ci bənddədir.
         </p>
       }
     >
@@ -77,6 +76,18 @@ export default function RefundPage() {
           Pul qaytarıldıqda alınmış məhsula giriş bağlanır. Müəllimin həmin satışdan payı onun
           balansından çıxılır.
         </p>
+      </LegalSection>
+
+      <LegalSection title="5. Çap kitabları">
+        <ul className="list-disc space-y-2 pl-5">
+          <li>Kitab hələ poçta verilməyibsə, sifarişi ləğv edə bilərsiniz: məbləğ çatdırılma haqqı ilə birgə tam qaytarılır.</li>
+          <li>
+            Kitab zədəli, çap qüsurlu və ya sifariş etdiyinizdən fərqli gəlibsə, şəklini göndərin: kitabı öz hesabımıza
+            dəyişirik və ya pulu çatdırılma haqqı ilə birgə qaytarırıq.
+          </li>
+          <li>Göndəriş poçtda itibsə, kitabı yenidən göndəririk və ya pulu tam qaytarırıq.</li>
+          <li>Digər hallarda qaytarma və dəyişdirmə istehlakçı hüquqları haqqında qanunvericiliyə uyğun aparılır.</li>
+        </ul>
       </LegalSection>
     </LegalPage>
   );

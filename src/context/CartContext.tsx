@@ -16,9 +16,12 @@ export interface CartContextValue {
   items: Cart['items'];
   count: number;
   total: number;
+  /** Kitabların poçt haqqı (total-a daxildir). */
+  deliveryTotal: number;
   loading: boolean;
   refresh: () => Promise<void>;
   addItem: (itemType: ItemType, itemId: string) => Promise<void>;
+  setQuantity: (cartItemId: string, quantity: number) => Promise<void>;
   removeItem: (cartItemId: string) => Promise<void>;
   /** Pulsuz səbət dərhal tamamlanır; ödənişlidə bank formu qaytarılır, səbət ödənişdən sonra boşalır. */
   checkout: (request: CheckoutRequest) => Promise<CheckoutResponse>;
@@ -58,6 +61,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setCart(await cartApi.addItem(itemType, itemId));
   }, []);
 
+  const setQuantity = useCallback(async (cartItemId: string, quantity: number) => {
+    setCart(await cartApi.setQuantity(cartItemId, quantity));
+  }, []);
+
   const removeItem = useCallback(async (cartItemId: string) => {
     setCart(await cartApi.removeItem(cartItemId));
   }, []);
@@ -76,13 +83,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
       items: cart?.items ?? [],
       count: cart?.items.length ?? 0,
       total: cart?.total ?? 0,
+      deliveryTotal: cart?.deliveryTotal ?? 0,
       loading,
       refresh,
       addItem,
+      setQuantity,
       removeItem,
       checkout,
     }),
-    [cart, loading, refresh, addItem, removeItem, checkout],
+    [cart, loading, refresh, addItem, setQuantity, removeItem, checkout],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

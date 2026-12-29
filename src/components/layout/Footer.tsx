@@ -78,6 +78,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link to="/kitablar" className="text-brand-slate hover:text-brand-blue">
+                  Kitablar
+                </Link>
+              </li>
+              <li>
                 <Link to="/panel/ksq-yoxlama" className="text-brand-slate hover:text-brand-blue">
                   Test yoxlama
                 </Link>

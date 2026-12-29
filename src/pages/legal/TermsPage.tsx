@@ -47,6 +47,9 @@ export default function TermsPage() {
             üçündür; saxta sənəd aşkar olunsa, giriş bağlanır.
           </li>
           <li>
+            <strong>Çap kitabları:</strong> poçtla göndərilən dərs vəsaitləri.
+          </li>
+          <li>
             <strong>Sınaqlar:</strong> vaxt limitli onlayn imtahanlar və nəticə hesabatı.
           </li>
           <li>
@@ -84,7 +87,8 @@ export default function TermsPage() {
         <ul className="list-disc space-y-2 pl-5">
           <li>Bütün qiymətlər Azərbaycan manatı (AZN) ilə göstərilir.</li>
           <li>
-            Səbətdə göstərilən məbləğ yekun məbləğdir — ödəniş zamanı əlavə xidmət haqqı tutulmur.
+            Səbətdə göstərilən məbləğ yekun məbləğdir — ödəniş zamanı əlavə xidmət haqqı tutulmur. Çap kitabında
+            poçtla çatdırılma haqqı səbətdə ayrıca sətirdə göstərilir və yekun məbləğə daxildir.
           </li>
           <li>
             Ödəniş yalnız Azərbaycan banklarının buraxdığı bank kartı (Visa, Mastercard) ilə — xarici
@@ -122,13 +126,13 @@ export default function TermsPage() {
             Xidmətin təqdim edilməsi
           </Link>{' '}
           səhifəsində təsvir olunub. Rəqəmsal məhsullara giriş ödəniş təsdiqləndikdən dərhal sonra
-          açılır.
+          açılır, çap kitabları poçtla göndərilir.
         </p>
       </LegalSection>
 
       <LegalSection title="7. Geri qaytarma">
         <p>
-          Rəqəmsal məhsulların geri qaytarılması qaydaları{' '}
+          Rəqəmsal məhsulların və çap kitablarının geri qaytarılması qaydaları{' '}
           <Link to="/geri-qaytarma" className={link}>
             Geri qaytarma siyasəti
           </Link>{' '}

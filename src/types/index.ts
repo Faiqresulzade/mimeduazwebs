@@ -15,7 +15,7 @@ export type FileResourceType = 'WorkSheet' | 'Presentation' | 'Test' | 'MethodGu
 export type LinkResourceType = 'Video' | 'ExternalLink';
 export type ResourceStatus = 'Pending' | 'Approved' | 'Rejected';
 export type TrainingFormat = 'Live' | 'Online' | 'Video' | 'Hybrid';
-export type ItemType = 'Resource' | 'Training' | 'Exam' | 'Folder';
+export type ItemType = 'Resource' | 'Training' | 'Exam' | 'Folder' | 'Book';
 export type UserRole = 'Student' | 'Teacher' | 'Admin';
 export type AccountType = 'Student' | 'Teacher';
 export type EnrollmentStatus = 'InProgress' | 'Completed';
@@ -494,19 +494,63 @@ export interface TraceResult {
 
 /* ---------- Cart & orders ---------- */
 
+/* ---------- Kitablar ---------- */
+
+export interface SaveBookRequest {
+  title: string;
+  subject: string;
+  description: string;
+  contents: string[];
+  price: number;
+  /** Kitab tək göndəriləndə poçt haqqı. */
+  deliveryFee: number;
+  /** Eyni bağlamada başqa kitabla gedəndə əlavə olunan haqq. */
+  extraDeliveryFee: number;
+  isPublished: boolean;
+}
+
+export interface Book extends SaveBookRequest {
+  id: string;
+  coverUrl: string | null;
+}
+
+export interface Shipping {
+  name: string;
+  phone: string;
+  region: string;
+  address: string;
+  postalCode: string;
+}
+
+export interface BookOrder {
+  id: string;
+  code: string;
+  paidAt: string | null;
+  books: OrderItem[];
+  deliveryAmount: number;
+  shipping: Omit<Shipping, 'postalCode'> & { postalCode: string | null };
+  shippedAt: string | null;
+  trackingCode: string | null;
+}
+
 export interface CartItem {
   id: string;
   itemType: ItemType;
   itemId: string;
   name: string;
+  /** Sətrin cəmi (say nəzərə alınmaqla). */
   price: number;
   addedAt: string;
+  /** Yalnız kitabda 1-dən çox ola bilər. */
+  quantity?: number;
 }
 
 export interface Cart {
   id: string;
   items: CartItem[];
+  /** Çatdırılma daxil. */
   total: number;
+  deliveryTotal?: number;
 }
 
 export interface OrderItem {
@@ -536,6 +580,11 @@ export interface Order {
   paymentResult: string | null;
   /** Bankdan keçməyən sınaq sifarişi — admin silə bilər. */
   isDemo?: boolean;
+  /** Kitabların poçt haqqı (totalAmount-a daxildir). */
+  deliveryAmount?: number;
+  shipping?: BookOrder['shipping'] | null;
+  shippedAt?: string | null;
+  trackingCode?: string | null;
 }
 
 export interface CheckoutRequest {
@@ -543,6 +592,8 @@ export interface CheckoutRequest {
   acceptTerms: boolean;
   /** 3-D Secure 2 üçün brauzer məlumatı (Base64 JSON). */
   clientInfo?: string;
+  /** Səbətdə kitab varsa məcburidir. */
+  shipping?: Shipping;
 }
 
 /** Bank səhifəsinə avtomatik POST ediləcək form. */

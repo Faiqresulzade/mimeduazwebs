@@ -77,8 +77,9 @@ export default function PaymentResultPage() {
     return (
       <Result title="Ödəniş təsdiqləndi" tone="success">
         <p>
-          Sifariş <strong>{order.code}</strong> ödənildi. Qəbz e-poçtunuza göndərildi, alınan
-          məhsullar hesabınızda açıqdır.
+          Sifariş <strong>{order.code}</strong> ödənildi. Qəbz e-poçtunuza göndərildi.
+          {order.items.some((item) => item.itemType !== 'Book') && ' Alınan məhsullar hesabınızda açıqdır.'}
+          {order.shipping && ' Kitab poçta veriləndə bildiriş alacaqsınız.'}
         </p>
         <Receipt order={order} />
         <div className="mt-5 flex flex-wrap gap-2">

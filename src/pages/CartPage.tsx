@@ -7,6 +7,7 @@ import { useCart } from '../hooks/useCart';
 import { useToast } from '../hooks/useToast';
 import { apiErrorMessage } from '../hooks/useApiError';
 import { CartItemRow } from '../components/cart/CartItemRow';
+import { ShippingForm } from '../components/cart/ShippingForm';
 import { CardBrands } from '../components/legal/CardBrands';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -16,22 +17,41 @@ import { Spinner } from '../components/ui/Spinner';
 import { formatPrice } from '../lib/format';
 import { buildClientInfo, submitPaymentForm } from '../lib/payment';
 import { CARD_ACCEPTANCE_NOTE, MERCHANT_NAME } from '../data/legal';
-import type { PaymentConfig } from '../types';
+import type { PaymentConfig, Shipping } from '../types';
 
 const link = 'text-brand-blue underline';
+
+const SHIPPING_KEY = 'mimedu.cart.shipping';
+
+/** Yazılan ünvan bankdan geri qayıdanda itməsin; brauzer vərəqi bağlananda silinir. */
+function readShipping(): Partial<Shipping> {
+  try {
+    return JSON.parse(sessionStorage.getItem(SHIPPING_KEY) ?? '{}') as Partial<Shipping>;
+  } catch {
+    return {};
+  }
+}
 
 /**
  * Səbət və ödənişə keçid. Kart məlumatı bu səhifədə daxil EDİLMİR — "Kartla ödə" istifadəçini
  * AzeriCard-ın təhlükəsiz səhifəsinə yönləndirir. Pulsuz səbət dərhal tamamlanır.
  */
 export default function CartPage() {
-  const { items, total, loading, removeItem, checkout } = useCart();
+  const { items, total, deliveryTotal, loading, setQuantity, removeItem, checkout } = useCart();
   const { user, isPupil } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
 
   const [config, setConfig] = useState<PaymentConfig | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const [shipping, setShipping] = useState<Shipping>(() => ({
+    name: user?.fullName ?? '',
+    phone: user?.phoneNumber ?? '',
+    region: '',
+    address: '',
+    postalCode: '',
+    ...readShipping(),
+  }));
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [acceptDigital, setAcceptDigital] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -52,7 +72,32 @@ export default function CartPage() {
   const paymentsEnabled = config?.enabled ?? false;
   // Nömrə qaydasından əvvəl səbətə atılan təlimlər üçün.
   const needsPhone = !user?.phoneNumber && items.some((item) => needsPhoneFor(item.itemType));
-  const canSubmit = !needsPhone && (isFree || (paymentsEnabled && acceptTerms && acceptDigital));
+  const hasBooks = items.some((item) => item.itemType === 'Book');
+  const hasDigital = items.some((item) => item.itemType !== 'Book');
+  const accepted = acceptTerms && (acceptDigital || !hasDigital);
+  const shippingReady =
+    !hasBooks || [shipping.name, shipping.phone, shipping.region, shipping.address].every((text) => text.trim());
+  const canSubmit = !needsPhone && shippingReady && (isFree || (paymentsEnabled && accepted));
+
+  function changeShipping(next: Shipping) {
+    setShipping(next);
+    try {
+      sessionStorage.setItem(SHIPPING_KEY, JSON.stringify(next));
+    } catch {
+      // Yaddaş bağlıdırsa ünvan yalnız bu səhifədə qalır.
+    }
+  }
+
+  async function handleQuantity(cartItemId: string, quantity: number) {
+    setRemovingId(cartItemId);
+    try {
+      await setQuantity(cartItemId, quantity);
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Say dəyişmədi.'));
+    } finally {
+      setRemovingId(null);
+    }
+  }
 
   async function handleRemove(cartItemId: string) {
     setRemovingId(cartItemId);
@@ -71,8 +116,9 @@ export default function CartPage() {
     setSubmitting(true);
     try {
       const result = await checkout({
-        acceptTerms: isFree || (acceptTerms && acceptDigital),
+        acceptTerms: isFree || accepted,
         clientInfo: isFree ? undefined : buildClientInfo(),
+        shipping: hasBooks ? shipping : undefined,
       });
 
       if (result.payment) {
@@ -129,6 +175,7 @@ export default function CartPage() {
         </div>
       ) : (
         <div className="grid gap-4 lg:mt-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
+          <div className="space-y-4 lg:space-y-6">
           <ul className="card !p-0">
             {items.map((item) => (
               <CartItemRow
@@ -136,9 +183,12 @@ export default function CartPage() {
                 item={item}
                 removing={removingId === item.id}
                 onRemove={() => handleRemove(item.id)}
+                onQuantity={(quantity) => handleQuantity(item.id, quantity)}
               />
             ))}
           </ul>
+          {hasBooks && <ShippingForm value={shipping} onChange={changeShipping} />}
+          </div>
 
           <div className="card space-y-4 lg:sticky lg:top-24">
             <h2 className="font-heading text-lg font-bold text-brand-navy">Sifarişin xülasəsi</h2>
@@ -146,10 +196,19 @@ export default function CartPage() {
             <ul className="space-y-1.5 text-sm">
               {items.map((item) => (
                 <li key={item.id} className="flex justify-between gap-3">
-                  <span className="min-w-0 truncate text-brand-slate">{item.name}</span>
+                  <span className="min-w-0 truncate text-brand-slate">
+                    {item.name}
+                    {(item.quantity ?? 1) > 1 && ` × ${item.quantity}`}
+                  </span>
                   <span className="shrink-0 font-semibold">{formatPrice(item.price)}</span>
                 </li>
               ))}
+              {hasBooks && (
+                <li className="flex justify-between gap-3">
+                  <span className="text-brand-slate">Çatdırılma haqqı (poçt)</span>
+                  <span className="shrink-0 font-semibold">{formatPrice(deliveryTotal)}</span>
+                </li>
+              )}
             </ul>
 
             <div className="flex items-center justify-between border-t border-brand-borderLight pt-3">
@@ -181,7 +240,7 @@ export default function CartPage() {
                     ilə tanış oldum və razıyam.
                   </span>
                 </label>
-                <label className="flex items-start gap-2.5 text-[13px] leading-snug text-brand-ink">
+                {hasDigital && <label className="flex items-start gap-2.5 text-[13px] leading-snug text-brand-ink">
                   <input
                     type="checkbox"
                     className="mt-0.5 h-4 w-4 shrink-0 accent-brand-blue"
@@ -192,7 +251,7 @@ export default function CartPage() {
                     Rəqəmsal məhsula girişin ödənişdən dərhal sonra açılacağını və endirildikdən və
                     ya istifadəyə başlandıqdan sonra pulun qaytarılmadığını başa düşürəm.
                   </span>
-                </label>
+                </label>}
               </>
             )}
 
@@ -200,6 +259,10 @@ export default function CartPage() {
               <div className="rounded-xl bg-brand-chipBg p-4">
                 <PhoneForm submitLabel="Nömrəni saxla" onSaved={() => toast('Nömrəniz saxlanıldı.')} />
               </div>
+            )}
+
+            {!shippingReady && paymentsEnabled && (
+              <p className="text-[13px] text-brand-muted">Ödəniş üçün çatdırılma ünvanını tam yazın.</p>
             )}
 
             <ErrorNote message={error} />

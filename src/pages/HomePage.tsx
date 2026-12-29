@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { blogApi, statsApi, trainingsApi } from '../api';
 import { Hero } from '../components/home/Hero';
 import { FoldersSection } from '../components/home/FoldersSection';
+import { BooksSection } from '../components/home/BooksSection';
 import { NewsSection } from '../components/home/NewsSection';
 import { isNews } from '../lib/news';
 import { SectionCards } from '../components/home/SectionCards';
@@ -85,6 +86,7 @@ function TeacherHome() {
     <>
       <Hero stats={stats} latest={latest} />
       <FoldersSection />
+      <BooksSection />
       <NewsSection posts={posts.filter(isNews)} />
       <SectionCards />
       <Testimonials />

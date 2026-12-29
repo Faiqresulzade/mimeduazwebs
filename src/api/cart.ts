@@ -12,6 +12,12 @@ export const cartApi = {
     return data;
   },
 
+  /** Kitabın sayı (1–20). */
+  async setQuantity(cartItemId: string, quantity: number) {
+    const { data } = await api.put<Cart>(`/cart/items/${cartItemId}`, { quantity });
+    return data;
+  },
+
   async removeItem(cartItemId: string) {
     const { data } = await api.delete<Cart>(`/cart/items/${cartItemId}`);
     return data;

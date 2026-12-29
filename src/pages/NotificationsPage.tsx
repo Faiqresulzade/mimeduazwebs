@@ -17,6 +17,7 @@ const ICONS: Record<string, IconName> = {
   verification: 'shield-check-outline',
   'verification-request': 'shield-check-outline',
   payout: 'cash-multiple',
+  book: 'bookshelf',
   message: 'comment-question-outline',
   admin: 'clipboard-text-outline',
 };

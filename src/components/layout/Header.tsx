@@ -7,15 +7,16 @@ import { NotificationBell } from './NotificationBell';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
 
+/** «Haqqımızda» menyuya sığmır — footer-dədir. */
 const navItems = [
   { to: '/telimler', label: 'Təlimlər' },
   { to: '/qovluqlar', label: 'Qovluqlar' },
+  { to: '/kitablar', label: 'Kitablar' },
   { to: '/panel/ksq-yoxlama', label: 'Test yoxlama' },
   { to: '/resurslar', label: 'Resurs Bankı' },
   { to: '/sinaqlar', label: 'Sınaqlar' },
-  { to: '/promptlar', label: 'Prompt Kitabxanası' },
+  { to: '/promptlar', label: 'Promptlar' },
   { to: '/xeberler', label: 'Xəbərlər' },
-  { to: '/haqqimizda', label: 'Haqqımızda' },
 ];
 
 /** Şagird hesabında yalnız ona açıq bölmələr. */

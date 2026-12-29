@@ -144,6 +144,7 @@ function AdminPanelMenu() {
           },
           { key: 'trainings', label: 'Təlimlər', icon: 'school-outline', to: '/admin/telimler' },
           { key: 'folders', label: 'Müəllim qovluqları', icon: 'folder-outline', to: '/admin/qovluqlar' },
+          { key: 'books', label: 'Kitablar', icon: 'bookshelf', hint: 'Kitablar və poçt sifarişləri', to: '/admin/kitablar' },
           { key: 'news', label: 'Xəbərlər', icon: 'newspaper', hint: 'Elan və rəsmi linkləri paylaş', to: '/admin/xeberler' },
           {
             key: 'users',

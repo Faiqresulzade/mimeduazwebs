@@ -21,6 +21,12 @@ const roleLabels: Record<UserRole, { label: string; tone: 'neutral' | 'info' | '
 
 const general: MenuItem[] = [
   {
+    key: 'books',
+    label: 'Kitablar',
+    icon: 'bookshelf',
+    to: '/kitablar',
+  },
+  {
     key: 'exams',
     label: 'Sınaqlar',
     icon: 'clipboard-text-outline',
@@ -189,7 +195,7 @@ export default function ProfilePage() {
             <MenuList
               title="Ümumi"
               items={
-                isPupil ? general.filter((item) => item.key !== 'ksq' && item.key !== 'prompts') : general
+                isPupil ? general.filter((item) => !['books', 'ksq', 'prompts'].includes(item.key)) : general
               }
             />
             <MenuList title="Hüquqi" items={legal} />

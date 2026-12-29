@@ -93,6 +93,26 @@ export default function OrdersPage() {
                   ))}
                 </ul>
 
+                {order.shipping && (
+                  <div className="border-t border-brand-borderLight pt-3 text-sm">
+                    <p className="flex justify-between gap-3 text-brand-ink">
+                      Çatdırılma haqqı (poçt)
+                      <span className="font-medium text-brand-slate">{formatPrice(order.deliveryAmount ?? 0)}</span>
+                    </p>
+                    <p className="mt-2 text-[13px] text-brand-muted">
+                      {order.shipping.name}, {order.shipping.region}
+                      {order.shipping.postalCode ? `, ${order.shipping.postalCode}` : ''}, {order.shipping.address}
+                    </p>
+                    {order.status === 'Paid' && (
+                      <p className="mt-1 text-[13px] font-semibold text-brand-navy">
+                        {order.shippedAt
+                          ? `Poçta verilib: ${formatDateTime(order.shippedAt)}${order.trackingCode ? ` · izləmə kodu ${order.trackingCode}` : ''}`
+                          : 'Göndərilməyə hazırlanır'}
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 {order.status === 'Paid' && order.totalAmount > 0 && (
                   <dl className="mt-3 grid grid-cols-[110px_minmax(0,1fr)] gap-y-1 rounded-xl bg-brand-chipBg p-3 text-[12px] text-brand-slate">
                     {order.paidAt && (

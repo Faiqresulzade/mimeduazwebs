@@ -4,7 +4,7 @@ import { RESPONSE_DAYS, SUPPORT_EMAIL, TERMS_UPDATED_AT } from '../../data/legal
 
 const link = 'text-brand-blue underline';
 
-/** Xidmətin təqdim edilməsi: fiziki çatdırılma yoxdur — müştəri aldığını nə vaxt və necə alır. */
+/** Xidmətin təqdim edilməsi: rəqəmsal məhsullar və poçtla göndərilən kitablar — müştəri aldığını nə vaxt və necə alır. */
 export default function DeliveryPage() {
   return (
     <LegalPage
@@ -12,11 +12,27 @@ export default function DeliveryPage() {
       updatedAt={TERMS_UPDATED_AT}
       intro={
         <p>
-          Platformada fiziki məhsul satılmır və çatdırılma yoxdur. Bütün məhsullar onlayn təqdim
-          olunur və bank ödənişi təsdiqləndikdən dərhal sonra hesabınızda açılır.
+          Rəqəmsal məhsullar onlayn təqdim olunur və bank ödənişi təsdiqləndikdən dərhal sonra hesabınızda
+          açılır. Çap kitabları poçtla göndərilir.
         </p>
       }
     >
+      <LegalSection title="Çap kitabları">
+        <p>
+          Kitab Azərbaycan daxilində, səbətdə yazdığınız ünvana poçtla göndərilir. Çatdırılma haqqı kitabın
+          səhifəsində göstərilir; bir neçə kitab birgə alınanda ümumi haqq ödənişdən əvvəl səbətdə hesablanır.
+        </p>
+        <p>
+          Kitab poçta veriləndə saytda və e-poçtla bildiriş göndərilir. Göndərişin yolda olma müddəti poçtdan və
+          bölgədən asılıdır. Sifarişin vəziyyəti{' '}
+          <Link to="/sifarisler" className={link}>
+            Sifarişlərim
+          </Link>{' '}
+          bölməsində görünür. Ünvanın və əlaqə nömrəsinin düzgün yazılması alıcının məsuliyyətidir; səhv
+          yazmısınızsa, kitab göndərilməmiş {SUPPORT_EMAIL} ünvanına yazın.
+        </p>
+      </LegalSection>
+
       <LegalSection title="Rəqəmsal resurslar">
         <p>
           İş vərəqi, test, təqdimat və digər fayllar ödənişdən dərhal sonra{' '}

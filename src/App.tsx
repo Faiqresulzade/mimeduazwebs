@@ -12,6 +12,8 @@ const TrainingDetailPage = lazy(() => import('./pages/TrainingDetailPage'));
 const TrainingLessonsPage = lazy(() => import('./pages/TrainingLessonsPage'));
 const FoldersPage = lazy(() => import('./pages/FoldersPage'));
 const FolderDetailPage = lazy(() => import('./pages/FolderDetailPage'));
+const BooksPage = lazy(() => import('./pages/BooksPage'));
+const BookDetailPage = lazy(() => import('./pages/BookDetailPage'));
 const ExamsPage = lazy(() => import('./pages/ExamsPage'));
 const ExamDetailPage = lazy(() => import('./pages/ExamDetailPage'));
 const ExamRunPage = lazy(() => import('./pages/ExamRunPage'));
@@ -52,6 +54,7 @@ const EarningsTab = lazy(() => import('./components/workspace/teacher/EarningsTa
 const ExamBuilderTab = lazy(() => import('./components/workspace/teacher/ExamBuilderTab'));
 const MyFoldersTab = lazy(() => import('./components/workspace/teacher/MyFoldersTab'));
 const FoldersTab = lazy(() => import('./components/workspace/admin/FoldersTab'));
+const BooksTab = lazy(() => import('./components/workspace/admin/BooksTab'));
 const PurchasedTab = lazy(() => import('./components/workspace/teacher/PurchasedTab'));
 const KsqTab = lazy(() => import('./components/workspace/teacher/KsqTab'));
 
@@ -94,6 +97,8 @@ export default function App() {
             <Route path="telimler/:id" element={<TrainingDetailPage />} />
             <Route path="qovluqlar" element={<FoldersPage />} />
             <Route path="qovluqlar/:id" element={<FolderDetailPage />} />
+            <Route path="kitablar" element={<BooksPage />} />
+            <Route path="kitablar/:id" element={<BookDetailPage />} />
           </Route>
           <Route path="sinaqlar" element={<ExamsPage />} />
           <Route path="sinaqlar/:id" element={<ExamDetailPage />} />
@@ -185,6 +190,7 @@ export default function App() {
             <Route path="sinaqlar" element={<AdminExamsTab />} />
             <Route path="telimler" element={<AdminTrainingsTab />} />
             <Route path="qovluqlar" element={<FoldersTab />} />
+            <Route path="kitablar" element={<BooksTab />} />
             <Route path="muellim-tesdiqi" element={<VerificationsTab />} />
             <Route path="istifadeciler" element={<UsersTab />} />
             <Route path="satis" element={<SalesTab />} />
