@@ -14,6 +14,14 @@ import { useCart } from '../hooks/useCart';
 import { formatPrice } from '../lib/format';
 import type { Book } from '../types';
 
+const MARKER = /^\s*[-–—•▪*~]+\s*/;
+
+/** Admin sətirləri «-» və ya «▪» ilə yazıbsa, işarə atılır; işarəsiz sətir başlıq kimi görünür. */
+function contentLines(lines: string[]) {
+  const marked = lines.some((line) => MARKER.test(line));
+  return lines.map((line) => ({ text: line.replace(MARKER, ''), plain: marked && !MARKER.test(line) }));
+}
+
 export default function BookDetailPage() {
   const { id = '' } = useParams();
   const [book, setBook] = useState<Book | null>(null);
@@ -80,12 +88,18 @@ export default function BookDetailPage() {
             <div className="card">
               <h2 className="font-heading text-lg font-bold text-brand-navy">Kitabda nə var</h2>
               <ul className="mt-3 space-y-2.5 text-sm text-brand-ink">
-                {book.contents.map((line, index) => (
-                  <li key={index} className="flex gap-2.5">
-                    <Icon name="check-decagram" size={20} className="shrink-0 text-brand-blue" />
-                    <span className="min-w-0">{line}</span>
-                  </li>
-                ))}
+                {contentLines(book.contents).map((line, index) =>
+                  line.plain ? (
+                    <li key={index} className="pt-1 font-semibold text-brand-navy">
+                      {line.text}
+                    </li>
+                  ) : (
+                    <li key={index} className="flex gap-2.5">
+                      <Icon name="check-decagram" size={20} className="shrink-0 text-brand-blue" />
+                      <span className="min-w-0">{line.text}</span>
+                    </li>
+                  ),
+                )}
               </ul>
             </div>
           )}

@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { booksApi } from '../../api';
 import type { Book } from '../../types';
-import { BookCard } from '../books/BookCard';
+import { formatPrice } from '../../lib/format';
+import { BookCover } from '../books/BookCover';
 import { buttonClasses } from '../ui/buttonStyles';
+import { PosterCarousel, type PosterSlide } from './PosterCarousel';
 
 const CACHE_KEY = 'mimedu.home.books';
 
@@ -16,7 +18,17 @@ function readCached(): Book[] {
   }
 }
 
-/** Ana səhifədə çap kitabları. Saytda kitab yoxdursa, görünmür. */
+const bookSlide = (book: Book): PosterSlide => ({
+  id: book.id,
+  to: `/kitablar/${book.id}`,
+  name: book.title,
+  poster: <BookCover book={book} />,
+  meta: `${book.subject} · ${book.deliveryFee > 0 ? `çatdırılma ${formatPrice(book.deliveryFee)}` : 'çatdırılma pulsuz'}`,
+  price: book.price,
+  cta: 'Bax',
+});
+
+/** Ana səhifədə, özü sürüşən çap kitabları. Saytda kitab yoxdursa, görünmür. */
 export function BooksSection() {
   const [books, setBooks] = useState<Book[]>(readCached);
 
@@ -42,23 +54,17 @@ export function BooksSection() {
   if (books.length === 0) return null;
 
   return (
-    <section className="shell py-6 lg:pb-4 lg:pt-16">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h2 className="font-heading text-[22px] font-bold text-brand-navy lg:text-3xl">Kitablarımız</h2>
-          <p className="mt-2 max-w-xl text-[15px] leading-[22px] text-brand-ink lg:text-base lg:leading-relaxed">
-            Yeni dərsliklər əsasında hazırlanan çap vəsaitləri. İstənilən bölgəyə poçtla göndəririk.
-          </p>
-        </div>
-        <Link to="/kitablar" className={buttonClasses('primary', 'md')}>
+    <section className="shell grid gap-5 py-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] lg:items-center lg:gap-10 lg:pb-4 lg:pt-16">
+      <div>
+        <h2 className="font-heading text-[22px] font-bold text-brand-navy lg:text-3xl">Kitablarımız</h2>
+        <p className="mt-2 max-w-xl text-[15px] leading-[22px] text-brand-ink lg:mt-4 lg:text-base lg:leading-relaxed">
+          Yeni dərsliklər əsasında hazırlanan çap vəsaitləri. İstənilən bölgəyə poçtla göndəririk.
+        </p>
+        <Link to="/kitablar" className={buttonClasses('primary', 'md', false, 'mt-7 hidden lg:inline-flex')}>
           Bütün kitablar
         </Link>
       </div>
-      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:mt-8 lg:grid-cols-4 lg:gap-5">
-        {books.slice(0, 4).map((book) => (
-          <BookCard key={book.id} book={book} />
-        ))}
-      </div>
+      <PosterCarousel label="Kitablar" items={books.map(bookSlide)} />
     </section>
   );
 }
