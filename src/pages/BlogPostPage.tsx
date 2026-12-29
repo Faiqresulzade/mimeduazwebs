@@ -8,7 +8,8 @@ import { StatusBadge } from '../components/ui/Badge';
 import { ShareButton } from '../components/news/ShareButton';
 import { buttonClasses } from '../components/ui/buttonStyles';
 import { Icon } from '../components/ui/Icon';
-import { isNews, parseLine } from '../lib/news';
+import { isNews, parseLine, splitPoster } from '../lib/news';
+import { fileUrl } from '../api/client';
 import { formatDate } from '../lib/format';
 import type { BlogPostDetail } from '../types';
 
@@ -45,6 +46,7 @@ export default function BlogPostPage() {
   }
 
   const news = isNews(post);
+  const { poster, lines } = splitPoster(post.body);
   return (
     <article className="page">
       <Link to={news ? '/xeberler' : '/#blog'} className="text-sm font-semibold text-brand-blue">
@@ -63,8 +65,16 @@ export default function BlogPostPage() {
         <p className="mt-4 text-base leading-relaxed text-brand-slate">{post.excerpt}</p>
       </header>
 
+      {poster && (
+        <img
+          src={fileUrl(poster)}
+          alt={`${post.title} — poster`}
+          className="mt-6 block h-auto w-full max-w-[460px] rounded-2xl border border-brand-goldBorder"
+        />
+      )}
+
       <div className="mt-8 max-w-3xl space-y-5">
-        {post.body.map((line, index) => {
+        {lines.map((line, index) => {
           const block = parseLine(line);
           return 'url' in block ? (
             <a
