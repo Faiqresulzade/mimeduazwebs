@@ -1,3 +1,10 @@
+const waveColors =
+  'radial-gradient(90% 120% at 78% 8%, rgba(30,146,172,.7) 0%, rgba(30,146,172,0) 62%), linear-gradient(115deg, #08657a 0%, #0b6b86 50%, #11557f 100%)';
+
+/** Rəngin içindəki yumşaq dalğalar: açıq firuzəyi, mavi və tünd zolaqlar blokun ölçüsünə uzanır. */
+const waveSvg = `<svg xmlns='http://www.w3.org/2000/svg' width='100%' height='100%' viewBox='0 0 400 200' preserveAspectRatio='none'><defs><linearGradient id='a'><stop stop-color='#3cc0c4' stop-opacity='.05'/><stop offset='.55' stop-color='#3cc0c4' stop-opacity='.3'/><stop offset='1' stop-color='#3cc0c4' stop-opacity='.04'/></linearGradient><linearGradient id='b'><stop stop-color='#4aa9d8' stop-opacity='.26'/><stop offset='1' stop-color='#4aa9d8' stop-opacity='.03'/></linearGradient></defs><path fill='url(#a)' d='M0 96C80 50 150 62 230 98S350 128 400 74V112C340 164 280 146 215 124S80 92 0 142Z'/><path fill='url(#b)' d='M0 150C70 112 140 122 215 152S340 184 400 142V168C340 204 270 192 205 174S70 152 0 184Z'/><path fill='#053f5c' fill-opacity='.2' d='M0 184C90 148 180 168 250 184S350 200 400 176V200H0Z'/></svg>`;
+const waveLines = `url("data:image/svg+xml,${encodeURIComponent(waveSvg).replace(/'/g, '%27')}")`;
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
@@ -46,9 +53,9 @@ export default {
         pill: '999px',
       },
       backgroundImage: {
-        /* Posterdəki dalğanın tonları: tünd firuzəyi → maviyə çalan işıqlı hissə → loqonun göyü */
-        'brand-wave':
-          'radial-gradient(90% 120% at 78% 8%, rgba(38,140,178,.75) 0%, rgba(38,140,178,0) 62%), linear-gradient(115deg, #0a5c78 0%, #0c6687 45%, #124f82 100%)',
+        /* Posterdəki dalğanın tonları: firuzəyi → maviyə çalan işıq → loqonun göyü */
+        'brand-tile': waveColors,
+        'brand-wave': `${waveLines}, ${waveColors}`,
       },
       keyframes: {
         marquee: { to: { transform: 'translateX(-50%)' } },

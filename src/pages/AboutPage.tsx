@@ -39,7 +39,7 @@ export default function AboutPage() {
         <ol className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {aboutSteps.map((step) => (
             <li key={step.number} className="card flex gap-4 !border-brand-goldBorder">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-wave font-heading text-lg font-bold text-brand-goldLight">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-tile font-heading text-lg font-bold text-brand-goldLight">
                 {step.number}
               </span>
               <div>

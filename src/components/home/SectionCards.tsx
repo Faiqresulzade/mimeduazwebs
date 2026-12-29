@@ -64,7 +64,7 @@ export function SectionCards() {
                     open ? 'pointer-events-none' : ''
                   }`}
                 >
-                  <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-wave text-brand-goldLight">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-tile text-brand-goldLight">
                     <Icon name={section.icon} size={26} />
                   </span>
                   <span className="font-heading text-base font-semibold leading-snug text-brand-navy lg:text-xl">
