@@ -42,7 +42,7 @@ export function PosterImage({ src, name, first = false }: { src: string; name: s
 /** Təlimlər yüklənənə qədər karuselin ölçüsündə boş yer. */
 export function PosterPlaceholder() {
   return (
-    <div aria-hidden className="order-first mx-auto w-full max-w-[400px] lg:order-none">
+    <div aria-hidden data-keep-clear="" className="order-first mx-auto w-full max-w-[400px] lg:order-none">
       <div className="card animate-pulse !p-3">
         <div className="aspect-[4/5] w-full rounded-xl bg-brand-chipBg" />
         <div className="mt-3 h-[19px] w-3/4 rounded bg-brand-chipBg" />
@@ -117,6 +117,7 @@ export function PosterCarousel({ label, items, className = '' }: Props) {
   return (
     <section
       aria-label={label}
+      data-keep-clear=""
       className={`mx-auto w-full min-w-0 max-w-[400px] ${className}`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}

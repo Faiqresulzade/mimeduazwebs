@@ -24,6 +24,8 @@ export function Button({
   return (
     <button
       type={type}
+      // WhatsApp düyməsi bunun üstünə düşəndə özü çəkilir (WhatsAppButton).
+      data-keep-clear=""
       className={buttonClasses(variant, size, fullWidth, className)}
       {...rest}
     >
