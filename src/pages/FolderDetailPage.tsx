@@ -16,6 +16,7 @@ import { useAddToCart } from '../hooks/useAddToCart';
 import { apiErrorMessage } from '../hooks/useApiError';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
+import { isComingSoon } from '../lib/folders';
 import { formatDate, formatPhone, formatPrice } from '../lib/format';
 import type { TeacherFolder } from '../types';
 
@@ -50,6 +51,7 @@ export default function FolderDetailPage() {
     );
   }
   if (!folder) return <Spinner />;
+  const soon = isComingSoon(folder);
 
   return (
     <div className="page">
@@ -63,7 +65,9 @@ export default function FolderDetailPage() {
           </div>
           {folder.contents.length > 0 && (
             <div className="card">
-              <h2 className="font-heading text-lg font-bold text-brand-navy">Qovluqda nə var</h2>
+              <h2 className="font-heading text-lg font-bold text-brand-navy">
+                {soon ? 'Qovluqda nə olacaq' : 'Qovluqda nə var'}
+              </h2>
               <ul className="mt-3 space-y-2.5 text-sm text-brand-ink">
                 {folder.contents.map((line, index) => (
                   <li key={index} className="flex gap-2.5">
@@ -75,13 +79,13 @@ export default function FolderDetailPage() {
             </div>
           )}
           {/* Drive qaydası yalnız yoxlamadan keçmiş müəllimə görünür. */}
-          {folder.eligibility === 'Ok' && !folder.hasAccess && <JoinGuide folder={folder} />}
+          {folder.eligibility === 'Ok' && !folder.hasAccess && !soon && <JoinGuide folder={folder} />}
         </div>
 
         {/* Girişi olanda Gmail və Drive telefonda səhifənin əvvəlində dursun. */}
         <aside className={`space-y-5 lg:sticky lg:top-24 ${folder.hasAccess ? 'order-first lg:order-none' : ''}`}>
           {folder.hasAccess && <AccessCard folder={folder} onChange={setFolder} />}
-          <div className="card">
+          {soon ? <ComingSoonCard /> : <div className="card">
             {folder.myAccessUntil && !folder.hasAccess && (
               <p className="mb-3 text-sm font-medium text-danger-text">
                 {new Date(folder.myAccessUntil) > new Date()
@@ -124,9 +128,24 @@ export default function FolderDetailPage() {
             ) : (
               <FolderGate folder={folder} />
             )}
-          </div>
+          </div>}
         </aside>
       </div>
+    </div>
+  );
+}
+
+/** Hazır olmayan qovluq: ödəniş yoxdur, hazır fənlərə yönəldir. */
+function ComingSoonCard() {
+  return (
+    <div className="card">
+      <p className="font-heading text-3xl font-bold text-brand-navy">Tezliklə</p>
+      <p className="mt-2 text-sm leading-relaxed text-brand-muted">
+        Bu qovluq hazırlanır və hələ satışda deyil. Hazır olanda qiymət və qoşulma düyməsi burada görünəcək.
+      </p>
+      <Link to="/qovluqlar" className="mt-4 block">
+        <Button fullWidth variant="secondary">Digər qovluqlara bax</Button>
+      </Link>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { aboutSteps } from '../data/static';
 import { Testimonials } from '../components/home/Testimonials';
 import { InstagramBand } from '../components/home/InstagramBand';
+import { BrandWave } from '../components/ui/BrandWave';
 import { Button } from '../components/ui/Button';
 import { SellerDetails } from '../components/legal/LegalLayout';
 import { CardBrands } from '../components/legal/CardBrands';
@@ -19,16 +20,8 @@ export default function AboutPage() {
           height={594}
           className="mx-auto h-auto w-56 pt-5 lg:w-64 lg:pt-8"
         />
-        <div className="relative mt-16 bg-brand-blue px-5 pb-7 pt-2 text-center lg:px-12 lg:pb-10">
-          <svg
-            aria-hidden
-            viewBox="0 0 400 46"
-            preserveAspectRatio="none"
-            className="absolute bottom-[calc(100%-1px)] left-0 h-[46px] w-full"
-          >
-            <path d="M0 22C90 -8 170 6 250 26S360 44 400 18V46H0Z" className="fill-brand-blue" />
-            <path d="M0 22C90 -8 170 6 250 26S360 44 400 18" fill="none" strokeWidth={2} vectorEffect="non-scaling-stroke" className="stroke-brand-gold" />
-          </svg>
+        <div className="relative mt-4 bg-brand-wave px-5 pb-7 pt-[60px] text-center lg:px-12 lg:pb-10">
+          <BrandWave />
           <h1 className="hidden font-heading text-3xl font-bold !text-white lg:block">Haqqımızda</h1>
           <p className="mx-auto max-w-2xl text-base leading-relaxed text-white/90 lg:mt-3">
             <strong className="text-brand-goldLight">{MERCHANT_NAME}</strong> —{' '}
@@ -46,7 +39,7 @@ export default function AboutPage() {
         <ol className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {aboutSteps.map((step) => (
             <li key={step.number} className="card flex gap-4 !border-brand-goldBorder">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-blue font-heading text-lg font-bold text-brand-goldLight">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-wave font-heading text-lg font-bold text-brand-goldLight">
                 {step.number}
               </span>
               <div>

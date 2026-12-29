@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom';
 import { fileUrl } from '../../api/client';
 import { formatDate, formatPrice } from '../../lib/format';
+import { isComingSoon } from '../../lib/folders';
 import type { TeacherFolder } from '../../types';
 import { StatusBadge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 
 export function FolderCard({ folder }: { folder: TeacherFolder }) {
+  const soon = isComingSoon(folder);
   return (
     <article className="card card-hover relative flex flex-col">
       {folder.posterUrl && (
@@ -33,12 +35,14 @@ export function FolderCard({ folder }: { folder: TeacherFolder }) {
       </p>
       <div className="mt-4 flex items-center justify-between gap-3 border-t border-brand-borderLight pt-4">
         <p>
-          <span className="font-heading text-xl font-bold text-brand-navy">{formatPrice(folder.price)}</span>
-          <span className="text-[13px] text-brand-muted"> / {folder.durationDays} gün</span>
+          <span className="font-heading text-xl font-bold text-brand-navy">
+            {soon ? 'Tezliklə' : formatPrice(folder.price)}
+          </span>
+          {!soon && <span className="text-[13px] text-brand-muted"> / {folder.durationDays} gün</span>}
         </p>
         <div className="relative z-10">
           <Link to={`/qovluqlar/${folder.id}`}>
-            <Button size="sm">{folder.hasAccess ? 'Qovluğu aç' : 'Qoşul'}</Button>
+            <Button size="sm">{soon ? 'Bax' : folder.hasAccess ? 'Qovluğu aç' : 'Qoşul'}</Button>
           </Link>
         </div>
       </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { foldersApi, trainingsApi } from '../../api';
 import { fileUrl } from '../../api/client';
+import { BrandWave } from '../ui/BrandWave';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '../../data/social';
 
 const MIN_IN_ROW = 8;
@@ -63,16 +64,8 @@ export function InstagramBand({ className = 'shell py-4 lg:py-8' }: { className?
           </div>
         )}
 
-        <div className={`relative bg-brand-blue px-5 pb-6 lg:px-9 lg:pb-8 ${row.length ? '-mt-20 pt-[104px]' : 'mt-16 pt-3'}`}>
-          <svg
-            aria-hidden
-            viewBox="0 0 400 46"
-            preserveAspectRatio="none"
-            className="absolute bottom-[calc(100%-1px)] left-0 h-[46px] w-full"
-          >
-            <path d="M0 22C90 -8 170 6 250 26S360 44 400 18V46H0Z" className="fill-brand-blue" />
-            <path d="M0 22C90 -8 170 6 250 26S360 44 400 18" fill="none" strokeWidth={2} vectorEffect="non-scaling-stroke" className="stroke-brand-gold" />
-          </svg>
+        <div className={`relative bg-brand-wave px-5 pb-6 lg:px-9 lg:pb-8 ${row.length ? '-mt-[125px] pt-[149px]' : 'mt-4 pt-[62px]'}`}>
+          <BrandWave />
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-[15px] leading-relaxed text-white/90">
               Yeni təlimlər, dərs materialları və müəllimlərin video rəyləri.

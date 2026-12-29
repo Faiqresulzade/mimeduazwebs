@@ -5,7 +5,7 @@ export default {
     extend: {
       colors: {
         brand: {
-          blue: '#074457',
+          blue: '#0b5c7d',
           blueDark: '#053342',
           /* Əsas düymələr: poster sarısı, üzərində tünd göy yazı */
           yellow: '#f5d547',
@@ -44,6 +44,11 @@ export default {
       },
       borderRadius: {
         pill: '999px',
+      },
+      backgroundImage: {
+        /* Posterdəki dalğanın tonları: tünd firuzəyi → maviyə çalan işıqlı hissə → loqonun göyü */
+        'brand-wave':
+          'radial-gradient(90% 120% at 78% 8%, rgba(38,140,178,.75) 0%, rgba(38,140,178,0) 62%), linear-gradient(115deg, #0a5c78 0%, #0c6687 45%, #124f82 100%)',
       },
       keyframes: {
         marquee: { to: { transform: 'translateX(-50%)' } },

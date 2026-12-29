@@ -64,7 +64,7 @@ export function SectionCards() {
                     open ? 'pointer-events-none' : ''
                   }`}
                 >
-                  <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-blue text-brand-goldLight">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-wave text-brand-goldLight">
                     <Icon name={section.icon} size={26} />
                   </span>
                   <span className="font-heading text-base font-semibold leading-snug text-brand-navy lg:text-xl">
@@ -75,7 +75,7 @@ export function SectionCards() {
                   to={section.to}
                   aria-hidden={!open}
                   tabIndex={open ? 0 : -1}
-                  className={`flip-face absolute inset-0 flex flex-col justify-between rounded-2xl bg-brand-blue p-4 text-white [transform:rotateY(180deg)] lg:p-6 ${
+                  className={`flip-face absolute inset-0 flex flex-col justify-between rounded-2xl bg-brand-wave p-4 text-white [transform:rotateY(180deg)] lg:p-6 ${
                     open ? '' : 'pointer-events-none'
                   }`}
                 >

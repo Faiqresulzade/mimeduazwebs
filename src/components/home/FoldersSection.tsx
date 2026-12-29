@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { foldersApi } from '../../api';
 import { fileUrl } from '../../api/client';
 import type { TeacherFolder } from '../../types';
+import { isComingSoon } from '../../lib/folders';
 import { FolderCover } from '../folders/FolderCover';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
@@ -26,6 +27,7 @@ function readCached(): TeacherFolder[] {
 }
 
 function folderSlide(folder: TeacherFolder): PosterSlide {
+  const soon = isComingSoon(folder);
   return {
     id: folder.id,
     to: `/qovluqlar/${folder.id}`,
@@ -35,9 +37,9 @@ function folderSlide(folder: TeacherFolder): PosterSlide {
     ) : (
       <FolderCover folder={folder} />
     ),
-    meta: `${folder.subject} · ${folder.durationDays} günlük giriş`,
-    price: folder.price,
-    cta: folder.hasAccess ? 'Aç' : 'Qoşul',
+    meta: soon ? `${folder.subject} · hazırlanır` : `${folder.subject} · ${folder.durationDays} günlük giriş`,
+    price: soon ? null : folder.price,
+    cta: soon ? 'Bax' : folder.hasAccess ? 'Aç' : 'Qoşul',
   };
 }
 
