@@ -17,3 +17,4 @@
 - Sirləri (açar, şifrə, token) repoya yazma.
 
 - **Müəllim Drive-ı görmür** (30.12): qovluq səhifəsində Drive linki və Gmail xanası yoxdur, sənədlər `FolderLibrary`-dən izlə endirilir.
+- **Qovluq faylının yüklənməsi** (30.12): `foldersApi.prepareFile` → 10 dəqiqəlik adi link. Blob + `<a download>` işlətmə: iPhone-da Chrome/Google brauzeri onu saxlamır.

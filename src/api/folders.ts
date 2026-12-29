@@ -1,4 +1,4 @@
-import { api, ApiError } from './client';
+import { api } from './client';
 import { compressPoster } from '../lib/posterImage';
 import type {
   AdminFolder,
@@ -35,23 +35,14 @@ export const foldersApi = {
     const { data } = await api.get<FolderLibrary>(`/folders/${id}/library`, { params: parent ? { parent } : {} });
     return data;
   },
-  /** Müəllimin gizli izi olan nüsxə. */
-  async downloadFile(id: string, fileId: string, format: string) {
-    const response = await api.get<Blob>(`/folders/${id}/library/${encodeURIComponent(fileId)}/download`, {
-      params: { format },
-      responseType: 'blob',
-      timeout: 180000,
-      // Xəta cavabı da blob gəlir — mesajı özümüz oxuyuruq.
-      validateStatus: () => true,
-    });
-    if (response.status >= 200 && response.status < 300) return response.data;
-    let message = 'Fayl endirilmədi.';
-    try {
-      message = (JSON.parse(await response.data.text()) as { message?: string }).message ?? message;
-    } catch {
-      /* JSON deyil */
-    }
-    throw new ApiError(response.status, message);
+  /** Müəllimin gizli izi olan nüsxəni hazırlayır, 10 dəqiqəlik birbaşa link qaytarır. */
+  async prepareFile(id: string, fileId: string, format: string) {
+    const { data } = await api.post<{ path: string; fileName: string }>(
+      `/folders/${id}/library/${encodeURIComponent(fileId)}/prepare`,
+      null,
+      { params: { format }, timeout: 180000 },
+    );
+    return { url: `${api.defaults.baseURL}${data.path}`, fileName: data.fileName };
   },
 
   /* Aşağıdakılar yalnız Admin. */

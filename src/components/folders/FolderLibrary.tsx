@@ -24,6 +24,7 @@ export function FolderLibrary({ folderId }: { folderId: string }) {
   const [library, setLibrary] = useState<Library | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [ready, setReady] = useState<{ id: string; url: string; fileName: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -41,16 +42,12 @@ export function FolderLibrary({ folderId }: { folderId: string }) {
   async function download(item: FolderLibraryItem, format: string) {
     const key = `${item.id}:${format}`;
     setBusy(key);
+    setReady(null);
     try {
-      const blob = await foldersApi.downloadFile(folderId, item.id, format);
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${item.name.replace(/\.[a-z0-9]{2,5}$/i, '')}.${format}`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      const file = await foldersApi.prepareFile(folderId, item.id, format);
+      setReady({ id: item.id, ...file });
+      // Adi link: iPhone-da Chrome və Google brauzeri yaddaşdakı (blob) faylı saxlamır.
+      window.location.assign(file.url);
     } catch (err) {
       toast(apiErrorMessage(err, 'Fayl endirilmədi.'));
     } finally {
@@ -140,6 +137,15 @@ export function FolderLibrary({ folderId }: { folderId: string }) {
                       </button>
                     ))}
                   </div>
+                  {ready?.id === item.id && (
+                    <p className="basis-full text-[13px] text-brand-muted">
+                      Fayl hazırdır. Yükləmə başlamadısa,{' '}
+                      <a href={ready.url} className="font-semibold text-brand-blue underline">
+                        buraya basın
+                      </a>
+                      .
+                    </p>
+                  )}
                 </li>
               ),
             )}
