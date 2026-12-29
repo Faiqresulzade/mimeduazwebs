@@ -501,11 +501,8 @@ export interface SaveBookRequest {
   subject: string;
   description: string;
   contents: string[];
+  /** Çatdırılma daxil. */
   price: number;
-  /** Kitab tək göndəriləndə poçt haqqı. */
-  deliveryFee: number;
-  /** Eyni bağlamada başqa kitabla gedəndə əlavə olunan haqq. */
-  extraDeliveryFee: number;
   isPublished: boolean;
 }
 
@@ -527,7 +524,6 @@ export interface BookOrder {
   code: string;
   paidAt: string | null;
   books: OrderItem[];
-  deliveryAmount: number;
   shipping: Omit<Shipping, 'postalCode'> & { postalCode: string | null };
   shippedAt: string | null;
   trackingCode: string | null;
@@ -548,9 +544,7 @@ export interface CartItem {
 export interface Cart {
   id: string;
   items: CartItem[];
-  /** Çatdırılma daxil. */
   total: number;
-  deliveryTotal?: number;
 }
 
 export interface OrderItem {
@@ -580,8 +574,6 @@ export interface Order {
   paymentResult: string | null;
   /** Bankdan keçməyən sınaq sifarişi — admin silə bilər. */
   isDemo?: boolean;
-  /** Kitabların poçt haqqı (totalAmount-a daxildir). */
-  deliveryAmount?: number;
   shipping?: BookOrder['shipping'] | null;
   shippedAt?: string | null;
   trackingCode?: string | null;

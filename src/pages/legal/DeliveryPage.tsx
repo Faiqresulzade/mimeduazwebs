@@ -19,8 +19,8 @@ export default function DeliveryPage() {
     >
       <LegalSection title="Çap kitabları">
         <p>
-          Kitab Azərbaycan daxilində, səbətdə yazdığınız ünvana poçtla göndərilir. Çatdırılma haqqı kitabın
-          səhifəsində göstərilir; bir neçə kitab birgə alınanda ümumi haqq ödənişdən əvvəl səbətdə hesablanır.
+          Kitab Azərbaycan daxilində, səbətdə yazdığınız ünvana poçtla göndərilir. Çatdırılma kitabın qiymətinə
+          daxildir, əlavə haqq tutulmur.
         </p>
         <p>
           Kitab poçta veriləndə saytda və e-poçtla bildiriş göndərilir. Göndərişin yolda olma müddəti poçtdan və

@@ -34,7 +34,8 @@ export default function BooksPage() {
       <header className="max-w-2xl">
         <h1 className="hidden font-heading text-3xl font-bold text-brand-navy lg:block">Kitablar</h1>
         <p className="text-sm leading-relaxed text-brand-muted lg:mt-3">
-          Yeni dərsliklər əsasında hazırlanan çap vəsaitləri. Azərbaycanın istənilən bölgəsinə poçtla göndərilir.
+          Yeni dərsliklər əsasında hazırlanan çap vəsaitləri. Azərbaycanın istənilən bölgəsinə poçtla göndərilir, çatdırılma
+          qiymətə daxildir.
         </p>
       </header>
       <ol className="mt-5 grid gap-2 text-sm text-brand-ink sm:grid-cols-3 lg:mt-6">

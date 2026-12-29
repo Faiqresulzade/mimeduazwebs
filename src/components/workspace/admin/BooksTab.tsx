@@ -84,12 +84,11 @@ export default function BooksTab() {
               </div>
               <div className="min-w-0 flex-1">
                 <StatusBadge tone={book.isPublished ? 'free' : 'neutral'}>
-                  {book.isPublished ? 'Saytdadır' : 'Gizlidir'}
+                  {book.isPublished ? 'Saytdadır' : 'Gizlidir, saytda görünmür'}
                 </StatusBadge>
                 <h3 className="mt-2 font-heading text-lg font-semibold text-brand-navy">{book.title}</h3>
                 <p className="mt-1 text-[13px] text-brand-muted">
-                  {book.subject} · {formatPrice(book.price)} · çatdırılma {formatPrice(book.deliveryFee)}, başqa kitabla
-                  birgə +{formatPrice(book.extraDeliveryFee)}
+                  {book.subject} · {formatPrice(book.price)}, çatdırılma daxil
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <label className="inline-flex min-h-[36px] cursor-pointer items-center rounded-pill border border-brand-border px-3.5 font-heading text-[13px] font-semibold text-brand-slate hover:bg-brand-hoverBg">
@@ -105,6 +104,14 @@ export default function BooksTab() {
                       }}
                     />
                   </label>
+                  {!book.isPublished && (
+                    <Button
+                      size="sm"
+                      onClick={() => run(() => booksApi.update(book.id, { ...book, isPublished: true }), 'Kitab saytda göründü.')}
+                    >
+                      Saytda göstər
+                    </Button>
+                  )}
                   <Button size="sm" variant="secondary" onClick={() => setEditing(book.id)}>
                     Düzəlt
                   </Button>
@@ -138,8 +145,6 @@ function BookForm({ book, onSaved, onCancel }: { book?: Book; onSaved: () => voi
   const [description, setDescription] = useState(book?.description ?? '');
   const [contents, setContents] = useState(book?.contents.join('\n') ?? '');
   const [price, setPrice] = useState(book ? String(book.price) : '');
-  const [delivery, setDelivery] = useState(String(book?.deliveryFee ?? 3));
-  const [extra, setExtra] = useState(book ? String(book.extraDeliveryFee) : '');
   const [isPublished, setIsPublished] = useState(book?.isPublished ?? false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -147,9 +152,8 @@ function BookForm({ book, onSaved, onCancel }: { book?: Book; onSaved: () => voi
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError(null);
-    const numbers = [toNumber(price), toNumber(delivery), toNumber(extra.trim() || delivery)];
-    if (!price.trim() || !delivery.trim() || numbers.some(Number.isNaN)) {
-      setError('Qiyməti və çatdırılma haqqını rəqəmlə yazın.');
+    if (!price.trim() || Number.isNaN(toNumber(price))) {
+      setError('Qiyməti rəqəmlə yazın.');
       return;
     }
     const payload = {
@@ -157,9 +161,7 @@ function BookForm({ book, onSaved, onCancel }: { book?: Book; onSaved: () => voi
       subject,
       description,
       contents: contents.split('\n'),
-      price: numbers[0],
-      deliveryFee: numbers[1],
-      extraDeliveryFee: numbers[2],
+      price: toNumber(price),
       isPublished,
     };
     setSaving(true);
@@ -201,29 +203,14 @@ function BookForm({ book, onSaved, onCancel }: { book?: Book; onSaved: () => voi
         onChange={(e) => setContents(e.target.value)}
         hint="Hər sətirdə bir maddə. İstəyə bağlıdır."
       />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="sm:max-w-xs">
         <Input
           name="book-price"
           label="Kitabın qiyməti (₼)"
           inputMode="decimal"
           value={price}
           onChange={(e) => setPrice(e.target.value)}
-        />
-        <Input
-          name="book-delivery"
-          label="Çatdırılma haqqı (₼)"
-          inputMode="decimal"
-          value={delivery}
-          onChange={(e) => setDelivery(e.target.value)}
-          hint="Kitab tək göndəriləndə."
-        />
-        <Input
-          name="book-extra"
-          label="Başqa kitabla birgə (₼)"
-          inputMode="decimal"
-          value={extra}
-          onChange={(e) => setExtra(e.target.value)}
-          hint="Eyni bağlamada hər əlavə kitab üçün. Boş qalsa, tək göndərmə haqqı ilə eynidir."
+          hint="Çatdırılma daxil: müəllim yalnız bu məbləği ödəyir."
         />
       </div>
       <label className="flex min-h-[44px] items-center gap-3 text-sm font-medium text-brand-navy">

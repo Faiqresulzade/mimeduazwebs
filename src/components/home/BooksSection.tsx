@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { booksApi } from '../../api';
 import type { Book } from '../../types';
-import { formatPrice } from '../../lib/format';
 import { BookCover } from '../books/BookCover';
 import { buttonClasses } from '../ui/buttonStyles';
 import { PosterCarousel, type PosterSlide } from './PosterCarousel';
@@ -23,7 +22,7 @@ const bookSlide = (book: Book): PosterSlide => ({
   to: `/kitablar/${book.id}`,
   name: book.title,
   poster: <BookCover book={book} />,
-  meta: `${book.subject} · ${book.deliveryFee > 0 ? `çatdırılma ${formatPrice(book.deliveryFee)}` : 'çatdırılma pulsuz'}`,
+  meta: `${book.subject} · çatdırılma daxil`,
   price: book.price,
   cta: 'Bax',
 });
@@ -58,7 +57,7 @@ export function BooksSection() {
       <div>
         <h2 className="font-heading text-[22px] font-bold text-brand-navy lg:text-3xl">Kitablarımız</h2>
         <p className="mt-2 max-w-xl text-[15px] leading-[22px] text-brand-ink lg:mt-4 lg:text-base lg:leading-relaxed">
-          Yeni dərsliklər əsasında hazırlanan çap vəsaitləri. İstənilən bölgəyə poçtla göndəririk.
+          Yeni dərsliklər əsasında hazırlanan çap vəsaitləri. İstənilən bölgəyə poçtla göndəririk, çatdırılma qiymətə daxildir.
         </p>
         <Link to="/kitablar" className={buttonClasses('primary', 'md', false, 'mt-7 hidden lg:inline-flex')}>
           Bütün kitablar

@@ -61,9 +61,7 @@ export default function BookDetailPage() {
             <StatusBadge tone="info">{book.subject}</StatusBadge>
             <h1 className="mt-3 font-heading text-2xl font-bold text-brand-navy lg:text-3xl">{book.title}</h1>
             <p className="mt-3 font-heading text-3xl font-bold text-brand-navy">{formatPrice(book.price)}</p>
-            <p className="mt-1 text-sm text-brand-muted">
-              {book.deliveryFee > 0 ? `Çatdırılma haqqı (poçt): ${formatPrice(book.deliveryFee)}` : 'Çatdırılma pulsuzdur'}
-            </p>
+            <p className="mt-1 text-sm text-brand-muted">Çatdırılma daxil, əlavə ödəniş yoxdur</p>
             {inCart ? (
               <Link to="/sebet" className={buttonClasses('primary', 'md', true, 'mt-4')}>
                 Səbətdədir, sifarişə keç

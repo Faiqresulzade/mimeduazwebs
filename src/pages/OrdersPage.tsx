@@ -95,11 +95,7 @@ export default function OrdersPage() {
 
                 {order.shipping && (
                   <div className="border-t border-brand-borderLight pt-3 text-sm">
-                    <p className="flex justify-between gap-3 text-brand-ink">
-                      Çatdırılma haqqı (poçt)
-                      <span className="font-medium text-brand-slate">{formatPrice(order.deliveryAmount ?? 0)}</span>
-                    </p>
-                    <p className="mt-2 text-[13px] text-brand-muted">
+                    <p className="text-[13px] text-brand-muted">
                       {order.shipping.name}, {order.shipping.region}
                       {order.shipping.postalCode ? `, ${order.shipping.postalCode}` : ''}, {order.shipping.address}
                     </p>

@@ -37,7 +37,7 @@ function readShipping(): Partial<Shipping> {
  * AzeriCard-ın təhlükəsiz səhifəsinə yönləndirir. Pulsuz səbət dərhal tamamlanır.
  */
 export default function CartPage() {
-  const { items, total, deliveryTotal, loading, setQuantity, removeItem, checkout } = useCart();
+  const { items, total, loading, setQuantity, removeItem, checkout } = useCart();
   const { user, isPupil } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -206,8 +206,8 @@ export default function CartPage() {
               ))}
               {hasBooks && (
                 <li className="flex justify-between gap-3">
-                  <span className="text-brand-slate">Çatdırılma haqqı (poçt)</span>
-                  <span className="shrink-0 font-semibold">{formatPrice(deliveryTotal)}</span>
+                  <span className="text-brand-slate">Kitabın çatdırılması</span>
+                  <span className="shrink-0 font-semibold">Daxildir</span>
                 </li>
               )}
             </ul>

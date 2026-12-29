@@ -80,10 +80,10 @@ export default function RefundPage() {
 
       <LegalSection title="5. Çap kitabları">
         <ul className="list-disc space-y-2 pl-5">
-          <li>Kitab hələ poçta verilməyibsə, sifarişi ləğv edə bilərsiniz: məbləğ çatdırılma haqqı ilə birgə tam qaytarılır.</li>
+          <li>Kitab hələ poçta verilməyibsə, sifarişi ləğv edə bilərsiniz: ödədiyiniz məbləğ tam qaytarılır.</li>
           <li>
             Kitab zədəli, çap qüsurlu və ya sifariş etdiyinizdən fərqli gəlibsə, şəklini göndərin: kitabı öz hesabımıza
-            dəyişirik və ya pulu çatdırılma haqqı ilə birgə qaytarırıq.
+            dəyişirik və ya pulu tam qaytarırıq.
           </li>
           <li>Göndəriş poçtda itibsə, kitabı yenidən göndəririk və ya pulu tam qaytarırıq.</li>
           <li>Digər hallarda qaytarma və dəyişdirmə istehlakçı hüquqları haqqında qanunvericiliyə uyğun aparılır.</li>

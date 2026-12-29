@@ -16,8 +16,6 @@ export interface CartContextValue {
   items: Cart['items'];
   count: number;
   total: number;
-  /** Kitabların poçt haqqı (total-a daxildir). */
-  deliveryTotal: number;
   loading: boolean;
   refresh: () => Promise<void>;
   addItem: (itemType: ItemType, itemId: string) => Promise<void>;
@@ -83,7 +81,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
       items: cart?.items ?? [],
       count: cart?.items.length ?? 0,
       total: cart?.total ?? 0,
-      deliveryTotal: cart?.deliveryTotal ?? 0,
       loading,
       refresh,
       addItem,

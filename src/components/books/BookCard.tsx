@@ -17,9 +17,7 @@ export function BookCard({ book }: { book: Book }) {
         </Link>
       </h3>
       <p className="mt-2 font-heading text-xl font-bold text-brand-navy">{formatPrice(book.price)}</p>
-      <p className="text-[12px] text-brand-muted">
-        {book.deliveryFee > 0 ? `+ çatdırılma ${formatPrice(book.deliveryFee)}` : 'Çatdırılma pulsuzdur'}
-      </p>
+      <p className="text-[12px] text-brand-muted">Çatdırılma daxil</p>
     </article>
   );
 }

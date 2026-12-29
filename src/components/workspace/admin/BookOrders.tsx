@@ -3,7 +3,7 @@ import { booksApi } from '../../../api';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import { useToast } from '../../../hooks/useToast';
 import { whatsappLink } from '../../../data/social';
-import { formatDateTime, formatPhone, formatPrice } from '../../../lib/format';
+import { formatDateTime, formatPhone } from '../../../lib/format';
 import type { BookOrder } from '../../../types';
 import { StatusBadge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
@@ -103,7 +103,6 @@ export function BookOrders() {
             <br />
             {order.shipping.address}
           </address>
-          <p className="mt-2 text-[13px] text-brand-muted">Alınan çatdırılma haqqı: {formatPrice(order.deliveryAmount)}</p>
           {order.shippedAt && (
             <p className="mt-1 text-[13px] text-brand-muted">
               Göndərilib: {formatDateTime(order.shippedAt)}

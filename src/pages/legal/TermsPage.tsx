@@ -87,8 +87,8 @@ export default function TermsPage() {
         <ul className="list-disc space-y-2 pl-5">
           <li>Bütün qiymətlər Azərbaycan manatı (AZN) ilə göstərilir.</li>
           <li>
-            Səbətdə göstərilən məbləğ yekun məbləğdir — ödəniş zamanı əlavə xidmət haqqı tutulmur. Çap kitabında
-            poçtla çatdırılma haqqı səbətdə ayrıca sətirdə göstərilir və yekun məbləğə daxildir.
+            Səbətdə göstərilən məbləğ yekun məbləğdir — ödəniş zamanı əlavə xidmət haqqı tutulmur. Çap kitabının
+            poçtla çatdırılması onun qiymətinə daxildir.
           </li>
           <li>
             Ödəniş yalnız Azərbaycan banklarının buraxdığı bank kartı (Visa, Mastercard) ilə — xarici
