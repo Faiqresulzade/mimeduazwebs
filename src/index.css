@@ -2,6 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer components {
+  /* Posterlərdəki kimi ipək dalğa (ElevenLabs). Üstündəki nazik tünd qat ağ yazını oxunaqlı saxlayır. */
+  .bg-brand-wave {
+    background:
+      linear-gradient(100deg, rgba(5, 62, 84, 0.16), rgba(5, 62, 84, 0.06)),
+      url('/ipek-dalga.webp') right center / cover no-repeat,
+      #0b5c7d;
+  }
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
