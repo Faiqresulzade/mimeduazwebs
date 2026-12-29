@@ -12,6 +12,7 @@ import { BlogSection } from '../components/home/BlogSection';
 import { Testimonials } from '../components/home/Testimonials';
 import { InstagramBand } from '../components/home/InstagramBand';
 import { PupilHome } from '../components/home/PupilHome';
+import { ContactBlock } from '../components/layout/ContactBlock';
 import { useAuth } from '../hooks/useAuth';
 import { isRecording, isTrainingOver } from '../lib/trainingDates';
 import type { BlogPost, PlatformStats, Training } from '../types';
@@ -41,7 +42,12 @@ function readCachedPosters(): Training[] | null {
 
 export default function HomePage() {
   const { isPupil } = useAuth();
-  return isPupil ? <PupilHome /> : <TeacherHome />;
+  return (
+    <>
+      {isPupil ? <PupilHome /> : <TeacherHome />}
+      <ContactBlock />
+    </>
+  );
 }
 
 function TeacherHome() {

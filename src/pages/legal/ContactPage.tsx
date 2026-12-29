@@ -1,3 +1,4 @@
+import { SocialLinks } from '../../components/layout/ContactBlock';
 import { LegalPage, LegalSection, SellerDetails } from '../../components/legal/LegalLayout';
 import { RESPONSE_DAYS, SUPPORT_EMAIL, SUPPORT_HOURS } from '../../data/legal';
 
@@ -15,6 +16,10 @@ export default function ContactPage() {
     >
       <LegalSection title="Rekvizitlər">
         <SellerDetails />
+      </LegalSection>
+
+      <LegalSection title="Sosial şəbəkələr">
+        <SocialLinks />
       </LegalSection>
 
       <LegalSection title="İş saatları">

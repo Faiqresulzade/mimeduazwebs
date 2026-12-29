@@ -12,9 +12,10 @@ import {
   SELLER_PHONE_HREF,
   SELLER_VOEN,
   SUPPORT_EMAIL,
+  SUPPORT_HOURS,
 } from '../../data/legal';
-import { INSTAGRAM_HANDLE, INSTAGRAM_URL, WHATSAPP_URL } from '../../data/social';
-import { CameraIcon, ChatIcon } from '../ui/SocialIcons';
+import { Icon } from '../ui/Icon';
+import { SocialLinks } from './ContactBlock';
 
 export function Footer() {
   const goToSection = useSectionLink();
@@ -22,7 +23,7 @@ export function Footer() {
 
   return (
     <footer className="mt-20 border-t border-brand-borderLight bg-brand-surface">
-      <div className="shell grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="shell grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]">
         <div>
           <Link to="/" className="flex items-center gap-2 font-heading text-lg font-bold text-brand-navy">
             <img src="/logo-mark.png" alt="" width={36} height={36} className="h-9 w-9" />
@@ -35,25 +36,27 @@ export function Footer() {
           <ul className="mt-4 space-y-2 text-sm">
             <li>
               <a
-                href={INSTAGRAM_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-brand-slate hover:text-brand-blue"
+                href={`tel:${SELLER_PHONE_HREF}`}
+                className="inline-flex items-center gap-2 font-semibold text-brand-navy hover:text-brand-blue"
               >
-                <CameraIcon size={18} /> Instagram: @{INSTAGRAM_HANDLE}
+                <Icon name="phone-outline" size={18} className="text-brand-blue" /> {SELLER_PHONE}
               </a>
             </li>
             <li>
               <a
-                href={WHATSAPP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-brand-slate hover:text-brand-blue"
+                href={`mailto:${SUPPORT_EMAIL}`}
+                className="inline-flex items-center gap-2 break-all text-brand-slate hover:text-brand-blue"
               >
-                <ChatIcon size={18} /> WhatsApp
+                <Icon name="email-outline" size={18} className="shrink-0 text-brand-blue" /> {SUPPORT_EMAIL}
               </a>
             </li>
+            <li className="flex items-start gap-2 text-brand-slate">
+              <Icon name="clock-outline" size={18} className="mt-0.5 shrink-0 text-brand-blue" /> {SUPPORT_HOURS}
+            </li>
           </ul>
+          <div className="mt-4">
+            <SocialLinks />
+          </div>
         </div>
 
         {!isPupil && (
@@ -216,7 +219,9 @@ export function Footer() {
               </a>
             </p>
           </div>
-          <CardBrands compact />
+          <div data-keep-clear="">
+            <CardBrands compact />
+          </div>
         </div>
       </div>
     </footer>

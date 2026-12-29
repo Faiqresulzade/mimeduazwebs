@@ -1,3 +1,4 @@
+import type { IconName } from '../components/ui/Icon';
 import { SELLER_PHONE_HREF } from './legal';
 
 export const INSTAGRAM_HANDLE = 'mimedu.az';
@@ -9,3 +10,16 @@ export const whatsappLink = (phone: string, text: string) =>
 
 const WHATSAPP_TEXT = 'Salam! mimedu.az saytından yazıram. ';
 export const WHATSAPP_URL = whatsappLink(SELLER_PHONE_HREF, WHATSAPP_TEXT);
+
+/** Ünvanı bilinməyən səhifə null qalır və saytda görünmür. */
+const YOUTUBE_URL: string | null = null;
+const FACEBOOK_URL: string | null = null;
+
+const ALL_SOCIAL: { name: string; icon: IconName; url: string | null }[] = [
+  { name: 'Instagram', icon: 'instagram', url: INSTAGRAM_URL },
+  { name: 'YouTube', icon: 'youtube', url: YOUTUBE_URL },
+  { name: 'Facebook', icon: 'facebook', url: FACEBOOK_URL },
+  { name: 'WhatsApp', icon: 'whatsapp', url: WHATSAPP_URL },
+];
+
+export const SOCIAL_LINKS = ALL_SOCIAL.flatMap((item) => (item.url ? [{ ...item, url: item.url }] : []));
