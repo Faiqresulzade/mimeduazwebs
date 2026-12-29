@@ -5,13 +5,17 @@ export default {
     extend: {
       colors: {
         brand: {
-          blue: '#014572',
-          blueDark: '#01304f',
+          blue: '#074457',
+          blueDark: '#053342',
           /* Əsas düymələr: poster sarısı, üzərində tünd göy yazı */
           yellow: '#f5d547',
           yellowDark: '#e9c42c',
+          /* Posterlərdəki qızılı: nazik xətlər, ikonlar */
+          gold: '#c9a24a',
+          goldLight: '#f1d98a',
+          goldBorder: '#e6dcc0',
           navy: '#0d2b45',
-          navyDeep: '#0a3556',
+          navyDeep: '#063b4c',
           ink: '#26445a',
           slate: '#38566b',
           muted: '#587183',
@@ -24,7 +28,7 @@ export default {
           hoverBg: '#edf5f8',
         },
         live: { bg: '#e7f5f2', text: '#0e7c6b' },
-        online: { bg: '#e6f2f7', text: '#01304f' },
+        online: { bg: '#e6f2f7', text: '#053342' },
         video: { bg: '#f0edfd', text: '#4b3fa8' },
         paid: { bg: '#fdf0e7', text: '#a1532a' },
         free: { bg: '#e7f5f2', text: '#0e7c6b' },
@@ -40,6 +44,12 @@ export default {
       },
       borderRadius: {
         pill: '999px',
+      },
+      keyframes: {
+        marquee: { to: { transform: 'translateX(-50%)' } },
+      },
+      animation: {
+        marquee: 'marquee 30s linear infinite',
       },
       maxWidth: {
         shell: '1120px',

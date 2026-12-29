@@ -19,7 +19,7 @@ interface Label {
   height: number;
 }
 
-const NAVY = '#014572';
+const NAVY = '#074457';
 const GOLD = '#E9B949';
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 

@@ -68,3 +68,19 @@
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
+
+/* Çevrilən kartlar (SectionCards): -webkit- olmadan köhnə iPhone-larda arxa üz görünür. */
+.flip-inner {
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+
+.flip-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flip-inner { transition: none; }
+}
