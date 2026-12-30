@@ -1,7 +1,18 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Icon } from '../ui/Icon';
 
 /** Qar 10 yanvar 2027-nin sonunadək (Bakı vaxtı) yağır, sonra özü yox olur. */
 const SNOW_UNTIL = Date.parse('2027-01-11T00:00:00+04:00');
+const OFF_KEY = 'mimedu.snow.off';
+
+function readOff() {
+  try {
+    return localStorage.getItem(OFF_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 /** Ağ fonda açıq mavi, firuzəyi bloklarda ağ. */
 const ON_LIGHT = 'rgba(74,152,190,.8)';
 const ON_WAVE = 'rgba(255,255,255,.95)';
@@ -29,14 +40,46 @@ function drawFlake(ctx: CanvasRenderingContext2D, x: number, y: number, radius: 
   ctx.stroke();
 }
 
+/** Qar və «Qarı söndür» düyməsi. Seçim telefonda yadda qalır; mövsüm bitəndə ikisi də yox olur. */
 export function Snow() {
+  const [off, setOff] = useState(readOff);
+  const season = Date.now() < SNOW_UNTIL && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!season) return null;
+
+  function toggle() {
+    setOff(!off);
+    try {
+      localStorage.setItem(OFF_KEY, off ? '0' : '1');
+    } catch {
+      // Yaddaş bağlıdırsa seçim yalnız bu səhifə üçün keçərlidir.
+    }
+  }
+
+  return (
+    <>
+      {!off && <SnowCanvas />}
+      {/* Telefonda səhifənin yuxarısında durur ki, məzmunu örtməsin; kompüterdə küncdədir. */}
+      <div className="shell flex justify-end pt-3 lg:fixed lg:bottom-6 lg:left-6 lg:z-20 lg:mx-0 lg:w-auto lg:p-0">
+        <button
+          type="button"
+          onClick={toggle}
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-pill border border-brand-border bg-white px-3.5 text-[13px] font-semibold text-brand-blue transition hover:bg-brand-hoverBg lg:min-h-[40px] lg:shadow-card"
+        >
+          <Icon name={off ? 'snowflake' : 'snowflake-off'} size={18} />
+          {off ? 'Qarı yandır' : 'Qarı söndür'}
+        </button>
+      </div>
+    </>
+  );
+}
+
+function SnowCanvas() {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const active = Date.now() < SNOW_UNTIL;
 
   useEffect(() => {
     const node = canvas.current;
     const ctx = node?.getContext('2d');
-    if (!node || !ctx || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!node || !ctx) return;
 
     let width = 0;
     let height = 0;
@@ -97,6 +140,5 @@ export function Snow() {
     };
   }, []);
 
-  if (!active) return null;
   return <canvas ref={canvas} aria-hidden className="pointer-events-none fixed inset-0 z-10 h-full w-full" />;
 }
