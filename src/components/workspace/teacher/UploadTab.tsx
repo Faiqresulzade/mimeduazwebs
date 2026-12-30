@@ -291,7 +291,7 @@ export default function UploadTab() {
                   label={`Qiymət (${formatPrice(RESOURCE_PRICE_MIN)} – ${formatPrice(maxPrice)})`}
                   value={price}
                   onChange={(event) => setPrice(Number(event.target.value))}
-                  hint={`Hər satışdan sizə ${formatPrice(price * 0.8)} (80%) hesablanır, ondan vergi tutulur. 20% platformaya gedir.`}
+                  hint={`Hər satışdan sizə ${formatPrice(price * 0.7)} (70%) hesablanır, ondan vergi tutulur. 30% platformaya gedir.`}
                 />
               </div>
             )}

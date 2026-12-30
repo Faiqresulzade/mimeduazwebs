@@ -50,7 +50,7 @@ export function BecomeAuthorPrompt({ forVerification = false }: { forVerificatio
         <h3 className="font-heading text-base font-bold text-brand-navy">Müəllif ol</h3>
         <p className="mt-1.5 text-sm text-brand-muted">
           Müəllif olduqda Resurs Bankına iş vərəqi, test və
-          təqdimat yükləyə bilərsiniz. Satışın <strong>80%-i</strong> sizə hesablanır, ondan vergi tutulur. Mövcud
+          təqdimat yükləyə bilərsiniz. Satışın <strong>70%-i</strong> sizə hesablanır, ondan vergi tutulur. Mövcud
           təlimləriniz və sertifikatlarınız olduğu kimi qalır.
         </p>
 

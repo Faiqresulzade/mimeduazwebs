@@ -100,14 +100,13 @@
 /* Sürüşdükcə açılan bölmələr (Reveal). */
 .reveal-wait {
   opacity: 0;
-  transform: translateY(32px);
 }
 
 .reveal-in {
-  animation: revealIn 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation: revealIn 0.95s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 @keyframes revealIn {
-  from { opacity: 0; transform: translateY(32px); }
+  from { opacity: 0; transform: translate(var(--reveal-x, 0), 70px) scale(0.94); }
   to { opacity: 1; transform: none; }
 }

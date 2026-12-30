@@ -170,7 +170,7 @@ export default function TermsPage() {
           </li>
           <li>
             Materialları və təlimləri İstifadəçiyə Satıcı satır. Satıcı müəllifə (təlimçiyə) hər
-            təsdiqlənmiş satışın qiymətinin 80%-i məbləğində haqq hesablayır. Haqdan
+            təsdiqlənmiş satışın qiymətinin 70%-i məbləğində haqq hesablayır. Haqdan
             qanunvericiliklə nəzərdə tutulan vergi və sosial ayırmalar tutulur. Ödəniş yalnız
             müəllifin öz bank hesabına köçürülür.
           </li>

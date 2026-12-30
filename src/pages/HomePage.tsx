@@ -113,18 +113,18 @@ function TeacherHome() {
   }, []);
 
   return (
-    <>
+    <div className="overflow-x-clip">
       <Hero stats={stats} latest={latest} />
-      <Reveal><EarnBand /></Reveal>
-      <Reveal><FoldersSection /></Reveal>
-      <Reveal><BooksSection /></Reveal>
-      <Reveal><NewsSection posts={posts.filter(isNews)} /></Reveal>
-      <Reveal><SectionCards /></Reveal>
-      <Reveal><Testimonials /></Reveal>
-      <Reveal><CertificateCheck /></Reveal>
-      <Reveal><InstagramBand /></Reveal>
-      <Reveal><FaqAccordion /></Reveal>
-      <Reveal><BlogSection posts={posts.filter((post) => !isNews(post))} /></Reveal>
-    </>
+      <Reveal from="left"><EarnBand /></Reveal>
+      <Reveal from="right"><FoldersSection /></Reveal>
+      <Reveal from="left"><BooksSection /></Reveal>
+      <Reveal from="right"><NewsSection posts={posts.filter(isNews)} /></Reveal>
+      <Reveal from="left"><SectionCards /></Reveal>
+      <Reveal from="right"><Testimonials /></Reveal>
+      <Reveal from="left"><CertificateCheck /></Reveal>
+      <Reveal from="right"><InstagramBand /></Reveal>
+      <Reveal from="left"><FaqAccordion /></Reveal>
+      <Reveal from="right"><BlogSection posts={posts.filter((post) => !isNews(post))} /></Reveal>
+    </div>
   );
 }

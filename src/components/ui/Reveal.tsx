@@ -1,7 +1,13 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+
+const SHIFT = {
+  left: { '--reveal-x': '-90px' },
+  right: { '--reveal-x': '90px' },
+  bottom: {},
+} as Record<'left' | 'right' | 'bottom', CSSProperties>;
 
 /** Aşağı sürüşdükcə bölmə bir dəfə yumşaq şəkildə yuxarı qalxıb görünür. Artıq ekranda olana toxunulmur. */
-export function Reveal({ children }: { children: ReactNode }) {
+export function Reveal({ children, from = 'bottom' }: { children: ReactNode; from?: 'left' | 'right' | 'bottom' }) {
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -26,5 +32,5 @@ export function Reveal({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  return <div ref={box}>{children}</div>;
+  return <div ref={box} style={SHIFT[from]}>{children}</div>;
 }

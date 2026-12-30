@@ -76,7 +76,7 @@ export const faqItems: FaqItem[] = [
   {
     question: 'Ödənişli resursdan nə qədər gəlir götürürəm?',
     answer:
-      'Satışın 80%-i müəllifə hesablanır və ondan qanunla nəzərdə tutulan vergi tutulur, 20% platforma komissiyasıdır. Aylıq abunə ödənişi yoxdur.',
+      'Satışın 70%-i müəllifə hesablanır və ondan qanunla nəzərdə tutulan vergi tutulur, 30% platforma komissiyasıdır. Aylıq abunə ödənişi yoxdur.',
   },
   {
     question: 'Endirdiyim materialı dərsdə necə istifadə edə bilərəm?',
@@ -148,6 +148,6 @@ export const aboutSteps: AboutStep[] = [
   {
     number: '05',
     title: 'Satın',
-    text: 'Materialınızı ödənişli təyin edin. Satışın 80%-i sizə hesablanır və ondan vergi tutulur, 20%-i platformanındır — aylıq abunə haqqı yoxdur.',
+    text: 'Materialınızı ödənişli təyin edin. Satışın 70%-i sizə hesablanır və ondan vergi tutulur, 30%-i platformanındır — aylıq abunə haqqı yoxdur.',
   },
 ];

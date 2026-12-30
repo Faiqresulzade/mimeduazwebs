@@ -5,16 +5,22 @@ import { Icon } from '../ui/Icon';
 
 const HINT_STEP_MS = 280;
 const HINT_HOLD_MS = 2200;
+/** Sonra bölmə ekranda qaldıqca kartlar bir-bir çevrilməyə davam edir. */
+const LOOP_MS = 2600;
 
-/** Toxunanda çevrilən kartlar: üzdə ad, arxada izah və keçid. Ekrana çatanda bir dəfə özləri çevrilir. */
+/** Toxunanda çevrilən kartlar: üzdə ad, arxada izah və keçid. Ekranda olduqca özləri növbə ilə çevrilir; toxunandan sonra dayanır. */
 export function SectionCards() {
   const [flipped, setFlipped] = useState<string[]>([]);
   const grid = useRef<HTMLDivElement>(null);
   const timers = useRef<number[]>([]);
+  const loop = useRef(0);
+  const touched = useRef(false);
   const hint = useRef<IntersectionObserver | null>(null);
 
   const stopHint = () => {
     hint.current?.disconnect();
+    window.clearInterval(loop.current);
+    touched.current = true;
     timers.current.forEach(window.clearTimeout);
     timers.current = [];
   };
@@ -46,8 +52,22 @@ export function SectionCards() {
     );
     hint.current = observer;
     cards.forEach((card) => observer.observe(card));
+
+    touched.current = false;
+    let turn = 0;
+    const visibility = new IntersectionObserver(([entry]) => {
+      window.clearInterval(loop.current);
+      if (!entry.isIntersecting || touched.current) return;
+      loop.current = window.setInterval(() => {
+        // Birinci dövrə (kartların öz növbəsi) bitməyibsə və ya kompüterdə siçan üstündədirsə gözləyir.
+        if (performance.now() < next + HINT_HOLD_MS || document.hidden || node.matches(':hover')) return;
+        setFlipped([homeSections[turn % homeSections.length].to]);
+        turn += 1;
+      }, LOOP_MS);
+    });
+    visibility.observe(node);
     return () => {
-      observer.disconnect();
+      visibility.disconnect();
       stopHint();
     };
   }, []);

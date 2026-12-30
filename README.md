@@ -124,7 +124,7 @@ kifayətdir — komponentlərə toxunmaq lazım deyil, qaytardıqları tiplər d
 
 | Nə | Təklif olunan endpoint | Hazırkı həll |
 |---|---|---|
-| Müəllif qazancı / satılan ədəd | `GET /resources/mine/earnings` | `downloads × price × 0.8` (ödənişli resursu yalnız alan endirə bilir) |
+| Müəllif qazancı / satılan ədəd | `GET /resources/mine/earnings` | `downloads × price × 0.7` (ödənişli resursu yalnız alan endirə bilir) |
 | Ödəniş (payout) tələbi | `POST /payouts/request` | Lokal demo, toast |
 | İmtahan silmə | `DELETE /resources/{id}/quiz` | Düymə deaktiv |
 | Ana səhifə statistikası | `GET /stats` | Baza rəqəm + real resurs sayı |

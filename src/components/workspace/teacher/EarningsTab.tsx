@@ -88,14 +88,14 @@ export default function EarningsTab() {
     <section>
       <h2 className="font-heading text-xl font-bold text-brand-navy">Qazanc</h2>
       <p className="mt-1.5 text-sm text-brand-muted">
-        Yalnız ödənişi təsdiqlənmiş satışlar hesablanır. Hər satışın qiymətinin 80%-i məbləğində
+        Yalnız ödənişi təsdiqlənmiş satışlar hesablanır. Hər satışın qiymətinin 70%-i məbləğində
         haqq sizə hesablanır; ondan qanunvericiliyə uyğun vergi və sosial ayırmalar tutulur. Geri
         qaytarılan sifariş balansdan çıxılır.
       </p>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
         <StatCard label="Ümumi satış" value={formatPrice(earnings.gross)} />
-        <StatCard label="Sizə hesablanan" value={formatPrice(earnings.net)} hint="80%, vergidən əvvəl" />
+        <StatCard label="Sizə hesablanan" value={formatPrice(earnings.net)} hint="70%, vergidən əvvəl" />
         <StatCard
           label="Çıxarıla bilən balans"
           value={formatPrice(earnings.available)}

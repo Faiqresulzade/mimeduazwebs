@@ -607,7 +607,7 @@ function Editor({ userId, examId, copyOf, trainingOf, newDraftId, mode }: Editor
                     label="Qiymət (₼)"
                     value={draft.price}
                     onChange={(event) => change({ price: event.target.value })}
-                    hint="Satışın 80%-i sizə hesablanır, ondan vergi tutulur. 20% platformaya gedir."
+                    hint="Satışın 70%-i sizə hesablanır, ondan vergi tutulur. 30% platformaya gedir."
                   />
                 </div>
               )}
