@@ -18,3 +18,7 @@
 
 - **Müəllim Drive-ı görmür** (30.12): qovluq səhifəsində Drive linki və Gmail xanası yoxdur, sənədlər `FolderLibrary`-dən izlə endirilir.
 - **Qovluq faylının yüklənməsi** (30.12): `foldersApi.prepareFile` → 10 dəqiqəlik adi link. Blob + `<a download>` işlətmə: iPhone-da Chrome/Google brauzeri onu saxlamır.
+- **Ana səhifənin hərəkəti** (30.12): bölmələr `Reveal` ilə açılır, `SectionCards` kartları ekrana çatanda bir dəfə çevrilir. Hamısı `prefers-reduced-motion`-a baxır.
+- **Qar** (30.12): `home/Snow.tsx`, 10.01.2027-nin sonunda özü sönür — sonra fayl silinə bilər.
+- **EarnBand** (30.12): gəlir faizi yazılmır (80/70 qərarı gözləyir). Ödəniş açılanda «Satış tezliklə açılır» sətri silinməlidir.
+- **«Hazır resurs»** rəqəmi 20-dən az olanda ana səhifədə görünmür.

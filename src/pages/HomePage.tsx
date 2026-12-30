@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { blogApi, statsApi, trainingsApi } from '../api';
+import { Reveal } from '../components/ui/Reveal';
+import { EarnBand } from '../components/home/EarnBand';
+import { Snow } from '../components/home/Snow';
 import { Hero } from '../components/home/Hero';
 import { FoldersSection } from '../components/home/FoldersSection';
 import { BooksSection } from '../components/home/BooksSection';
@@ -18,6 +21,7 @@ import { isRecording, isTrainingOver } from '../lib/trainingDates';
 import type { BlogPost, PlatformStats, Training } from '../types';
 
 const POSTERS_KEY = 'mimedu.home.posters';
+const STATS_KEY = 'mimedu.home.stats';
 
 /**
  * Posteri olan aktiv təlimlər (ən çoxu 5). Tarixi keçən canlı təlim düşür, videoyazı isə
@@ -40,10 +44,20 @@ function readCachedPosters(): Training[] | null {
   }
 }
 
+function readCachedStats(): PlatformStats | null {
+  try {
+    const raw = localStorage.getItem(STATS_KEY);
+    return raw ? (JSON.parse(raw) as PlatformStats) : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function HomePage() {
   const { isPupil } = useAuth();
   return (
     <>
+      <Snow />
       {isPupil ? <PupilHome /> : <TeacherHome />}
       <ContactBlock />
     </>
@@ -51,7 +65,7 @@ export default function HomePage() {
 }
 
 function TeacherHome() {
-  const [stats, setStats] = useState<PlatformStats | null>(null);
+  const [stats, setStats] = useState<PlatformStats | null>(readCachedStats);
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [latest, setLatest] = useState<Training[] | null>(readCachedPosters);
 
@@ -64,7 +78,14 @@ function TeacherHome() {
 
       if (cancelled) return;
 
-      if (stats.status === 'fulfilled') setStats(stats.value);
+      if (stats.status === 'fulfilled') {
+        setStats(stats.value);
+        try {
+          localStorage.setItem(STATS_KEY, JSON.stringify(stats.value));
+        } catch {
+          // Yaddaş bağlıdırsa rəqəmlər növbəti dəfə yenidən yüklənir.
+        }
+      }
 
       if (blog.status === 'fulfilled') setPosts(blog.value);
     }
@@ -94,15 +115,16 @@ function TeacherHome() {
   return (
     <>
       <Hero stats={stats} latest={latest} />
-      <FoldersSection />
-      <BooksSection />
-      <NewsSection posts={posts.filter(isNews)} />
-      <SectionCards />
-      <Testimonials />
-      <CertificateCheck />
-      <InstagramBand />
-      <FaqAccordion />
-      <BlogSection posts={posts.filter((post) => !isNews(post))} />
+      <Reveal><EarnBand /></Reveal>
+      <Reveal><FoldersSection /></Reveal>
+      <Reveal><BooksSection /></Reveal>
+      <Reveal><NewsSection posts={posts.filter(isNews)} /></Reveal>
+      <Reveal><SectionCards /></Reveal>
+      <Reveal><Testimonials /></Reveal>
+      <Reveal><CertificateCheck /></Reveal>
+      <Reveal><InstagramBand /></Reveal>
+      <Reveal><FaqAccordion /></Reveal>
+      <Reveal><BlogSection posts={posts.filter((post) => !isNews(post))} /></Reveal>
     </>
   );
 }

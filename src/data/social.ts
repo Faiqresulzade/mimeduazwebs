@@ -23,3 +23,6 @@ const ALL_SOCIAL: { name: string; icon: IconName; url: string | null }[] = [
 ];
 
 export const SOCIAL_LINKS = ALL_SOCIAL.flatMap((item) => (item.url ? [{ ...item, url: item.url }] : []));
+
+/** Android tətbiqi. */
+export const GOOGLE_PLAY_URL = 'https://play.google.com/store/apps/details?id=az.mimedu.app';

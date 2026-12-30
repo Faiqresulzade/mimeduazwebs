@@ -7,6 +7,7 @@ import {
   SUPPORT_HOURS,
 } from '../../data/legal';
 import { SOCIAL_LINKS } from '../../data/social';
+import { GooglePlayLink } from '../ui/GooglePlayLink';
 import { Icon } from '../ui/Icon';
 
 /** Sosial şəbəkə işarələri. Ünvanı hələ yazılmayan səhifə görünmür. */
@@ -63,6 +64,7 @@ export function ContactBlock() {
         <div className="mt-3">
           <SocialLinks onDark />
         </div>
+        <GooglePlayLink className="mt-4 w-full [text-shadow:none]" />
         <Link to="/elaqe" className="mt-3 inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-yellow">
           Rekvizitlər və ünvan →
         </Link>

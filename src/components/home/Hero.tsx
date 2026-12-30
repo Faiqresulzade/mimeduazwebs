@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../ui/Button';
 import { PosterCarousel, PosterImage, PosterPlaceholder, type PosterSlide } from './PosterCarousel';
+import { GooglePlayLink } from '../ui/GooglePlayLink';
 import { fileUrl } from '../../api/client';
 import { formatNumber } from '../../lib/format';
 import { isRecording, trainingCountdown, trainingDateLabel } from '../../lib/trainingDates';
@@ -12,6 +14,8 @@ interface HeroProps {
   /** Posteri olan aktiv təlimlər, ən yenisi birinci. null — hələ yüklənir; boşdursa yerində statistika qalır. */
   latest: Training[] | null;
 }
+
+const MIN_RESOURCES = 20;
 
 function trainingSlide(training: Training, index: number): PosterSlide {
   const countdown = trainingCountdown(training);
@@ -34,8 +38,15 @@ function trainingSlide(training: Training, index: number): PosterSlide {
 export function Hero({ stats, latest }: HeroProps) {
   // Yüklənərkən də poster yeri saxlanılır — səhifə gözün qabağında dəyişməsin.
   const hasPosters = latest === null || latest.length > 0;
+  // Posterlər yaddaşdadırsa telefonda birinci gəlir; ilk girişdə server gec cavab verə bilər,
+  // ona görə boş çərçivə yox, başlıq və düymələr yuxarıda durur (sonradan yer dəyişmir).
+  const [postersFirst] = useState(Boolean(latest?.length));
+  const posterOrder = postersFirst ? 'order-first lg:order-none' : '';
   const items = [
-    { label: 'Hazır resurs', value: stats ? formatNumber(stats.resourceCount) : '—' },
+    // Az olanda rəqəm göstərilmir; 20-yə çatanda özü qayıdır.
+    ...(stats && stats.resourceCount >= MIN_RESOURCES
+      ? [{ label: 'Hazır resurs', value: formatNumber(stats.resourceCount) }]
+      : []),
     { label: 'Qeydiyyatlı müəllim', value: stats ? formatNumber(stats.teacherCount) : '—' },
     { label: 'Aktiv təlim', value: stats ? formatNumber(stats.trainingCount) : '—' },
     // Bazadakı sertifikatlar hələ test sertifikatlarıdır — təmizlənəndən sonra «Verilmiş sertifikat» qayıdacaq.
@@ -43,10 +54,14 @@ export function Hero({ stats, latest }: HeroProps) {
   ];
 
   const statCards = (
-    <dl className={`grid grid-cols-2 gap-3 lg:gap-4 ${hasPosters ? 'lg:col-span-2 lg:grid-cols-4' : ''}`}>
+    <dl
+      className={`grid gap-2 lg:gap-4 ${items.length === 3 ? 'grid-cols-3' : 'grid-cols-2'} ${
+        hasPosters ? `lg:col-span-2 ${items.length === 3 ? '' : 'lg:grid-cols-4'}` : ''
+      }`}
+    >
       {items.map((item) => (
-        <div key={item.label} className="card p-5">
-          <dt className="text-[13px] font-medium text-brand-muted">{item.label}</dt>
+        <div key={item.label} className="card flex flex-col justify-between !p-3 lg:!p-5">
+          <dt className="text-xs font-medium text-brand-muted lg:text-[13px]">{item.label}</dt>
           <dd className="mt-1.5 font-heading text-[22px] font-bold text-brand-navy lg:text-3xl">
             {item.value}
           </dd>
@@ -83,12 +98,12 @@ export function Hero({ stats, latest }: HeroProps) {
             <Link to="/resurslar">
               <Button variant="secondary">Resurs Bankı</Button>
             </Link>
+            <GooglePlayLink />
           </div>
         </div>
 
-        {/* Telefonda poster mətndən əvvəl gəlir — sayt açılan kimi görünsün. */}
-        {latest === null ? <PosterPlaceholder /> : (
-          <PosterCarousel label="Yeni təlimlər" items={latest.map(trainingSlide)} className="order-first lg:order-none" />
+        {latest === null ? <PosterPlaceholder className={posterOrder} /> : (
+          <PosterCarousel label="Yeni təlimlər" items={latest.map(trainingSlide)} className={posterOrder} />
         )}
 
         {statCards}

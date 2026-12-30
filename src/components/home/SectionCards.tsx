@@ -3,16 +3,18 @@ import { Link } from 'react-router-dom';
 import { homeSections } from '../../data/static';
 import { Icon } from '../ui/Icon';
 
-const HINT_STEP_MS = 220;
-const HINT_HOLD_MS = 1300;
+const HINT_STEP_MS = 280;
+const HINT_HOLD_MS = 2200;
 
-/** Toxunanda çevrilən kartlar: üzdə ad, arxada izah və keçid. Bölmə ilk dəfə görünəndə bir dəfə özləri çevrilir. */
+/** Toxunanda çevrilən kartlar: üzdə ad, arxada izah və keçid. Ekrana çatanda bir dəfə özləri çevrilir. */
 export function SectionCards() {
   const [flipped, setFlipped] = useState<string[]>([]);
   const grid = useRef<HTMLDivElement>(null);
   const timers = useRef<number[]>([]);
+  const hint = useRef<IntersectionObserver | null>(null);
 
   const stopHint = () => {
+    hint.current?.disconnect();
     timers.current.forEach(window.clearTimeout);
     timers.current = [];
   };
@@ -21,21 +23,29 @@ export function SectionCards() {
     const node = grid.current;
     if (!node || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
+    // Hər kart ekrana çatanda növbə ilə çevrilir, arxasını göstərib qayıdır.
+    const cards = [...node.children];
+    let next = 0;
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        observer.disconnect();
-        homeSections.forEach((section, index) => {
-          const start = 300 + index * HINT_STEP_MS;
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          observer.unobserve(entry.target);
+          const { to } = homeSections[cards.indexOf(entry.target)];
+          const now = performance.now();
+          const start = Math.max(now + 350, next);
+          next = start + HINT_STEP_MS;
           timers.current.push(
-            window.setTimeout(() => setFlipped((list) => [...list, section.to]), start),
-            window.setTimeout(() => setFlipped((list) => list.filter((to) => to !== section.to)), start + HINT_HOLD_MS),
+            window.setTimeout(() => setFlipped((list) => [...list, to]), start - now),
+            window.setTimeout(() => setFlipped((list) => list.filter((item) => item !== to)), start - now + HINT_HOLD_MS),
           );
         });
       },
-      { threshold: 0.35 },
+      // Aşağıda telefonun alt menyusu var — kart onun altından çıxandan sonra çevrilsin.
+      { threshold: 0.7, rootMargin: '0px 0px -64px 0px' },
     );
-    observer.observe(node);
+    hint.current = observer;
+    cards.forEach((card) => observer.observe(card));
     return () => {
       observer.disconnect();
       stopHint();
