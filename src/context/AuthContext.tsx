@@ -45,6 +45,7 @@ export interface AuthContextValue {
     idToken: string,
     accountType?: AccountType,
     acceptTerms?: boolean,
+    phone?: string,
   ) => Promise<GoogleLoginResult>;
   becomeAuthor: (payload?: BecomeAuthorRequest) => Promise<User>;
   updatePhone: (phone: string) => Promise<void>;
@@ -114,8 +115,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loginWithGoogle = useCallback(
-    async (idToken: string, accountType?: AccountType, acceptTerms?: boolean): Promise<GoogleLoginResult> => {
-      const result = await authApi.google({ idToken, accountType, acceptTerms });
+    async (idToken: string, accountType?: AccountType, acceptTerms?: boolean, phone?: string): Promise<GoogleLoginResult> => {
+      const result = await authApi.google({ idToken, accountType, acceptTerms, phone });
       if (result.requiresAccountType || !result.auth) {
         return { status: 'needsAccountType', email: result.email, fullName: result.fullName };
       }

@@ -1,12 +1,21 @@
 import { createContext, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth';
 import { PhoneForm } from '../components/ui/PhoneForm';
+
+/** Nömrəsi olmayan köhnə müəllimdən bir dəfə soruşulur (bu cihazda); «Sonra» deyə bilər. */
+const ASKED_KEY = 'mimedu.phone.asked';
+const ASK_ON = /^\/(panel|profil)?\/?$/;
 
 /** Nömrə soruşur; yazılıb saxlanılsa true, bağlansa false qaytarır. */
 // eslint-disable-next-line react-refresh/only-export-components
 export const PhonePromptContext = createContext<() => Promise<boolean>>(() => Promise.resolve(false));
 
 export function PhonePromptProvider({ children }: { children: ReactNode }) {
+  const { user, isTeacher, isAdmin } = useAuth();
+  const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
+  const [reminder, setReminder] = useState(false);
   const resolver = useRef<((saved: boolean) => void) | null>(null);
 
   const ask = useCallback(
@@ -14,6 +23,7 @@ export function PhonePromptProvider({ children }: { children: ReactNode }) {
       new Promise<boolean>((resolve) => {
         resolver.current?.(false);
         resolver.current = resolve;
+        setReminder(false);
         setOpen(true);
       }),
     [],
@@ -24,6 +34,20 @@ export function PhonePromptProvider({ children }: { children: ReactNode }) {
     resolver.current = null;
     setOpen(false);
   }, []);
+
+  const missing = Boolean(user) && isTeacher && !isAdmin && !user?.phoneNumber;
+  const userId = user?.id;
+  useEffect(() => {
+    if (!missing || !userId || !ASK_ON.test(pathname)) return;
+    try {
+      if (localStorage.getItem(ASKED_KEY) === userId) return;
+      localStorage.setItem(ASKED_KEY, userId);
+    } catch {
+      return; // Yaddaş bağlıdırsa hər səhifədə soruşub bezdirməyək.
+    }
+    setReminder(true);
+    setOpen(true);
+  }, [missing, userId, pathname]);
 
   useEffect(() => {
     if (!open) return;
@@ -48,7 +72,9 @@ export function PhonePromptProvider({ children }: { children: ReactNode }) {
               Əlaqə nömrəniz
             </h2>
             <p className="mb-4 mt-2 text-sm leading-relaxed text-brand-ink">
-              Təlim və ya qovluqla bağlı sizinlə əlaqə saxlamağımız üçün nömrənizi yazın. Bir dəfə soruşulur.
+              {reminder
+                ? 'Hesabınızda və ya materialınızda sual yaranarsa, sizə tez çata bilək deyə nömrənizi yazın. E-poçt çox vaxt görünmür.'
+                : 'Təlim və ya qovluqla bağlı sizinlə əlaqə saxlamağımız üçün nömrənizi yazın. Bir dəfə soruşulur.'}
             </p>
             <PhoneForm onSaved={() => close(true)} />
             <button
@@ -56,7 +82,7 @@ export function PhonePromptProvider({ children }: { children: ReactNode }) {
               onClick={() => close(false)}
               className="mt-2 min-h-[44px] w-full text-sm font-semibold text-brand-muted"
             >
-              İmtina
+              {reminder ? 'Sonra' : 'İmtina'}
             </button>
           </div>
         </div>

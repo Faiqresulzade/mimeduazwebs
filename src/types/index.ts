@@ -63,6 +63,8 @@ export interface RegisterRequest {
   accountType?: AccountType;
   /** İstifadə şərtləri və məxfilik siyasəti ilə razılıq — məcburi. */
   acceptTerms: boolean;
+  /** Müəllimin əlaqə nömrəsi — müəllim üçün məcburi, şagirddən istənilmir. */
+  phone?: string;
 }
 
 /** Google ilə giriş: yeni istifadəçidə hesab növü sonradan göndərilir. */
@@ -71,6 +73,7 @@ export interface GoogleLoginRequest {
   accountType?: AccountType;
   /** Yeni hesab yaradılanda məcburi (hesab növü ekranındakı checkbox). */
   acceptTerms?: boolean;
+  phone?: string;
 }
 
 export interface GoogleLoginResponse {
@@ -746,6 +749,7 @@ export interface AdminUser {
   examSalesAllowed?: boolean;
   examSalesRequestedAt?: string | null;
   isVerified?: boolean;
+  phoneNumber?: string | null;
 }
 
 export interface SalesSummary {

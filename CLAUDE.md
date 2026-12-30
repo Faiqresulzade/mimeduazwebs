@@ -22,3 +22,4 @@
 - **Qar** (30.12): `home/Snow.tsx`, 10.01.2027-nin sonunda özü sönür, «Qarı söndür» düyməsi də onunla gedir — sonra fayl silinə bilər.
 - **EarnBand** (30.12): gəlir faizi yazılmır. Müəllif payı 70%, komissiya 30% (30.12), hesablama backend-də `Commission:*Percent`. Ödəniş açılanda «Satış tezliklə açılır» sətri silinməlidir.
 - **«Hazır resurs»** rəqəmi 20-dən az olanda ana səhifədə görünmür.
+- **Müəllimin nömrəsi** (30.12): qeydiyyatda (Google-da da) müəllim üçün məcburidir, şagirddən istənilmir. Köhnə müəllimdən bir dəfə soruşulur (`PhonePromptContext`). SMS kodu yoxdur.

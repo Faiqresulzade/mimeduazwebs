@@ -10,7 +10,7 @@ import { StatusBadge } from '../../ui/Badge';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorNote } from '../../ui/ErrorNote';
 import { Spinner } from '../../ui/Spinner';
-import { formatNumber } from '../../../lib/format';
+import { formatNumber, formatPhone } from '../../../lib/format';
 import type { AccountType, AdminUser } from '../../../types';
 
 /** Köhnə qeydiyyatda növ soruşulmurdu — çoxu müəllimdir, giriş məhdud deyil. */
@@ -136,7 +136,7 @@ export default function UsersTab() {
   const words = plain(query).split(/\s+/).filter(Boolean);
   const matching = words.length
     ? users.filter((user) => {
-        const haystack = plain(`${user.fullName} ${user.email}`);
+        const haystack = plain(`${user.fullName} ${user.email} ${user.phoneNumber ?? ''}`);
         return words.every((word) => haystack.includes(word));
       })
     : users;
@@ -161,7 +161,7 @@ export default function UsersTab() {
           label="Axtarış"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Ad, soyad və ya e-poçt"
+          placeholder="Ad, soyad, e-poçt və ya nömrə"
         />
       </div>
 
@@ -184,6 +184,21 @@ export default function UsersTab() {
                     </Link>
                   </p>
                   <p className="mt-0.5 truncate text-sm text-brand-muted">{user.email}</p>
+                  {user.phoneNumber && (
+                    <p className="mt-0.5 flex flex-wrap gap-x-4 text-sm">
+                      <a href={`tel:${user.phoneNumber}`} className="font-semibold text-brand-blue">
+                        {formatPhone(user.phoneNumber)}
+                      </a>
+                      <a
+                        href={`https://wa.me/${user.phoneNumber.replace(/\D/g, '')}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-free-text"
+                      >
+                        WhatsApp
+                      </a>
+                    </p>
+                  )}
                   <p className="mt-0.5 text-xs text-brand-faint">
                     {user.subject ?? 'Fənn qeyd edilməyib'} ·{' '}
                     {formatNumber(user.resourceCount)} resurs ·{' '}

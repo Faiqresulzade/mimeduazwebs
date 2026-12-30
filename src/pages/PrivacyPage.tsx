@@ -66,8 +66,9 @@ export default function PrivacyPage() {
               uçotu üçün. Kart nömrəsi toplanmır.
             </li>
             <li>
-              <strong>Əlaqə nömrəsi:</strong> təlim və ya müəllim qovluğu alanda istənilir və yalnız həmin
-              alışla bağlı əlaqə (vaxt, qoşulma, ödəniş) üçün istifadə olunur. Onu yalnız
+              <strong>Əlaqə nömrəsi:</strong> müəllim qeydiyyatdan keçəndə, təlim və ya müəllim qovluğu alanda istənilir.
+              Yalnız təlim, yüklədiyiniz material, alış və hesabınızla bağlı əlaqə üçün istifadə olunur. Şagirddən
+              qeydiyyatda nömrə istənilmir. Onu yalnız
               administrator görür; reklam üçün istifadə edilmir və üçüncü tərəfə verilmir. Administrator
               məhsulu səbətinə əlavə edənlərin də adını və nömrəsini görür.
             </li>

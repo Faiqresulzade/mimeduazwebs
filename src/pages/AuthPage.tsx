@@ -9,6 +9,7 @@ import { PasswordInput } from '../components/ui/PasswordInput';
 import { ErrorNote } from '../components/ui/ErrorNote';
 import { GoogleSignInButton } from '../components/auth/GoogleSignInButton';
 import type { AccountType, User } from '../types';
+import { isValidPhone, PHONE_ERROR, PHONE_HINT } from '../lib/phone';
 import { PASSWORD_MIN_LENGTH } from '../lib/constants';
 
 type Mode = 'login' | 'register';
@@ -51,6 +52,7 @@ export default function AuthPage() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [subject, setSubject] = useState('');
+  const [phone, setPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [googlePending, setGooglePending] = useState<GooglePending | null>(null);
@@ -86,9 +88,18 @@ export default function AuthPage() {
   async function confirmGoogleType() {
     if (!googlePending || !googleType) return;
     setError(null);
+    if (googleType === 'Teacher' && !isValidPhone(phone)) {
+      setError(PHONE_ERROR);
+      return;
+    }
     setSubmitting(true);
     try {
-      const result = await loginWithGoogle(googlePending.idToken, googleType, true);
+      const result = await loginWithGoogle(
+        googlePending.idToken,
+        googleType,
+        true,
+        googleType === 'Teacher' ? phone.trim() : undefined,
+      );
       if (result.status === 'signedIn') finish(result.user);
     } catch (err) {
       // Google token-in ömrü 1 saatdır - bitibsə istifadəçi yenidən Google düyməsinə basır.
@@ -110,6 +121,10 @@ export default function AuthPage() {
     }
     if (mode === 'register' && fullName.trim().length < 3) {
       setError('Ad və soyadınızı yazın.');
+      return;
+    }
+    if (mode === 'register' && accountType === 'Teacher' && !isValidPhone(phone)) {
+      setError(PHONE_ERROR);
       return;
     }
     if (!email.includes('@')) {
@@ -154,6 +169,7 @@ export default function AuthPage() {
                 accountType === 'Teacher' ? subject.trim() || undefined : undefined,
               accountType: accountType ?? undefined,
               acceptTerms,
+              phone: accountType === 'Teacher' ? phone.trim() : undefined,
             });
 
       finish(user);
@@ -200,6 +216,23 @@ export default function AuthPage() {
                 );
               })}
             </div>
+
+            {googleType === 'Teacher' && (
+              <div className="mt-4">
+                <Input
+                  name="phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  label="Əlaqə nömrəsi"
+                  value={phone}
+                  maxLength={25}
+                  onChange={(event) => setPhone(event.target.value)}
+                  placeholder="050 123 45 67"
+                  hint={PHONE_HINT}
+                />
+              </div>
+            )}
 
             <div className="mt-4">
               <TermsCheckbox checked={acceptTerms} onChange={setAcceptTerms} />
@@ -302,6 +335,21 @@ export default function AuthPage() {
                   autoComplete="name"
                   placeholder="Nigar Əliyeva"
                 />
+
+                {accountType === 'Teacher' && (
+                  <Input
+                    name="phone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    label="Əlaqə nömrəsi"
+                    value={phone}
+                    maxLength={25}
+                    onChange={(event) => setPhone(event.target.value)}
+                    placeholder="050 123 45 67"
+                    hint={PHONE_HINT}
+                  />
+                )}
 
                 {accountType === 'Teacher' && (
                   <Input
