@@ -7,6 +7,8 @@ const HINT_STEP_MS = 280;
 const HINT_HOLD_MS = 2200;
 /** Sonra bölmə ekranda qaldıqca kartlar bir-bir çevrilməyə davam edir. */
 const LOOP_MS = 2600;
+/** Telefonda toxunuşdan sonra `:hover` ilişib qalır — yalnız siçanı olan cihazda nəzərə alınır. */
+const HOVER = window.matchMedia('(hover: hover)');
 
 /** Toxunanda çevrilən kartlar: üzdə ad, arxada izah və keçid. Ekranda olduqca özləri növbə ilə çevrilir; toxunandan sonra dayanır. */
 export function SectionCards() {
@@ -27,7 +29,7 @@ export function SectionCards() {
 
   useEffect(() => {
     const node = grid.current;
-    if (!node || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!node) return;
 
     // Hər kart ekrana çatanda növbə ilə çevrilir, arxasını göstərib qayıdır.
     const cards = [...node.children];
@@ -60,7 +62,7 @@ export function SectionCards() {
       if (!entry.isIntersecting || touched.current) return;
       loop.current = window.setInterval(() => {
         // Birinci dövrə (kartların öz növbəsi) bitməyibsə və ya kompüterdə siçan üstündədirsə gözləyir.
-        if (performance.now() < next + HINT_HOLD_MS || document.hidden || node.matches(':hover')) return;
+        if (performance.now() < next + HINT_HOLD_MS || document.hidden || HOVER.matches && node.matches(':hover')) return;
         setFlipped([homeSections[turn % homeSections.length].to]);
         turn += 1;
       }, LOOP_MS);
@@ -80,7 +82,7 @@ export function SectionCards() {
           const open = flipped.includes(section.to);
           return (
             <div key={section.to} className="h-[176px] [perspective:900px] lg:h-[200px]">
-              <div className={`flip-inner relative h-full ${open ? '[transform:rotateY(180deg)]' : ''}`}>
+              <div data-open={open} className={`flip-inner relative h-full ${open ? '[transform:rotateY(180deg)]' : ''}`}>
                 <button
                   type="button"
                   aria-expanded={open}
