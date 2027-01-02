@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { trainingsApi } from '../../../api';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import { useToast } from '../../../hooks/useToast';
 import { formatDateTime, formatPhone } from '../../../lib/format';
-import type { TrainingCartInterest, TrainingEnrollment } from '../../../types';
+import type { AddEnrollmentsResult, TrainingCartInterest, TrainingEnrollment } from '../../../types';
 import { Button } from '../../ui/Button';
 import { ErrorNote } from '../../ui/ErrorNote';
 import { Spinner } from '../../ui/Spinner';
+import { Textarea } from '../../ui/Textarea';
 
 interface Props {
   trainingId: string;
@@ -146,6 +147,15 @@ export function TrainingEnrollmentsPanel({ trainingId, trainingName, onCountChan
         </div>
       </div>
 
+      <AddTeachers
+        trainingId={trainingId}
+        onAdded={(next) => {
+          setItems(next);
+          setInterested((current) => current.filter((item) => !next.some((other) => other.userId === item.userId)));
+          onCountChange(next.length);
+        }}
+      />
+
       {error ? (
         <ErrorNote message={error} />
       ) : items === null ? (
@@ -259,5 +269,63 @@ function PhoneLink({ phone }: { phone?: string | null }) {
     </a>
   ) : (
     <>nömrə yoxdur</>
+  );
+}
+
+/** Mətndəki bütün e-poçtlar: siyahı, cədvəl sütunu və ya mesaj olduğu kimi yapışdırıla bilər. */
+const findEmails = (text: string) => [...new Set((text.match(/[^\s,;<>()"']+@[^\s,;<>()"']+\.[a-z]{2,}/gi) ?? []).map((e) => e.toLowerCase()))];
+
+function AddTeachers({ trainingId, onAdded }: { trainingId: string; onAdded: (items: TrainingEnrollment[]) => void }) {
+  const { toast } = useToast();
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<AddEnrollmentsResult | null>(null);
+  const emails = findEmails(text);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setResult(null);
+    try {
+      const data = await trainingsApi.addEnrollments(trainingId, emails);
+      setResult(data);
+      // Tapılmayanlar xanada qalır: müəllim qeydiyyatdan keçəndən sonra yenidən basmaq kifayətdir.
+      setText(data.notFound.concat(data.pupilAccounts).join('\n'));
+      onAdded(data.enrollments);
+      if (data.added > 0) toast(`${data.added} müəllim təlimə yazıldı.`);
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Əlavə olunmadı.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-4 space-y-3">
+      <Textarea
+        name={`add-teachers-${trainingId}`}
+        label="Müəllim əlavə et"
+        rows={3}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        placeholder="ad@gmail.com"
+        hint="Ödəniş edən müəllimin saytdakı e-poçtunu yazın. Bir neçəsini birlikdə yapışdıra bilərsiniz."
+      />
+      <Button type="submit" size="sm" disabled={busy || emails.length === 0}>
+        {busy ? 'Əlavə olunur…' : emails.length > 1 ? `${emails.length} müəllimi əlavə et` : 'Əlavə et'}
+      </Button>
+      {result && (
+        <div role="status" className="space-y-1 break-words rounded-xl bg-brand-chipBg px-4 py-3 text-sm text-brand-slate">
+          <p>Əlavə olundu: {result.added}</p>
+          {result.alreadyEnrolled.length > 0 && <p>Artıq yazılıb: {result.alreadyEnrolled.join(', ')}</p>}
+          {result.notFound.length > 0 && (
+            <p>Saytda qeydiyyatı yoxdur: {result.notFound.join(', ')}. Qeydiyyatdan keçəndən sonra yenidən əlavə edin.</p>
+          )}
+          {result.pupilAccounts.length > 0 && (
+            <p>Şagird hesabıdır: {result.pupilAccounts.join(', ')}. Əvvəl İstifadəçilər bölməsində müəllimə çevirin.</p>
+          )}
+        </div>
+      )}
+    </form>
   );
 }

@@ -25,3 +25,4 @@
 - **Müəllimin nömrəsi** (30.12): qeydiyyatda (Google-da da) müəllim üçün məcburidir, şagirddən istənilmir. Köhnə müəllimdən bir dəfə soruşulur (`PhonePromptContext`). SMS kodu yoxdur.
 - **Kabinet** (02.01.2027): `/kabinet` müəllim, `/admin/kabinetler` admin. Menyuda yalnız kabineti olana görünür (`useHasCabinet`). Sınaq JSON faylı admin paneldən yüklənir, repoya qoyulmur (repo publikdir).
 - **Sertifikat** (02.01.2027): `/admin/sertifikatlar` — möhür və imza (PNG, yalnız bazada saxlanır, **repoya əlavə etmə**: repo publikdir), təlim üzrə mətn, nümunə və verilmiş sertifikatların siyahısı. Sertifikat şəkli backend-də çəkilir.
+- **Təlimə əl ilə yazmaq** (02.01.2027): Admin → Təlimlər → qeydiyyatlar → «Müəllim əlavə et» (`TrainingEnrollmentsPanel`), ödəniş saytda açılana qədər.

@@ -1,6 +1,7 @@
 import { api } from './client';
 import { compressPoster } from '../lib/posterImage';
 import type {
+  AddEnrollmentsResult,
   CreateTrainingRequest,
   ExamImport,
   LessonProgress,
@@ -115,6 +116,12 @@ export const trainingsApi = {
   /** Təlimə yazılanlar. Yalnız Admin. */
   async enrollments(id: string) {
     const { data } = await api.get<TrainingEnrollment[]>(`/trainings/${id}/enrollments`);
+    return data;
+  },
+
+  /** Ödənişi saytdan kənar edən müəllimləri e-poçtla yazır. Yalnız Admin. */
+  async addEnrollments(id: string, emails: string[]) {
+    const { data } = await api.post<AddEnrollmentsResult>(`/trainings/${id}/enrollments`, { emails });
     return data;
   },
 

@@ -1669,6 +1669,16 @@ export interface TrainingEnrollment {
   driveGrantedAt?: string | null;
 }
 
+/** Admin-in e-poçtla əlavə etməsinin nəticəsi. */
+export interface AddEnrollmentsResult {
+  added: number;
+  alreadyEnrolled: string[];
+  /** Saytda hesabı yoxdur. */
+  notFound: string[];
+  pupilAccounts: string[];
+  enrollments: TrainingEnrollment[];
+}
+
 /** Təlimi səbətə atıb hələ ödəniş etməyən istifadəçi (Admin). */
 export interface TrainingCartInterest {
   userId: string;
