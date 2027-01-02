@@ -57,7 +57,7 @@ export function CertificateCheck() {
           Sertifikat yoxlama
         </h2>
         <p className="mt-3 max-w-2xl text-[13px] text-brand-muted lg:mt-2 lg:text-sm">
-          Sertifikatın aşağı sağ küncündəki kodu daxil edin. Yoxlama üçün hesab lazım
+          Sertifikatdakı QR kodun altında yazılan kodu daxil edin. Yoxlama üçün hesab lazım
           deyil — məktəb rəhbərliyi də istifadə edə bilər.
         </p>
 

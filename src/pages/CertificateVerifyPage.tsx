@@ -58,7 +58,7 @@ export default function CertificateVerifyPage() {
           Sertifikat yoxlaması
         </h1>
         <p className="text-[13px] text-brand-muted lg:mt-2 lg:text-sm">
-          Sertifikatın aşağı sağ küncündəki kodu daxil edin. Yoxlama üçün hesab lazım deyil.
+          Sertifikatdakı QR kodun altında yazılan kodu daxil edin. Yoxlama üçün hesab lazım deyil.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-4 flex gap-2">

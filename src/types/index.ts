@@ -730,6 +730,31 @@ export interface CertificateVerifyResult {
   issuedAt: string | null;
 }
 
+/** Admin siyahısı. */
+export interface AdminCertificate {
+  id: string;
+  code: string;
+  holderName: string;
+  holderEmail: string | null;
+  kind: 'Training' | 'Exam' | 'Resource';
+  title: string;
+  issuedAt: string;
+}
+
+/** Möhür və imza yüklənibmi — şəkillərin özü API ilə qaytarılmır. */
+export interface CertificateSeal {
+  hasStamp: boolean;
+  hasSignature: boolean;
+}
+
+export interface TrainingCertificateText {
+  trainingId: string;
+  /** null — hazır mətn yazılır. */
+  text: string | null;
+  defaultText: string;
+  hasExam: boolean;
+}
+
 /* ---------- Admin ---------- */
 
 export interface AdminUser {

@@ -47,13 +47,3 @@ export function getPassedResourceIds(userId: string | undefined): Set<string> {
   if (!userId) return new Set();
   return new Set(readPassedMap()[userId] ?? []);
 }
-
-/* -------------------------------------------------------------------------
- * 6. Bütün verilmiş sertifikatların siyahısı (admin) — spec §12.5
- * TODO(backend): GET /api/v1/admin/certificates → CertificateDto[]
- *
- * Backend yalnız `/certificates/mine` və `/certificates/verify/{code}`
- * verir. Admin panelində hazırda yalnız cari sessiyada verilmiş
- * sertifikatlar göstərilir.
- * ---------------------------------------------------------------------- */
-export const ADMIN_CERTIFICATE_LIST_SUPPORTED = false;
