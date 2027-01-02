@@ -60,3 +60,9 @@ export interface SaveCabinetLesson {
   durationMinutes: number;
   videoUrl: string | null;
 }
+
+export interface CabinetImport {
+  attached: number;
+  unmatched: string[];
+  problems: string[];
+}

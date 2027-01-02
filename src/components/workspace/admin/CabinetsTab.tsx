@@ -11,6 +11,7 @@ import { Input } from '../../ui/Input';
 import { Select } from '../../ui/Select';
 import { Spinner } from '../../ui/Spinner';
 import { Textarea } from '../../ui/Textarea';
+import { planSchedule } from '../../../lib/cabinetSchedule';
 import { formatPhone } from '../../../lib/format';
 
 const SUBJECTS = ['Kimya', 'Kurikulum', 'Aylıq sınaq'];
@@ -195,6 +196,24 @@ function CabinetEditor({ id, onSaved }: { id: string; onSaved: () => void }) {
     await run(async () => cabinetsApi.setExam(id, lessonId, await uploadImages(exam)), 'Sınaq dərsə qoyuldu.');
   }
 
+  async function importExams() {
+    setBusy(true);
+    try {
+      const result = await cabinetsApi.importExams();
+      show(await cabinetsApi.get(id));
+      const notes = [
+        result.attached ? `${result.attached} sınaq dərsə qoyuldu.` : 'Yeni sınaq yoxdur.',
+        ...result.problems,
+        ...(result.unmatched.length ? [`Mövzusu tapılmayan fayl: ${result.unmatched.join(', ')}`] : []),
+      ];
+      toast(notes.join(' '));
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Drive yoxlanmadı.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!data) return <Spinner />;
 
   return (
@@ -217,6 +236,23 @@ function CabinetEditor({ id, onSaved }: { id: string; onSaved: () => void }) {
 
       <div>
         <h3 className="font-heading text-base font-semibold text-brand-navy">Dərslər</h3>
+        {lessons.length > 0 && (
+          <SchedulePlanner
+            onPlan={(plan) => {
+              setLessons((current) => planSchedule(current, plan));
+              setDirty(true);
+              toast('Tarixlər yazıldı. Baxın və «Yadda saxla» basın.');
+            }}
+          />
+        )}
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <Button size="sm" variant="secondary" disabled={busy || dirty} onClick={importExams}>
+            Sınaqları indi yoxla
+          </Button>
+          <p className="min-w-[200px] flex-1 text-sm text-brand-muted">
+            Sınaqlar Drive-dan özü gəlir: faylın adı dərsin mövzusu ilə eyni olmalıdır. Mövzunu dəyişsəniz, faylın adını da dəyişin.
+          </p>
+        </div>
         <ol className="mt-3 space-y-3">
           {lessons.map((lesson, index) => {
             const saved = data.lessons.find((item) => item.id === lesson.id);
@@ -262,7 +298,7 @@ function CabinetEditor({ id, onSaved }: { id: string; onSaved: () => void }) {
                     </>
                   ) : saved && !dirty ? (
                     <label className="cursor-pointer rounded-pill border border-brand-border px-3 py-1.5 font-medium text-brand-navy hover:bg-brand-hoverBg">
-                      Sınaq faylını qoy
+                      Öz faylımı qoy
                       <input
                         type="file"
                         accept=".json,application/json"
@@ -307,6 +343,59 @@ function CabinetEditor({ id, onSaved }: { id: string; onSaved: () => void }) {
       </div>
 
       <Members id={id} lessons={data.lessons} onChanged={onSaved} />
+    </div>
+  );
+}
+
+const WEEKDAYS = ['B.e.', 'Ç.a.', 'Ç.', 'C.a.', 'C.', 'Ş.', 'B.'];
+
+function SchedulePlanner({ onPlan }: { onPlan: (plan: Parameters<typeof planSchedule>[1]) => void }) {
+  const [plan, setPlan] = useState({ from: '', kimyaDays: [2, 5], kimyaTime: '', kurikulumDays: [7], kurikulumTime: '' });
+  const ready =
+    plan.from && (!plan.kimyaDays.length || plan.kimyaTime) && (!plan.kurikulumDays.length || plan.kurikulumTime) &&
+    plan.kimyaDays.length + plan.kurikulumDays.length > 0;
+
+  const row = (label: string, daysKey: 'kimyaDays' | 'kurikulumDays', timeKey: 'kimyaTime' | 'kurikulumTime') => (
+    <div>
+      <p className="text-sm font-medium text-brand-ink">{label}</p>
+      <div className="mt-1.5 flex flex-wrap gap-1.5">
+        {WEEKDAYS.map((name, index) => {
+          const on = plan[daysKey].includes(index + 1);
+          return (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={on}
+              className={`rounded-pill border px-3 py-1.5 text-sm font-medium ${on ? 'border-brand-blue bg-brand-blue text-white' : 'border-brand-border text-brand-navy'}`}
+              onClick={() =>
+                setPlan({ ...plan, [daysKey]: on ? plan[daysKey].filter((day) => day !== index + 1) : [...plan[daysKey], index + 1] })
+              }
+            >
+              {name}
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-2">
+        <Input name={timeKey} type="time" label="Saat" value={plan[timeKey]} onChange={(e) => setPlan({ ...plan, [timeKey]: e.target.value })} />
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="mt-3 space-y-4 rounded-xl border border-brand-border bg-brand-hoverBg p-3">
+      <p className="font-heading text-[15px] font-semibold text-brand-navy">Cədvəli özü düzsün</p>
+      <Input name="plan-from" type="date" label="Hansı tarixdən" value={plan.from} onChange={(e) => setPlan({ ...plan, from: e.target.value })} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        {row('Kimya günləri', 'kimyaDays', 'kimyaTime')}
+        {row('Kurikulum günləri', 'kurikulumDays', 'kurikulumTime')}
+      </div>
+      <Button size="sm" disabled={!ready} onClick={() => onPlan(plan)}>
+        Tarixləri düz
+      </Button>
+      <p className="text-sm text-brand-muted">
+        Mövzular siyahıdakı sıra ilə günlərə bölünür. Bu tarixdən əvvəlki dərslər dəyişmir, ona görə cədvəli sonradan da yeniləmək olar.
+      </p>
     </div>
   );
 }

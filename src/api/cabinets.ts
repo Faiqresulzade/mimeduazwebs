@@ -1,6 +1,6 @@
 import { api } from './client';
 import type { CreateExamRequest } from '../types';
-import type { Cabinet, CabinetMember, CabinetSummary, SaveCabinetLesson } from '../types/cabinet';
+import type { Cabinet, CabinetImport, CabinetMember, CabinetSummary, SaveCabinetLesson } from '../types/cabinet';
 
 type SaveCabinet = { name: string; isOpen: boolean; meetUrl: string | null };
 
@@ -33,6 +33,12 @@ export const cabinetsApi = {
 
   async setExam(id: string, lessonId: string, exam: CreateExamRequest) {
     const { data } = await api.post<Cabinet>(`/cabinets/${id}/lessons/${lessonId}/exam`, exam);
+    return data;
+  },
+
+  /** Drive qovluğundakı yeni sınaqları dərslərə indi bağlayır (server bunu 15 dəqiqədən bir özü də edir). */
+  async importExams() {
+    const { data } = await api.post<CabinetImport>('/cabinets/exams/import');
     return data;
   },
 
