@@ -36,6 +36,12 @@ export const cabinetsApi = {
     return data;
   },
 
+  /** İştirakçı yazıbsa 409. */
+  async removeExam(id: string, lessonId: string) {
+    const { data } = await api.delete<Cabinet>(`/cabinets/${id}/lessons/${lessonId}/exam`);
+    return data;
+  },
+
   async members(id: string) {
     const { data } = await api.get<CabinetMember[]>(`/cabinets/${id}/members`);
     return data;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { cabinetsApi } from '../../../api';
+import { cabinetsApi, examsApi } from '../../../api';
 import { apiErrorMessage } from '../../../hooks/useApiError';
 import { useToast } from '../../../hooks/useToast';
 import type { CreateExamRequest } from '../../../types';
@@ -14,6 +14,33 @@ import { Textarea } from '../../ui/Textarea';
 import { formatPhone } from '../../../lib/format';
 
 const SUBJECTS = ['Kimya', 'Kurikulum', 'Aylıq sınaq'];
+
+/** Sınaq faylında qrafik və cədvəl şəkilləri data URL kimi gəlir — əvvəlcə yüklənir, sonra ünvanı yazılır. */
+type ExamFile = Omit<CreateExamRequest, 'sections'> & {
+  sections: (Omit<CreateExamRequest['sections'][number], 'questions'> & {
+    questions: (CreateExamRequest['sections'][number]['questions'][number] & { image?: string })[];
+  })[];
+};
+
+async function uploadImages(file: ExamFile): Promise<CreateExamRequest> {
+  const sections: CreateExamRequest['sections'] = [];
+  for (const section of file.sections) {
+    const questions: CreateExamRequest['sections'][number]['questions'] = [];
+    for (const { image, ...question } of section.questions) {
+      if (image) {
+        const [head, body] = image.split(',');
+        const bytes = Uint8Array.from(atob(body), (char) => char.charCodeAt(0));
+        const type = /data:(.*?);/.exec(head)?.[1] ?? 'image/png';
+        const { imagePath } = await examsApi.uploadImage(new File([bytes], 'sual.png', { type }));
+        questions.push({ ...question, imagePath });
+      } else {
+        questions.push(question);
+      }
+    }
+    sections.push({ ...section, questions });
+  }
+  return { ...file, sections };
+}
 
 /** ISO → <input type="datetime-local"> (brauzerin öz saatı ilə). */
 function toLocal(iso: string | null) {
@@ -157,15 +184,15 @@ function CabinetEditor({ id, onSaved }: { id: string; onSaved: () => void }) {
   }
 
   async function uploadExam(lessonId: string, file: File) {
-    let exam: CreateExamRequest;
+    let exam: ExamFile;
     try {
-      exam = JSON.parse(await file.text()) as CreateExamRequest;
+      exam = JSON.parse(await file.text()) as ExamFile;
       if (!Array.isArray(exam.sections)) throw new Error();
     } catch {
       toast('Bu, sınaq faylı deyil. Claude-un hazırladığı .json faylını seçin.');
       return;
     }
-    await run(() => cabinetsApi.setExam(id, lessonId, exam), 'Sınaq dərsə qoyuldu.');
+    await run(async () => cabinetsApi.setExam(id, lessonId, await uploadImages(exam)), 'Sınaq dərsə qoyuldu.');
   }
 
   if (!data) return <Spinner />;
@@ -220,6 +247,18 @@ function CabinetEditor({ id, onSaved }: { id: string; onSaved: () => void }) {
                       <Link to={`/panel/sinaqlarim/${saved.exam.examId}`} className="font-semibold text-brand-blue">
                         Suallar və cavablar
                       </Link>
+                      <button
+                        type="button"
+                        disabled={busy || dirty}
+                        className="font-semibold text-danger-text disabled:opacity-50"
+                        onClick={() => {
+                          if (window.confirm('Bu sınaq dərsdən çıxarılıb silinsin?')) {
+                            void run(() => cabinetsApi.removeExam(id, saved.id), 'Sınaq çıxarıldı.');
+                          }
+                        }}
+                      >
+                        Sınağı çıxar
+                      </button>
                     </>
                   ) : saved && !dirty ? (
                     <label className="cursor-pointer rounded-pill border border-brand-border px-3 py-1.5 font-medium text-brand-navy hover:bg-brand-hoverBg">
@@ -251,7 +290,7 @@ function CabinetEditor({ id, onSaved }: { id: string; onSaved: () => void }) {
         </ol>
 
         <div className="mt-3 space-y-2">
-          <Textarea name={`titles-${id}`} rows={3} label="Dərs əlavə et" hint="Hər sətirdə bir mövzu yazın." value={titles} onChange={(e) => setTitles(e.target.value)} />
+          <Textarea name={`titles-${id}`} rows={3} label="Dərslərin mövzuları" placeholder={'Kimyanın ilk anlayışları\nMaddə miqdarı. Avoqadro qanunu'} hint="Hər sətirdə bir dərsin mövzusunu yazın, sonra «Siyahıya əlavə et» və «Yadda saxla» basın." value={titles} onChange={(e) => setTitles(e.target.value)} />
           <Button size="sm" variant="secondary" disabled={!titles.trim()} onClick={addTitles}>
             Siyahıya əlavə et
           </Button>

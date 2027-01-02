@@ -242,7 +242,7 @@ function ExamAction({
   if (!exam.isOpen) {
     return (
       <span className="text-sm">
-        {exam.opensAt ? `Bölmə sınağı ${formatDateTime(exam.opensAt)} açılacaq.` : 'Bölmə sınağı dərsdən bir gün əvvəl açılacaq.'}
+        {exam.opensAt ? `Bölmə sınağı ${formatDateTime(exam.opensAt)} açılacaq.` : 'Bölmə sınağı dərsin əvvəlində açılacaq.'}
       </span>
     );
   }
