@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { adminApi } from '../../api';
 import { useAuth } from '../../hooks/useAuth';
+import { useHasCabinet } from '../../hooks/useHasCabinet';
 import { useIsDesktop } from '../../hooks/useIsDesktop';
 import { MenuList, type MenuItem } from '../ui/MenuList';
 import { PupilNote } from '../TeacherOnly';
@@ -60,9 +61,19 @@ const authorItems: MenuItem[] = [
   },
 ];
 
+const cabinetItem: MenuItem = {
+  key: 'cabinet',
+  label: 'Kabinetim',
+  icon: 'school-outline',
+  hint: 'Dərs cədvəli, bölmə sınaqları, nəticələr',
+  to: '/kabinet',
+};
+
 /** Mobil tətbiqin «Müəllim paneli» ekranı. */
 function TeacherPanelMenu() {
   const { canPublishResources, isPupil } = useAuth();
+  const hasCabinet = useHasCabinet();
+  const learning = hasCabinet ? [cabinetItem, ...learnerItems] : learnerItems;
 
   if (isPupil) {
     return (
@@ -78,7 +89,7 @@ function TeacherPanelMenu() {
     return (
       <div className="space-y-5">
         <BecomeAuthorPrompt />
-        <MenuList title="Öyrənmə" items={learnerItems} />
+        <MenuList title="Öyrənmə" items={learning} />
       </div>
     );
   }
@@ -87,7 +98,7 @@ function TeacherPanelMenu() {
     <div className="space-y-5">
       <p className="text-[13px] text-brand-muted">Müəllim · müəllif</p>
       <MenuList title="Müəllif" items={authorItems} />
-      <MenuList title="Öyrənmə" items={learnerItems} />
+      <MenuList title="Öyrənmə" items={learning} />
     </div>
   );
 }
@@ -143,6 +154,7 @@ function AdminPanelMenu() {
             to: '/admin/muellim-tesdiqi',
           },
           { key: 'trainings', label: 'Təlimlər', icon: 'school-outline', to: '/admin/telimler' },
+          { key: 'cabinets', label: 'Kabinetlər', icon: 'school-outline', hint: 'Hazırlıq qrupları, bölmə sınaqları', to: '/admin/kabinetler' },
           { key: 'folders', label: 'Müəllim qovluqları', icon: 'folder-outline', to: '/admin/qovluqlar' },
           { key: 'books', label: 'Kitablar', icon: 'bookshelf', hint: 'Kitablar və poçt sifarişləri', to: '/admin/kitablar' },
           { key: 'news', label: 'Xəbərlər', icon: 'newspaper', hint: 'Elan və rəsmi linkləri paylaş', to: '/admin/xeberler' },

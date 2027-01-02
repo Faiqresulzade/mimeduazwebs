@@ -989,6 +989,8 @@ export interface ExamResult {
   dimMax?: number | null;
   isGraduation?: boolean;
   wrongCount?: number;
+  /** Kabinet sınağıdırsa həmin kabinet. */
+  cabinetId?: string | null;
 }
 
 /* --- Müəllim: redaktə, siniflər, nəticələr --- */

@@ -54,7 +54,7 @@ export default function ExamResultPage() {
   return (
     <div className="page max-w-3xl">
       <Link
-        to={`/sinaqlar/${result.examId}`}
+        to={result.cabinetId ? `/kabinet/${result.cabinetId}` : `/sinaqlar/${result.examId}`}
         className="text-sm font-semibold text-brand-blue"
       >
         &larr; {result.examName}
@@ -157,8 +157,8 @@ export default function ExamResultPage() {
       )}
 
       <div className="mt-8">
-        <Link to={result.trainingId ? `/telimler/${result.trainingId}/dersler` : '/sinaqlar'}>
-          <Button variant="secondary">{result.trainingId ? 'Təlimə qayıt' : 'Bütün sınaqlar'}</Button>
+        <Link to={result.cabinetId ? `/kabinet/${result.cabinetId}` : result.trainingId ? `/telimler/${result.trainingId}/dersler` : '/sinaqlar'}>
+          <Button variant="secondary">{result.cabinetId ? 'Kabinetə qayıt' : result.trainingId ? 'Təlimə qayıt' : 'Bütün sınaqlar'}</Button>
         </Link>
       </div>
     </div>

@@ -35,6 +35,8 @@ const PayoutsTab = lazy(() => import('./components/workspace/admin/PayoutsTab'))
 const NewsPage = lazy(() => import('./pages/NewsPage'));
 const BlogPostPage = lazy(() => import('./pages/BlogPostPage'));
 const AuthPage = lazy(() => import('./pages/AuthPage'));
+const CabinetPage = lazy(() => import('./pages/CabinetPage'));
+const CabinetsTab = lazy(() => import('./components/workspace/admin/CabinetsTab'));
 const CartPage = lazy(() => import('./pages/CartPage'));
 const OrdersPage = lazy(() => import('./pages/OrdersPage'));
 const QuizPage = lazy(() => import('./pages/QuizPage'));
@@ -151,6 +153,10 @@ export default function App() {
           <Route element={<ProtectedRoute message="Dərslər üçün hesaba daxil olun" />}>
             <Route path="telimler/:id/dersler" element={<TrainingLessonsPage />} />
           </Route>
+          <Route element={<ProtectedRoute message="Kabinet üçün hesaba daxil olun" />}>
+            <Route path="kabinet" element={<CabinetPage />} />
+            <Route path="kabinet/:id" element={<CabinetPage />} />
+          </Route>
           <Route element={<ProtectedRoute message="Sınaq üçün hesaba daxil olun" />}>
             <Route path="sinaqlar/:id/cehd/:attemptId" element={<ExamRunPage />} />
             <Route path="sinaq-neticesi/:attemptId" element={<ExamResultPage />} />
@@ -189,6 +195,7 @@ export default function App() {
             <Route path="moderasiya" element={<ModerationTab />} />
             <Route path="sinaqlar" element={<AdminExamsTab />} />
             <Route path="telimler" element={<AdminTrainingsTab />} />
+            <Route path="kabinetler" element={<CabinetsTab />} />
             <Route path="qovluqlar" element={<FoldersTab />} />
             <Route path="kitablar" element={<BooksTab />} />
             <Route path="muellim-tesdiqi" element={<VerificationsTab />} />

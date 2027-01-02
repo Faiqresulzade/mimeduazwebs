@@ -1,5 +1,6 @@
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 import { useAuth } from '../hooks/useAuth';
+import { useHasCabinet } from '../hooks/useHasCabinet';
 import type { WorkspaceTab } from '../components/workspace/TabBar';
 
 /** Şagird hesabı material satmır — müəllif bölmələri yalnız icazəsi olana göstərilir. */
@@ -22,6 +23,7 @@ const authorTabs: WorkspaceTab[] = [
 
 export default function TeacherPanelPage() {
   const { canPublishResources, isPupil } = useAuth();
+  const hasCabinet = useHasCabinet();
 
   // "Yüklə" tabı köhnə təlim alan hesabda da qalır — orada "Müəllif ol" təklifi göstərilir.
   const tabs = isPupil
@@ -34,7 +36,7 @@ export default function TeacherPanelPage() {
     <WorkspaceLayout
       title={canPublishResources ? 'Müəllim paneli' : 'Panelim'}
       roleLabel={canPublishResources ? 'Müəllim · müəllif' : isPupil ? 'Şagird' : 'İstifadəçi'}
-      tabs={tabs}
+      tabs={hasCabinet ? [{ to: '/kabinet', label: 'Kabinetim' }, ...tabs] : tabs}
     />
   );
 }

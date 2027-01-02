@@ -32,6 +32,8 @@ const routes: [pattern: string, meta: RouteMeta][] = [
   ['/kitablar/:id', { title: 'Kitab', back: to('/kitablar') }],
   ['/imtahan/:resourceId', { title: 'İmtahan', back: (p) => `/resurslar/${p.resourceId}` }],
   ['/muellif/:id', { title: 'Müəllif', back: to('/resurslar') }],
+  ['/kabinet', { title: 'Kabinetim', back: to('/profil') }],
+  ['/kabinet/:id', { title: 'Kabinetim', back: to('/profil') }],
   ['/sinaqlar/:id', { title: 'Sınaq', back: to('/sinaqlar') }],
   ['/sinaqlar/:id/cehd/:attemptId', { title: 'Sınaq', noBack: true }],
   ['/sinaq-neticesi/:attemptId', { title: 'Sınaq nəticəsi', back: to('/sinaqlar') }],
@@ -85,6 +87,7 @@ const routes: [pattern: string, meta: RouteMeta][] = [
   ['/admin/moderasiya', { title: 'Moderasiya', back: to('/admin') }],
   ['/admin/sinaqlar', { title: 'Sınaq moderasiyası', back: to('/admin') }],
   ['/admin/telimler', { title: 'Təlimlər', back: to('/admin') }],
+  ['/admin/kabinetler', { title: 'Kabinetlər', back: to('/admin') }],
   ['/admin/qovluqlar', { title: 'Müəllim qovluqları', back: to('/admin') }],
   ['/admin/kitablar', { title: 'Kitablar', back: to('/admin') }],
   ['/admin/muellim-tesdiqi', { title: 'Müəllim təsdiqi', back: to('/admin') }],
@@ -115,6 +118,6 @@ export function sectionOf(pathname: string, meta: RouteMeta): TabKey {
   if (pathname.startsWith('/qovluqlar')) return 'folders';
   if (/^\/(sinaqlar|sinaq-neticesi)/.test(pathname)) return 'exams';
   if (/^\/(resurslar|muellif|imtahan)/.test(pathname)) return 'resources';
-  if (/^\/(panel|admin|profil|sebet|bildirisler|sifre|sifarisler|giris|odenis)/.test(pathname)) return 'profile';
+  if (/^\/(panel|kabinet|admin|profil|sebet|bildirisler|sifre|sifarisler|giris|odenis)/.test(pathname)) return 'profile';
   return 'home';
 }

@@ -23,3 +23,4 @@
 - **EarnBand** (30.12): gəlir faizi yazılmır. Müəllif payı 70%, komissiya 30% (30.12), hesablama backend-də `Commission:*Percent`. Ödəniş açılanda «Satış tezliklə açılır» sətri silinməlidir.
 - **«Hazır resurs»** rəqəmi 20-dən az olanda ana səhifədə görünmür.
 - **Müəllimin nömrəsi** (30.12): qeydiyyatda (Google-da da) müəllim üçün məcburidir, şagirddən istənilmir. Köhnə müəllimdən bir dəfə soruşulur (`PhonePromptContext`). SMS kodu yoxdur.
+- **Kabinet** (02.01.2027): `/kabinet` müəllim, `/admin/kabinetler` admin. Menyuda yalnız kabineti olana görünür (`useHasCabinet`). Sınaq JSON faylı admin paneldən yüklənir, repoya qoyulmur (repo publikdir).
