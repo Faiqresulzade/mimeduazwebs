@@ -57,12 +57,12 @@ export default function CabinetsTab() {
     <section>
       <h2 className="font-heading text-xl font-bold text-brand-navy">Kabinetlər</h2>
       <p className="mt-1.5 text-sm text-brand-muted">
-        Hazırlıq qrupunun dərsləri, bölmə sınaqları və nəticələri. Kabineti açana qədər onu yalnız siz görürsünüz.
+        Müəllim və abituriyent qruplarının dərsləri, bölmə sınaqları və nəticələri. Hər qrup üçün ayrıca kabinet yaradın. Kabineti açana qədər onu yalnız siz görürsünüz.
       </p>
 
       <div className="card mt-5 flex flex-wrap items-end gap-3">
         <div className="min-w-[220px] flex-1">
-          <Input name="cabinet-name" label="Yeni qrup" placeholder="MİQ hazırlığı, kimya" value={name} onChange={(e) => setName(e.target.value)} />
+          <Input name="cabinet-name" label="Yeni qrup" placeholder="Kimya hazırlığı" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
         <Button size="sm" disabled={!name.trim()} onClick={create}>
           Yarat
@@ -76,7 +76,7 @@ export default function CabinetsTab() {
               <span>
                 <span className="block font-heading text-[15px] font-semibold text-brand-navy">{item.name}</span>
                 <span className="mt-0.5 block text-sm text-brand-muted">
-                  {item.lessonCount} dərs · {item.memberCount} müəllim
+                  {item.lessonCount} dərs · {item.memberCount} iştirakçı
                 </span>
               </span>
               <span className="text-sm font-semibold text-brand-blue">{openId === item.id ? 'Bağla' : 'İdarə et'}</span>
@@ -178,14 +178,14 @@ function CabinetEditor({ id, onSaved }: { id: string; onSaved: () => void }) {
           name={`meet-${id}`}
           label="Google Meet linki"
           placeholder="https://meet.google.com/…"
-          hint="Müəllim onu yalnız dərsə 1 saat qalmış görür."
+          hint="İştirakçı onu yalnız dərsə 1 saat qalmış görür."
           value={meta.meetUrl}
           onChange={(e) => { setMeta({ ...meta, meetUrl: e.target.value }); setDirty(true); }}
         />
       </div>
       <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-brand-ink">
         <input type="checkbox" checked={meta.isOpen} onChange={(e) => { setMeta({ ...meta, isOpen: e.target.checked }); setDirty(true); }} />
-        Kabinet müəllimlərə açıqdır
+        Kabinet iştirakçılara açıqdır
       </label>
 
       <div>
@@ -263,7 +263,7 @@ function CabinetEditor({ id, onSaved }: { id: string; onSaved: () => void }) {
           {busy ? 'Gözləyin…' : 'Yadda saxla'}
         </Button>
         <Link to={`/kabinet/${id}`} className="text-sm font-semibold text-brand-blue">
-          Müəllimin görəcəyi səhifəyə bax
+          İştirakçının görəcəyi səhifəyə bax
         </Link>
       </div>
 
@@ -288,7 +288,7 @@ function Members({ id, lessons, onChanged }: { id: string; lessons: Cabinet['les
       setEmail('');
       onChanged();
     } catch (err) {
-      toast(apiErrorMessage(err, 'Müəllim əlavə olunmadı.'));
+      toast(apiErrorMessage(err, 'İştirakçı əlavə olunmadı.'));
     }
   }
 
@@ -299,16 +299,16 @@ function Members({ id, lessons, onChanged }: { id: string; lessons: Cabinet['les
       setMembers((current) => current.filter((item) => item.id !== member.id));
       onChanged();
     } catch (err) {
-      toast(apiErrorMessage(err, 'Müəllim çıxarılmadı.'));
+      toast(apiErrorMessage(err, 'İştirakçı çıxarılmadı.'));
     }
   }
 
   return (
     <div className="border-t border-brand-borderLight pt-4">
-      <h3 className="font-heading text-base font-semibold text-brand-navy">Müəllimlər və nəticələr</h3>
+      <h3 className="font-heading text-base font-semibold text-brand-navy">İştirakçılar və nəticələr</h3>
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <div className="min-w-[220px] flex-1">
-          <Input name={`member-${id}`} type="email" label="Müəllimin saytdakı e-poçtu" placeholder="nigar@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Input name={`member-${id}`} type="email" label="İştirakçının saytdakı e-poçtu" placeholder="nigar@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         <Button size="sm" disabled={!email.trim()} onClick={add}>
           Əlavə et
@@ -320,7 +320,7 @@ function Members({ id, lessons, onChanged }: { id: string; lessons: Cabinet['les
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="text-brand-muted">
-                <th className="py-2 pr-4 font-medium">Müəllim</th>
+                <th className="py-2 pr-4 font-medium">İştirakçı</th>
                 {withExam.map((lesson) => (
                   <th key={lesson.id} className="px-3 py-2 font-medium" title={lesson.title}>
                     {lesson.orderIndex + 1}-ci dərs

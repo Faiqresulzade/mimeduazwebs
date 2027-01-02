@@ -137,7 +137,7 @@ function CabinetView({ id }: { id: string }) {
         <section className="card mt-6">
           <h2 className="font-heading text-lg font-bold text-brand-navy">Nəticələrim</h2>
           <p className="mt-1 text-sm text-brand-muted">
-            {scored.length} sınaq, orta nəticə {average}%. Bu nəticələri yalnız siz və təlimçi görür.
+            {scored.length} sınaq, orta nəticə {average}%. Bu nəticələri yalnız siz və müəlliminiz görür.
           </p>
           <ul className="mt-4 space-y-4">
             {scored.map((lesson) => (

@@ -78,7 +78,9 @@ function TeacherPanelMenu() {
   if (isPupil) {
     return (
       <div className="space-y-5">
-        <MenuList items={learnerItems.filter((item) => item.key === 'purchased' || item.key === 'certs')} />
+        <MenuList
+          items={learning.filter((item) => item.key === 'cabinet' || item.key === 'purchased' || item.key === 'certs')}
+        />
         <PupilNote />
       </div>
     );
